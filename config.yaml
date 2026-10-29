@@ -75,6 +75,22 @@ wirenboard:
   window_travel_s: 20          # время полного хода форточки
   weather_api: true            # прогноз солнца и ветра с open-meteo.com
 
+# AI-сервер (Xeon + V100) — «отложенная нагрузка»: контроллер будит его по сети,
+# когда есть избыток энергии или накопились задачи, и выключает после работы.
+# Инструкция по настройке сервера: deploy/ai-server/README.md
+ai_server:
+  enabled: true                 # в симуляторе работает виртуальный сервер; на железе нужны host и mac
+  host: ""                      # IP сервера, например 192.168.1.50
+  mac: ""                       # MAC сетевой карты, например 00:1a:2b:3c:4d:5e
+  agent_port: 8099
+  token_env: AGROPILOT_AGENT_TOKEN
+  power_w: {"off": 2, "waking": 140, "online": 95, "busy": 230, "shutting_down": 70}   # Вт по состояниям
+  max_session_min: 45
+  cooldown_min: 60
+  report_hour: 13               # ежедневный отчёт — после этого часа
+  min_soc_wake: 60              # плановое пробуждение только при АКБ не ниже, %
+  max_wait_h: 24
+
 # LLM-агроном. Кто отвечает — по порядку списка, первый доступный:
 #   local  — Qwen на вашем сервере с V100 (llama.cpp llama-server), без интернета
 #   cloud  — Claude API через интернет (выключено по умолчанию)

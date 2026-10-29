@@ -235,6 +235,7 @@ class SimHardware(Hardware):
         self.last = Readings()
         self.energy_today = {"pv": 0.0, "wind": 0.0, "grid": 0.0, "load": 0.0}
         self.brownout = False
+        self.extra_load_w = 0.0
 
     def dt_local(self, t: Optional[float] = None) -> datetime:
         return datetime.fromtimestamp(self.t if t is None else t, timezone(timedelta(hours=3)))
@@ -342,7 +343,8 @@ class SimHardware(Hardware):
             self.window_pos += move if target_w > self.window_pos else -move
 
         load = g["base_load_watts"] + g["led_watts"] * led / 100 + (g["heater_watts"] if heater else 0) \
-            + (g["fan_watts"] if fan else 0) + (g["pump_watts"] if pump else 0)
+            + (g["fan_watts"] if fan else 0) + (g["pump_watts"] if pump else 0) \
+            + (self.extra_load_w if on else 0.0)      # AI-сервер и прочие внешние нагрузки
 
         # --- АКБ и сеть ---
         gen = pv_w + wind_w

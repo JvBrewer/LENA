@@ -241,7 +241,10 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin:20px 0 8px}
       <div class="chips" id="chips"></div>
       <form class="ask" id="askForm"><input id="askInput" autocomplete="off"><button class="btn" data-i18n="send"></button></form>
     </div>
-    <div class="card"><h3 data-i18n="journal"></h3><div class="events" id="events"></div></div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3 data-i18n="aiServer"></h3><div id="aisrv"></div></div>
+      <div class="card"><h3 data-i18n="journal"></h3><div class="events" id="events"></div></div>
+    </div>
   </div>
 </section>
 
@@ -264,7 +267,11 @@ const I18N = {
     camera:"Камера и зрение", cover:"покрытие", green:"зелень", yellow:"пожелтение", spots:"пятна", fruits:"плодов", emerged:"всходы", notYet:"ещё нет", yes:"есть",
     devices:"Оборудование", window:"Форточка", fan:"Вентилятор", heater:"Обогрев", pump:"Полив", ledDev:"Фитосвет", screen:"Термоэкран", mass:"Теплоаккумулятор",
     on:"вкл", off:"выкл", manual:"ручн.", auto:"Авто", force:"Вкл 30 мин", chat:"AI-агроном", send:"Спросить", askPh:"Спросите о растениях, урожае или энергии…",
-    llmOn:"подключён к Claude", llmOff:"встроенный эксперт (без интернета)", journal:"Журнал", sim:"Симулятор", wb:"Wiren Board 8",
+    llmOn:"сейчас отвечает", llmOff:"сейчас отвечает встроенный эксперт (без сети)", journal:"Журнал",
+    aiServer:"AI-сервер (Qwen на V100)", wake:"Разбудить AI", srvNow:"Отвечает в чате", srvToday:"Энергия за сегодня", srvSessions:"сеансов",
+    srvPower:"Мощность сейчас", srvOff:"Сервер выключен — экономит энергию. Проснётся сам при избытке солнца или когда накопятся задачи.",
+    srvDisabled:"AI-сервер не настроен (config.yaml → ai_server).", srvSim:"виртуальный сервер симулятора", gpu:"GPU",
+    prov:{local:"Qwen на вашем сервере",cloud:"Claude (облако)",expert:"встроенный эксперт",none:"—"}, sim:"Симулятор", wb:"Wiren Board 8",
     finished:"Цикл завершён", harvestTotal:"Собрано", newCycle:"Новый цикл",
     footer:"профили культур · энергоменеджмент ВИЭ · компьютерное зрение · LLM-агроном",
     q:["Как дела у растений?","Когда урожай?","Что мне нужно сделать?","Хватает ли энергии?","Когда следующий полив?"],
@@ -283,7 +290,11 @@ const I18N = {
     camera:"Camera & vision", cover:"cover", green:"greenness", yellow:"yellowing", spots:"spots", fruits:"fruits", emerged:"seedlings", notYet:"not yet", yes:"yes",
     devices:"Equipment", window:"Window", fan:"Fan", heater:"Heater", pump:"Irrigation", ledDev:"Grow light", screen:"Night screen", mass:"Thermal store",
     on:"on", off:"off", manual:"manual", auto:"Auto", force:"On 30 min", chat:"AI agronomist", send:"Ask", askPh:"Ask about plants, harvest or energy…",
-    llmOn:"connected to Claude", llmOff:"built-in expert (offline)", journal:"Log", sim:"Simulator", wb:"Wiren Board 8",
+    llmOn:"answering now", llmOff:"the built-in expert answers now (offline)", journal:"Log",
+    aiServer:"AI server (Qwen on V100)", wake:"Wake AI", srvNow:"Chat answered by", srvToday:"Energy today", srvSessions:"sessions",
+    srvPower:"Power now", srvOff:"Server is off to save energy. It wakes by itself on solar surplus or when jobs pile up.",
+    srvDisabled:"AI server not configured (config.yaml → ai_server).", srvSim:"simulated server", gpu:"GPU",
+    prov:{local:"Qwen on your server",cloud:"Claude (cloud)",expert:"built-in expert",none:"—"}, sim:"Simulator", wb:"Wiren Board 8",
     finished:"Cycle finished", harvestTotal:"Harvested", newCycle:"New cycle",
     footer:"crop profiles · renewable energy management · computer vision · LLM agronomist",
     q:["How are the plants?","When is harvest?","What should I do?","Is there enough energy?","When is the next watering?"],
@@ -500,7 +511,8 @@ function render(){
   // журнал
   $("events").innerHTML = (g.events||[]).map(e=>`<div><time>${dt(e.t)}</time><span>${esc(L(e))}</span></div>`).join("");
 
-  if(!chatInit){ chatInit=true; addMsg("ai", (lang==="ru"?"Я AI-агроном этой теплицы: ":"I'm this greenhouse's AI agronomist: ")+(s.llm_online?T("llmOn"):T("llmOff"))+"."); }
+  renderAI(s);
+  if(!chatInit){ chatInit=true; addMsg("ai", (lang==="ru"?"Я AI-агроном этой теплицы. ":"I'm this greenhouse's AI agronomist. ")+(s.llm_online? T("llmOn")+": "+T("prov")[s.llm.provider] : T("llmOff"))+"."); }
 }
 
 function renderCam(){
@@ -526,9 +538,30 @@ function renderCam(){
     <div>${crop==="cucumber"?T("fruits"):T("health")}<b>${crop==="cucumber"? (v.fruits||0) : fmt(s.ai.health_index,0)}</b></div></div>`;
 }
 
+/* ---------- AI-сервер ---------- */
+function renderAI(s){
+  const a=s.ai_server||{}; const el=$("aisrv");
+  if(!a.enabled){ el.innerHTML=`<div class="muted" style="font-size:13px">${T("srvDisabled")}</div>`; return; }
+  const cls={off:"normal",waking:"saving",online:"surplus",busy:"surplus",shutting_down:"saving",unreachable:"critical"}[a.state]||"normal";
+  const gpu=a.gpu&&a.gpu.power_w!=null? ` · ${T("gpu")} ${fmt(a.gpu.power_w,0)} ${lang==="ru"?"Вт":"W"}, ${fmt(a.gpu.temp_c,0)}°C`:"";
+  el.innerHTML = `
+    <div class="energy-top"><span class="mode ${cls}">${esc(L(a.state_name))}</span>
+      <span class="ink2" style="font-size:13px">${a.sim?T("srvSim"):""}</span>
+      <span style="flex:1"></span>
+      <button class="btn sm" id="wakeBtn" ${a.state==="off"||a.state==="unreachable"?"":"disabled"}>${T("wake")}</button></div>
+    ${a.state==="off"?`<div class="ink2" style="font-size:13px;margin-bottom:8px">${T("srvOff")}</div>`:""}
+    <div class="flows" style="grid-template-columns:repeat(3,1fr)">
+      <div class="flow"><small>${T("srvPower")}</small><b>${fmt(a.power_w,0)}</b><small>${lang==="ru"?"Вт":"W"}${gpu}</small></div>
+      <div class="flow"><small>${T("srvToday")}</small><b>${fmt(a.energy_wh_today,0)}</b><small>${lang==="ru"?"Вт·ч":"Wh"} · ${a.sessions_today} ${T("srvSessions")}</small></div>
+      <div class="flow"><small>${T("srvNow")}</small><b style="font-size:14px">${esc(T("prov")[(s.llm||{}).provider]||"—")}</b></div>
+    </div>
+    ${(a.events||[]).slice(0,4).map(e=>`<div class="dec"><span class="muted">${dt(e.t)}</span> · ${esc(L(e))}</div>`).join("")}`;
+  const b=$("wakeBtn"); if(b) b.onclick=async()=>{ b.disabled=true; await api("/api/ai/wake",{}); setTimeout(poll,600); };
+}
+
 /* ---------- чат ---------- */
 function addMsg(who, text){ const d=document.createElement("div"); d.className="msg "+who; d.textContent=text; $("msgs").appendChild(d); $("msgs").scrollTop=1e9; return d; }
-async function ask(q){ if(!q.trim()) return; addMsg("me",q); const w=addMsg("ai","…"); try{ const r=await api("/api/chat",{q,lang}); w.textContent=r.answer; }catch(e){ w.textContent="Ошибка: "+e; } $("msgs").scrollTop=1e9; }
+async function ask(q){ if(!q.trim()) return; addMsg("me",q); const w=addMsg("ai","…"); try{ const r=await api("/api/chat",{q,lang}); w.textContent=r.answer + "\n— " + (T("prov")[r.source]||r.source); }catch(e){ w.textContent="Ошибка: "+e; } $("msgs").scrollTop=1e9; }
 $("askForm").onsubmit = e => { e.preventDefault(); const v=$("askInput").value; $("askInput").value=""; ask(v); };
 
 /* ---------- управление ---------- */

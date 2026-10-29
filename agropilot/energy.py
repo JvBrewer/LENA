@@ -58,6 +58,9 @@ class EnergyManager:
         self.e = cfg["energy"]
         self.g = cfg["greenhouse"]
         self.policy = EnergyPolicy()
+        a = cfg.get("ai_server", {}) or {}
+        # ожидаемый расход AI-сервера за сутки: ~1 сеанс × 30 мин × 200 Вт
+        self.ai_wh_day = float(a.get("expected_wh_day", 120)) if a.get("enabled") else 0.0
 
     def plan(self, readings, sp, forecast: list, dli_so_far: float, hour_now: float) -> EnergyPolicy:
         e, g = self.e, self.g
@@ -74,7 +77,7 @@ class EnergyManager:
         pol.forecast_gen_wh = round(gen, 0)
 
         # --- оценка потребности на 24 ч ---
-        need = g["base_load_watts"] * 24 + g["pump_watts"] * 0.3
+        need = g["base_load_watts"] * 24 + g["pump_watts"] * 0.3 + self.ai_wh_day
         if sp is not None:
             # обогрев: теплопотери при прогнозной наружной температуре
             ua = g["cover_u_value"] * g["cover_area_m2"]

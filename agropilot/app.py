@@ -20,6 +20,7 @@ from .energy import EnergyManager
 from .controller import ClimateController
 from .ai.agronomist import Agronomist
 from .ai.llm import LLMAgronomist
+from .aiserver import AIServerManager
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -46,6 +47,9 @@ class Greenhouse:
         self.ctrl = ClimateController(cfg)
         self.agro = Agronomist()
         self.llm = LLMAgronomist(cfg)
+        self.ai = AIServerManager(cfg, sim=self.mode == "sim")
+        # спрашивать локальную модель имеет смысл, только когда сервер не спит
+        self.llm.local_allowed = lambda: self.ai.ready or not self.ai.enabled
         self.speed = float(cfg.get("sim", {}).get("speed", 120))
         self.paused = False
         self.history = deque(maxlen=6000)    # точка раз в 10 мин модельного времени ≈ 40 суток
@@ -80,6 +84,11 @@ class Greenhouse:
         lt = local(now)
         dli_today = eng.s.dli_sun + eng.s.dli_led
         pol = self.energy.plan(r, sp, self.forecast, dli_today, lt.hour + lt.minute / 60)
+        # AI-сервер — отложенная нагрузка: будим и выключаем по энергии и наличию работы
+        pending, oldest_age, report_due = self.ai_workload(now)
+        self.ai.tick(now, dt, pol.mode, r.battery_soc, pending, oldest_age, report_due)
+        if self.mode == "sim":
+            hw.extra_load_w = self.ai.power_w()
         if sp is not None:
             cmd = self.ctrl.compute(now, r, sp, pol, dli_today)
         else:
@@ -119,6 +128,10 @@ class Greenhouse:
         if self.mode != "sim" and time.time() - self._save_t > 60:
             eng.save()
             self._save_t = time.time()
+
+    def ai_workload(self, now: float):
+        """Сколько работы ждёт AI-сервер: (число задач, возраст самой старой, нужен ли отчёт)."""
+        return 0, 0.0, False
 
     def run_forever(self) -> None:
         last = time.time()
@@ -207,6 +220,7 @@ class Greenhouse:
 
     # ---------- состояние для интерфейса ----------
     def state(self) -> dict:
+        llm_status = self.llm.status()       # может сходить в сеть — делаем это без блокировки
         with self.lock:
             r = self.hw.read()
             now = r.time
@@ -223,7 +237,9 @@ class Greenhouse:
                 "ai": self.agro.summary(),
                 "vision": self.vision.to_dict(),
                 "overrides": {k: {"value": v, "until": u} for k, (v, u) in self.overrides.items()},
-                "llm_online": self.llm.online,
+                "llm_online": llm_status["provider"] in ("local", "cloud"),
+                "llm": llm_status,
+                "ai_server": self.ai.summary(),
                 "energy_cfg": {k: self.cfg["energy"][k] for k in ("pv_wp", "wind_rated_w", "battery_wh",
                                                                   "battery_min_soc", "grid_backup", "grid_only_for_survival")},
                 "greenhouse_cfg": {k: self.cfg["greenhouse"].get(k) for k in ("led_watts", "heater_watts",
@@ -313,6 +329,9 @@ def make_handler(gh: Greenhouse):
                     self._json(gh.chat(b.get("q", ""), b.get("lang", "ru")))
                 elif u.path == "/api/sim":
                     gh.set_sim(b.get("speed"), b.get("scenario"), b.get("paused"))
+                    self._json({"ok": True})
+                elif u.path == "/api/ai/wake":
+                    gh.ai.request_wake()
                     self._json({"ok": True})
                 elif u.path == "/api/energy":
                     gh.set_energy(b.get("grid_only_for_survival"))
