@@ -1,0 +1,16 @@
+[Unit]
+Description=AgroPilot — автономная AI-теплица
+After=network.target mosquitto.service wb-rules.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/agropilot
+ExecStart=/usr/bin/python3 -m agropilot.app --mode wirenboard
+Environment=PYTHONUNBUFFERED=1
+# Ключ для LLM-агронома (необязательно):
+# Environment=ANTHROPIC_API_KEY=sk-ant-...
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

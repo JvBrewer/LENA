@@ -1,0 +1,95 @@
+# Профиль выращивания: огурец партенокарпический (без опыления), грунт
+# Все температуры в °C, влажность в %, свет: DLI в моль/м²/сутки, PPFD в мкмоль/м²/с
+# Длительность стадий (days) указана для оптимальной температуры.
+# Движок растягивает или сжимает стадию по сумме эффективных температур.
+
+id: cucumber
+name: {ru: "Огурец", en: "Cucumber"}
+icon: "🥒"
+description:
+  ru: "Партенокарпический гибрид (например, Кураж F1, Изящный тип мини). В макете 1×1 м: 2 растения на шпалере."
+  en: "Parthenocarpic hybrid (no pollination needed). In a 1×1 m box: 2 plants on a trellis."
+substrate: soil
+plants_per_m2: 2
+base_temp: 12        # ниже этой температуры развитие останавливается
+opt_temp: 25         # оптимум развития
+max_temp: 35         # выше этой температуры развитие падает
+expected_yield_kg: 3.0
+
+stages:
+  - id: germination
+    name: {ru: "Прорастание", en: "Germination"}
+    days: 4
+    temp_day: 26
+    temp_night: 24
+    rh: [75, 90]
+    soil: [70, 85]
+    photoperiod: 0        # свет не нужен до всходов
+    dli: 0
+    vision_check: emergence   # AI подтверждает всходы по камере
+    tasks:
+      - {day: 0, ru: "Посейте семена на глубину 1,5–2 см, по 2 семени в лунку. Полейте тёплой водой.", en: "Sow seeds 1.5–2 cm deep, 2 per hole. Water with warm water."}
+      - {day: 3, ru: "Проверьте всходы. Если их нет — не поливайте сверх нормы, ждите ещё 2 дня.", en: "Check for emergence. If none yet, do not overwater; wait 2 more days."}
+
+  - id: seedling
+    name: {ru: "Рассада", en: "Seedling"}
+    days: 18
+    temp_day: 23
+    temp_night: 19
+    rh: [65, 80]
+    soil: [60, 80]
+    photoperiod: 14
+    dli: 14
+    dli_min: 8            # минимум, ниже которого энергоменеджер не опускается
+    tasks:
+      - {day: 1, ru: "Оставьте по одному самому сильному ростку в лунке, второй срежьте ножницами.", en: "Thin to the strongest seedling per hole; cut the other with scissors."}
+      - {day: 10, ru: "Натяните шпагат или поставьте шпалеру высотой 50–60 см.", en: "Install twine or a 50–60 cm trellis."}
+
+  - id: vegetative
+    name: {ru: "Вегетация", en: "Vegetative growth"}
+    days: 14
+    temp_day: 24
+    temp_night: 19
+    rh: [70, 85]
+    soil: [65, 80]
+    photoperiod: 15
+    dli: 18
+    dli_min: 10
+    tasks:
+      - {day: 0, ru: "Подвяжите стебли к шпагату, обкручивая по часовой стрелке.", en: "Tie stems to the twine, wrapping clockwise."}
+      - {day: 2, ru: "Ослепите нижние 3–4 пазухи: удалите боковые побеги и завязи.", en: "Blind the lower 3–4 axils: remove side shoots and ovaries."}
+      - {day: 7, ru: "Подкормка: комплексное удобрение для огурцов по инструкции, в половинной дозе.", en: "Feed with a complete cucumber fertilizer at half dose."}
+
+  - id: fruiting
+    name: {ru: "Цветение и плодоношение", en: "Flowering & fruiting"}
+    days: 35
+    temp_day: 25
+    temp_night: 20
+    rh: [70, 85]
+    soil: [65, 80]
+    photoperiod: 15
+    dli: 20
+    dli_min: 12
+    harvest: true
+    tasks:
+      - {day: 0, ru: "Когда растение упрётся в конёк, прищипните верхушку.", en: "When the plant reaches the ridge, pinch the top."}
+      - {day: 7, ru: "Первый сбор: срезайте зеленцы длиной 8–12 см каждые 1–2 дня.", en: "First harvest: cut 8–12 cm fruits every 1–2 days."}
+      - {day: 14, ru: "Подкормка калийным удобрением. Удалите пожелтевшие нижние листья.", en: "Feed with potassium fertilizer. Remove yellowed lower leaves."}
+      - {day: 28, ru: "Проверьте листья снизу на паутинного клеща и тлю.", en: "Check leaf undersides for spider mites and aphids."}
+
+  - id: harvest
+    name: {ru: "Завершение", en: "Finish"}
+    days: 0
+    temp_day: 22
+    temp_night: 18
+    rh: [60, 80]
+    soil: [50, 70]
+    photoperiod: 12
+    dli: 10
+    tasks:
+      - {day: 0, ru: "Цикл завершён. Удалите растения, освежите грунт перед новой посадкой.", en: "Cycle complete. Remove plants and refresh the soil."}
+
+risks:
+  heat_stress_above: 32
+  cold_stress_below: 14
+  disease_rh_hours: 6      # часов подряд при RH>90% → риск мучнистой росы и пероноспороза

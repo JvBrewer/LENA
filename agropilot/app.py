@@ -1,0 +1,351 @@
+"""AgroPilot: главный цикл управления и веб-сервер (только стандартная библиотека Python)."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import threading
+import time
+import traceback
+from collections import deque
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+
+import yaml
+
+from .profile import load_all
+from .hardware import Commands, VisionResult
+from .engine import GrowEngine, local
+from .energy import EnergyManager
+from .controller import ClimateController
+from .ai.agronomist import Agronomist
+from .ai.llm import LLMAgronomist
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class Greenhouse:
+    SUBSTEP = 30.0          # шаг модели и регулятора, с модельного времени
+
+    def __init__(self, cfg: dict):
+        self.cfg = cfg
+        self.lock = threading.RLock()
+        self.profiles = load_all(os.path.join(ROOT, "profiles"))
+        os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
+        self.mode = cfg.get("mode", "sim")
+        if self.mode == "wirenboard":
+            from .wirenboard import WirenBoardHardware
+            self.hw = WirenBoardHardware(cfg)
+            state_path = os.path.join(ROOT, "data", "state.json")
+        else:
+            from .sim import SimHardware
+            self.hw = SimHardware(cfg)
+            state_path = None        # симулятор каждый раз начинает с чистого листа
+        self.engine = GrowEngine(self.profiles, state_path)
+        self.energy = EnergyManager(cfg)
+        self.ctrl = ClimateController(cfg)
+        self.agro = Agronomist()
+        self.llm = LLMAgronomist(cfg)
+        self.speed = float(cfg.get("sim", {}).get("speed", 120))
+        self.paused = False
+        self.history = deque(maxlen=6000)    # точка раз в 10 мин модельного времени ≈ 40 суток
+        self.overrides = {}                   # устройство → (значение, до какого времени)
+        self.vision = VisionResult()
+        self.forecast = []
+        self._fc_t = -1e18
+        self._vis_t = -1e18
+        self._hist_t = -1e18
+        self._save_t = 0.0
+        self.sp = None
+        self.cmd = Commands()
+        self._acc = 0.0
+        if self.mode == "sim":
+            self.hw.step(self.SUBSTEP)
+            if self.engine.active:
+                self.hw.start_crop(self.engine.profile)
+
+    # ---------- один шаг управления ----------
+    def step(self, dt: float) -> None:
+        hw, eng = self.hw, self.engine
+        hw.step(dt)
+        r = hw.read()
+        now = r.time
+        if now - self._vis_t >= (600 if self.mode == "sim" else 60):
+            self.vision = hw.vision()
+            self._vis_t = now
+        if now - self._fc_t >= 3600:
+            self.forecast = hw.forecast(24)
+            self._fc_t = now
+        sp = eng.setpoints(now) if eng.active else None
+        lt = local(now)
+        dli_today = eng.s.dli_sun + eng.s.dli_led
+        pol = self.energy.plan(r, sp, self.forecast, dli_today, lt.hour + lt.minute / 60)
+        if sp is not None:
+            cmd = self.ctrl.compute(now, r, sp, pol, dli_today)
+        else:
+            # теплица пустая: только защита от перегрева
+            cmd = Commands(window=100 if r.air_temp > 30 else 0, fan=r.air_temp > 35)
+            self.ctrl.notes = []
+        # ручное управление поверх автоматики
+        for dev, (val, until) in list(self.overrides.items()):
+            if now > until:
+                del self.overrides[dev]
+            else:
+                setattr(cmd, dev, val)
+        hw.apply(cmd)
+        eng.tick(now, dt, r, self.vision)
+        self.agro.analyze(now, dt, r, sp, self.vision, eng, pol)
+        if self.mode == "sim" and eng.active:
+            st = eng.stage
+            hw.plant_ctx = {"in_harvest": st.harvest, "risks": eng.profile.risks,
+                            "soil_range": (st.soil[0], st.soil[1]), "light": (st.dli, st.photoperiod)}
+        if eng.s.finished and self.mode == "sim" and hw.plant:
+            eng.s.harvest_kg = round(hw.plant.yield_kg, 2)
+        self.sp, self.cmd = sp, cmd
+        acc = self.__dict__.setdefault("_pacc", {"pv": 0.0, "wind": 0.0, "load": 0.0, "grid": 0.0, "n": 0})
+        acc["pv"] += r.pv_w; acc["wind"] += r.wind_w; acc["load"] += r.load_w; acc["grid"] += r.grid_w; acc["n"] += 1
+        if now - self._hist_t >= 600:
+            self._hist_t = now
+            n = max(1, acc["n"])
+            avg = {k: round(acc[k] / n, 1) for k in ("pv", "wind", "load", "grid")}
+            self._pacc = {"pv": 0.0, "wind": 0.0, "load": 0.0, "grid": 0.0, "n": 0}
+            self.history.append({
+                "t": now, "air": r.air_temp, "rh": r.air_rh, "soil": r.soil_moisture,
+                "target": sp.temp_target if sp else None, "out": r.outdoor_temp,
+                "ppfd": r.ppfd, "led": r.led, "soc": r.battery_soc, "pv": avg["pv"], "wind": avg["wind"],
+                "load": avg["load"], "grid": avg["grid"], "co2": r.co2, "mode": pol.mode,
+                "cover": round(self.vision.canopy_cover, 3),
+            })
+        if self.mode != "sim" and time.time() - self._save_t > 60:
+            eng.save()
+            self._save_t = time.time()
+
+    def run_forever(self) -> None:
+        last = time.time()
+        while True:
+            time.sleep(0.25 if self.mode == "sim" else 5)
+            t = time.time()
+            real_dt, last = t - last, t
+            try:
+                with self.lock:
+                    if self.mode == "sim":
+                        if self.paused:
+                            continue
+                        self._acc += real_dt * self.speed
+                        n = 0
+                        while self._acc >= self.SUBSTEP and n < 400:
+                            self.step(self.SUBSTEP)
+                            self._acc -= self.SUBSTEP
+                            n += 1
+                        if n >= 400:
+                            self._acc = 0.0
+                    else:
+                        self.step(real_dt)
+            except Exception:
+                traceback.print_exc()
+
+    # ---------- действия ----------
+    def start(self, crop_id: str) -> None:
+        with self.lock:
+            now = self.hw.now()
+            self.engine.start(crop_id, now)
+            self.agro = Agronomist()
+            self.history.clear()
+            self._hist_t = -1e18
+            if self.mode == "sim":
+                self.hw.start_crop(self.engine.profile)
+            self.engine.save()
+
+    def stop(self) -> None:
+        with self.lock:
+            self.engine.stop(self.hw.now())
+            if self.mode == "sim":
+                self.hw.stop_crop()
+
+    def complete_task(self, task_id: int) -> bool:
+        with self.lock:
+            t = self.engine.complete_task(task_id, self.hw.now())
+            if t and t.action == "refill_tank" and self.mode == "sim":
+                self.hw.refill_tank()
+            self.engine.save()
+            return t is not None
+
+    def set_sim(self, speed=None, scenario=None, paused=None) -> None:
+        if self.mode != "sim":
+            return
+        with self.lock:
+            if speed is not None:
+                self.speed = max(1.0, min(20000.0, float(speed)))
+            if paused is not None:
+                self.paused = bool(paused)
+            if scenario and scenario != self.hw.scenario:
+                crop = self.engine.s.crop_id
+                self.hw.set_scenario(scenario)
+                self.hw.step(self.SUBSTEP)
+                self.history.clear()
+                self._hist_t = self._fc_t = self._vis_t = -1e18
+                if crop:
+                    self.start(crop)
+
+    def set_energy(self, grid_only_for_survival=None) -> None:
+        with self.lock:
+            if grid_only_for_survival is not None:
+                self.cfg["energy"]["grid_only_for_survival"] = bool(grid_only_for_survival)
+
+    def override(self, device: str, value, minutes: float) -> None:
+        if device not in ("window", "fan", "heater", "pump", "led", "screen"):
+            raise ValueError(device)
+        with self.lock:
+            if value is None:
+                self.overrides.pop(device, None)
+            else:
+                if device in ("fan", "heater", "pump", "screen"):
+                    value = bool(value)
+                else:
+                    value = float(value)
+                self.overrides[device] = (value, self.hw.now() + minutes * 60)
+
+    # ---------- состояние для интерфейса ----------
+    def state(self) -> dict:
+        with self.lock:
+            r = self.hw.read()
+            now = r.time
+            pol = self.energy.policy
+            d = {
+                "mode": self.mode,
+                "time": now,
+                "readings": r.to_dict(),
+                "setpoints": self.sp.to_dict() if self.sp else None,
+                "commands": self.cmd.to_dict(),
+                "energy": pol.to_dict(),
+                "decisions": self.ctrl.notes,
+                "grow": self.engine.summary(now),
+                "ai": self.agro.summary(),
+                "vision": self.vision.to_dict(),
+                "overrides": {k: {"value": v, "until": u} for k, (v, u) in self.overrides.items()},
+                "llm_online": self.llm.online,
+                "energy_cfg": {k: self.cfg["energy"][k] for k in ("pv_wp", "wind_rated_w", "battery_wh",
+                                                                  "battery_min_soc", "grid_backup", "grid_only_for_survival")},
+                "greenhouse_cfg": {k: self.cfg["greenhouse"].get(k) for k in ("led_watts", "heater_watts",
+                                                                             "thermal_mass_liters", "night_screen", "tank_liters")},
+                "forecast": [{"h": f["hour_offset"], "ghi": round(f["ghi"]), "wind": round(f["wind_ms"], 1),
+                              "temp": round(f["temp"], 1)} for f in self.forecast[:24]],
+            }
+            if self.mode == "sim":
+                d["sim"] = {"speed": self.speed, "paused": self.paused, "scenario": self.hw.scenario,
+                            "wind_ms": round(getattr(self.hw, "wind_ms", 0.0), 1),
+                            "energy_today": {k: round(v, 1) for k, v in self.hw.energy_today.items()},
+                            "plant": None if not self.hw.plant else {
+                                "cover": round(self.hw.plant.cover, 3), "health": round(self.hw.plant.health, 3),
+                                "yield_kg": round(self.hw.plant.yield_kg, 2), "emerged": self.hw.plant.emerged,
+                                "fruits": self.hw.plant.fruits}}
+            return d
+
+    def history_since(self, hours: float) -> list:
+        with self.lock:
+            if not self.history:
+                return []
+            t_end = self.history[-1]["t"]
+            pts = [h for h in self.history if h["t"] >= t_end - hours * 3600]
+        step = max(1, len(pts) // 400)
+        return pts[::step]
+
+    def chat(self, q: str, lang: str) -> dict:
+        ctx = self.state()
+        ctx.pop("forecast", None)
+        ctx["grow"].pop("events", None)
+        return self.llm.ask(q, ctx, lang)
+
+
+def make_handler(gh: Greenhouse):
+    web_dir = os.path.join(ROOT, "web")
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _json(self, obj, code=200):
+            body = json.dumps(obj, ensure_ascii=False).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _body(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            return json.loads(self.rfile.read(n) or b"{}") if n else {}
+
+        def do_GET(self):
+            u = urlparse(self.path)
+            q = parse_qs(u.query)
+            if u.path in ("/", "/index.html"):
+                with open(os.path.join(web_dir, "index.html"), "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            elif u.path == "/api/state":
+                self._json(gh.state())
+            elif u.path == "/api/profiles":
+                self._json([p.summary() for p in gh.profiles.values()])
+            elif u.path == "/api/history":
+                self._json(gh.history_since(float(q.get("hours", ["48"])[0])))
+            else:
+                self._json({"error": "not found"}, 404)
+
+        def do_POST(self):
+            u = urlparse(self.path)
+            try:
+                b = self._body()
+                if u.path == "/api/start":
+                    gh.start(b["crop"])
+                    self._json({"ok": True})
+                elif u.path == "/api/stop":
+                    gh.stop()
+                    self._json({"ok": True})
+                elif u.path.startswith("/api/task/") and u.path.endswith("/done"):
+                    self._json({"ok": gh.complete_task(int(u.path.split("/")[3]))})
+                elif u.path == "/api/chat":
+                    self._json(gh.chat(b.get("q", ""), b.get("lang", "ru")))
+                elif u.path == "/api/sim":
+                    gh.set_sim(b.get("speed"), b.get("scenario"), b.get("paused"))
+                    self._json({"ok": True})
+                elif u.path == "/api/energy":
+                    gh.set_energy(b.get("grid_only_for_survival"))
+                    self._json({"ok": True})
+                elif u.path == "/api/override":
+                    gh.override(b["device"], b.get("value"), float(b.get("minutes", 30)))
+                    self._json({"ok": True})
+                else:
+                    self._json({"error": "not found"}, 404)
+            except (KeyError, ValueError) as e:
+                self._json({"error": str(e)}, 400)
+
+    return H
+
+
+def main():
+    ap = argparse.ArgumentParser(description="AgroPilot — автономная AI-теплица")
+    ap.add_argument("--config", default=os.path.join(ROOT, "config.yaml"))
+    ap.add_argument("--mode", choices=["sim", "wirenboard"])
+    ap.add_argument("--port", type=int)
+    a = ap.parse_args()
+    with open(a.config, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+    if a.mode:
+        cfg["mode"] = a.mode
+    gh = Greenhouse(cfg)
+    threading.Thread(target=gh.run_forever, daemon=True).start()
+    host = cfg["http"].get("host", "0.0.0.0")
+    port = a.port or cfg["http"].get("port", 8090)
+    srv = ThreadingHTTPServer((host, port), make_handler(gh))
+    print("AgroPilot (%s) — http://%s:%d" % (gh.mode, "localhost" if host == "0.0.0.0" else host, port))
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

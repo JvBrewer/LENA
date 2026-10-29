@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroPilot</title>
+<style>
+:root{
+  color-scheme: light;
+  --page:#f4f5f1; --surface:#fcfcfb; --surface-2:#f0f1ec; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --accent:#1f7a3a; --accent-ink:#ffffff; --accent-soft:#e3f1e6;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100;
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+  --good-ink:#006300;
+  --radius:14px; --gap:14px;
+  font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --page:#0d0d0d; --surface:#1a1a19; --surface-2:#232321; --ink:#f0efec; --ink-2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+    --accent:#3fae5f; --accent-ink:#0b0b0b; --accent-soft:#1d2e21;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --good-ink:#0ca30c;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --surface-2:#232321; --ink:#f0efec; --ink-2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --accent:#3fae5f; --accent-ink:#0b0b0b; --accent-soft:#1d2e21;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --good-ink:#0ca30c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-size:14px;line-height:1.45}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:var(--gap)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-size:20px;letter-spacing:-.01em}
+.brand small{color:var(--ink-2)}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--surface);box-shadow:0 0 0 1px var(--ring);font-size:13px;white-space:nowrap}
+.seg{display:inline-flex;background:var(--surface);border-radius:999px;box-shadow:0 0 0 1px var(--ring);padding:2px}
+.seg button{border:0;background:none;padding:4px 10px;border-radius:999px;cursor:pointer;font-size:13px;color:var(--ink-2)}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+select{background:var(--surface);border:0;box-shadow:0 0 0 1px var(--ring);border-radius:999px;padding:5px 10px;font-size:13px}
+.grid{display:grid;gap:var(--gap)}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:0 0 0 1px var(--ring);padding:16px;min-width:0}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)} .ink2{color:var(--ink-2)}
+.btn{border:0;border-radius:10px;padding:9px 16px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink-2);box-shadow:0 0 0 1px var(--ring)}
+.btn.sm{padding:4px 10px;font-size:12px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* выбор культуры */
+.pick-title{font-size:26px;font-weight:700;margin:6px 0 2px;letter-spacing:-.02em}
+.crops{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.crop{display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:box-shadow .15s}
+.crop:hover{box-shadow:0 0 0 2px var(--accent)}
+.crop .ic{font-size:40px;line-height:1}
+.crop .nm{font-size:20px;font-weight:700}
+.minitl{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden}
+.minitl span{background:var(--accent);opacity:.35}
+.minitl span:nth-child(2n){opacity:.6}
+.facts{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
+
+/* активный цикл */
+.hero{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+.hero .ic{font-size:48px;line-height:1}
+.hero .nm{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.timeline{display:flex;gap:3px;margin-top:10px}
+.timeline .st{position:relative;height:30px;border-radius:6px;background:var(--surface-2);overflow:hidden;min-width:56px}
+.timeline .st .fill{position:absolute;inset:0 auto 0 0;background:var(--accent-soft)}
+.timeline .st.done .fill{width:100%}
+.timeline .st.current{box-shadow:0 0 0 2px var(--accent) inset}
+.timeline .st span{position:relative;display:block;padding:6px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.fc b{font-weight:600}
+
+.tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tile .lbl{font-size:12px;color:var(--ink-2)}
+.tile .val{font-size:26px;font-weight:650;letter-spacing:-.02em;margin:2px 0}
+.tile .sub{font-size:12px;color:var(--muted)}
+.meter{height:6px;border-radius:3px;background:var(--surface-2);margin-top:6px;position:relative;overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;border-radius:3px}
+.meter .band{background:var(--accent-soft)}
+.meter .mk{width:3px;background:var(--ink);border-radius:2px}
+
+.two{grid-template-columns:1.1fr 1fr}
+.three{grid-template-columns:1fr 1fr 1fr}
+@media (max-width:980px){.two,.three{grid-template-columns:1fr}.hero{grid-template-columns:auto 1fr}.hero .act{grid-column:1/-1}}
+
+.alert{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--surface-2);margin-bottom:6px;font-size:13px}
+.alert .dot{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;margin-top:1px}
+.dot.alert-c{background:var(--crit)} .dot.warn-c{background:var(--warn);color:#0b0b0b} .dot.info-c{background:var(--s1)} .dot.ok-c{background:var(--good)}
+.dec{font-size:13px;padding:6px 0;border-bottom:1px solid var(--grid)}
+.dec:last-child{border-bottom:0}
+
+.energy-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.mode{padding:4px 10px;border-radius:999px;font-weight:600;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.mode.surplus{background:var(--accent-soft);color:var(--good-ink)}
+.mode.normal{background:var(--surface-2)}
+.mode.saving{background:rgba(250,178,25,.2)}
+.mode.critical{background:rgba(208,59,59,.18);color:var(--crit)}
+.soc{flex:1;min-width:160px}
+.soc .track{height:16px;border-radius:8px;background:var(--surface-2);overflow:hidden;position:relative}
+.soc .track i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:8px}
+.soc .track .min{position:absolute;top:0;bottom:0;width:2px;background:var(--crit)}
+.flows{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.flow{background:var(--surface-2);border-radius:10px;padding:8px}
+.flow b{display:block;font-size:18px}
+.flow small{color:var(--ink-2);font-size:12px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.reasons{font-size:13px;color:var(--ink-2);margin:6px 0 0;padding-left:18px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px;cursor:pointer}
+
+.devs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.dev{background:var(--surface-2);border-radius:10px;padding:8px 10px;font-size:13px;position:relative}
+.dev b{display:block;font-size:15px}
+.dev.on b{color:var(--good-ink)}
+.dev .ov{position:absolute;top:6px;right:6px;font-size:10px;padding:1px 5px;border-radius:5px;background:var(--warn);color:#0b0b0b}
+.dev button{margin-top:4px}
+
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-bottom:6px}
+.tip{position:absolute;pointer-events:none;background:var(--surface);box-shadow:0 0 0 1px var(--ring),0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;display:none;z-index:5}
+.tip b{font-variant-numeric:tabular-nums}
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+
+.tasks .t{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--grid);font-size:13px}
+.tasks .t:last-child{border-bottom:0}
+.tasks .t.done{color:var(--muted);text-decoration:line-through}
+.cb{flex:none;width:20px;height:20px;border-radius:6px;box-shadow:0 0 0 1.5px var(--axis) inset;background:none;border:0;cursor:pointer;padding:0;display:grid;place-items:center;margin-top:1px}
+.t.done .cb{background:var(--accent);box-shadow:none;color:var(--accent-ink)}
+.tag{font-size:11px;padding:1px 6px;border-radius:5px;background:var(--surface-2);color:var(--ink-2);margin-left:6px;white-space:nowrap}
+.tag.ai{background:rgba(42,120,214,.14);color:var(--s1)}
+.tag.hi{background:rgba(208,59,59,.15);color:var(--crit)}
+
+.chat{display:flex;flex-direction:column;height:420px}
+.msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.msg{max-width:88%;padding:8px 11px;border-radius:12px;font-size:13px;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--surface-2);border-bottom-left-radius:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:0;background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.ask{display:flex;gap:6px}
+.ask input{flex:1;border:0;box-shadow:0 0 0 1px var(--ring);background:var(--surface);border-radius:10px;padding:9px 12px}
+.events{max-height:260px;overflow:auto;font-size:13px}
+.events div{padding:5px 0;border-bottom:1px solid var(--grid);display:flex;gap:10px}
+.events time{color:var(--muted);flex:none;font-variant-numeric:tabular-nums;width:112px}
+.cam svg{width:100%;height:auto;display:block;border-radius:10px}
+.cam .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:12px}
+.cam .stats div{background:var(--surface-2);border-radius:8px;padding:6px 8px}
+.cam .stats b{display:block;font-size:15px}
+.hidden{display:none!important}
+.banner{padding:10px 14px;border-radius:12px;background:var(--accent-soft);font-size:13px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin:20px 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg></div>
+    <div><b>AgroPilot</b><br><small data-i18n="tagline"></small></div>
+  </div>
+  <div class="bar">
+    <span class="pill" id="modePill"></span>
+    <span class="pill" id="clock">—</span>
+    <span id="simCtl" class="bar hidden">
+      <select id="scenario"></select>
+      <span class="seg" id="speeds"></span>
+    </span>
+    <span class="seg" id="lang"><button data-l="ru">RU</button><button data-l="en">EN</button></span>
+  </div>
+</header>
+
+<!-- выбор культуры -->
+<section id="pick" class="hidden">
+  <div class="pick-title" data-i18n="pickTitle"></div>
+  <p class="ink2" style="margin:0 0 14px" data-i18n="pickSub"></p>
+  <div class="grid crops" id="crops"></div>
+</section>
+
+<!-- активный цикл -->
+<section id="run" class="grid hidden">
+  <div class="card">
+    <div class="hero">
+      <div class="ic" id="cIcon"></div>
+      <div>
+        <div class="nm" id="cName"></div>
+        <div class="ink2" id="cStage"></div>
+      </div>
+      <div class="act"><button class="btn ghost" id="stopBtn" data-i18n="stop"></button></div>
+    </div>
+    <div class="timeline" id="timeline"></div>
+    <div class="fc" id="forecast"></div>
+  </div>
+
+  <div class="grid tiles" id="tiles"></div>
+
+  <div class="grid two">
+    <div class="card">
+      <h3 data-i18n="aiNow"></h3>
+      <div id="alerts"></div>
+      <div id="decisions"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="energy"></h3>
+      <div id="energy"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chart-head">
+      <h3 style="margin:0" data-i18n="charts"></h3>
+      <span class="seg" id="range"><button data-h="24">24 ч</button><button data-h="72">3 д</button><button data-h="168">7 д</button><button data-h="720">30 д</button></span>
+    </div>
+    <div class="grid three" style="margin-top:10px">
+      <div><div class="ink2" style="font-weight:600;font-size:13px" data-i18n="chTemp"></div><div class="chart" id="chT"></div></div>
+      <div><div class="ink2" style="font-weight:600;font-size:13px" data-i18n="chSoil"></div><div class="chart" id="chS"></div></div>
+      <div><div class="ink2" style="font-weight:600;font-size:13px" data-i18n="chEnergy"></div><div class="chart" id="chE"></div></div>
+    </div>
+  </div>
+
+  <div class="grid three">
+    <div class="card tasks"><h3 data-i18n="tasks"></h3><div id="tasks"></div><div id="upcoming"></div></div>
+    <div class="card cam"><h3 data-i18n="camera"></h3><div id="cam"></div></div>
+    <div class="card"><h3 data-i18n="devices"></h3><div class="devs" id="devs"></div></div>
+  </div>
+
+  <div class="grid two">
+    <div class="card chat">
+      <h3 data-i18n="chat"></h3>
+      <div class="msgs" id="msgs"></div>
+      <div class="chips" id="chips"></div>
+      <form class="ask" id="askForm"><input id="askInput" autocomplete="off"><button class="btn" data-i18n="send"></button></form>
+    </div>
+    <div class="card"><h3 data-i18n="journal"></h3><div class="events" id="events"></div></div>
+  </div>
+</section>
+
+<footer>AgroPilot · <span data-i18n="footer"></span></footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const I18N = {
+  ru:{tagline:"автономная AI-теплица на ВИЭ", pickTitle:"Что будем выращивать?",
+    pickSub:"Выберите культуру — AgroPilot сам проведёт её от посева до урожая: климат, полив, свет и энергия под контролем ИИ, а вам — только понятные задачи.",
+    start:"Начать выращивание", days:"дней", yieldExp:"урожай до", kg:"кг", stages:"стадий", stop:"Остановить цикл",
+    stopConfirm:"Остановить текущий цикл выращивания?", day:"День", of:"из", stage:"Стадия",
+    harvestFrom:"Начало сбора", finish:"Конец цикла", stageEnd:"Смена стадии", devSpeed:"Темп развития", harvestNow:"идёт сбор", waitVision:"AI ждёт всходов на камере",
+    air:"Воздух", target:"цель", rh:"Влажность", soil:"Почва", norm:"норма", light:"Свет за сутки", co2:"CO₂", health:"Здоровье", sun:"солнце", led:"досветка",
+    aiNow:"Что делает AI сейчас", allGood:"Всё в норме — отклонений нет", energy:"Энергия", battery:"АКБ", solar:"Солнце", wind:"Ветер", load:"Нагрузка", grid:"Сеть",
+    autonomy:"автономность", h:"ч", forecast24:"Прогноз на сутки", gen:"выработка", need:"потребность", gridOnly:"Сеть только для спасения растений",
+    charts:"Графики", chTemp:"Температура, °C", chSoil:"Влажность почвы, %", chEnergy:"Энергия, Вт", outdoor:"снаружи", inside:"в теплице", soc:"АКБ",
+    tasks:"Ваши задачи", noTasks:"Сейчас от вас ничего не нужно", upcoming:"Скоро", srcProfile:"профиль", srcAi:"AI", high:"важно",
+    camera:"Камера и зрение", cover:"покрытие", green:"зелень", yellow:"пожелтение", spots:"пятна", fruits:"плодов", emerged:"всходы", notYet:"ещё нет", yes:"есть",
+    devices:"Оборудование", window:"Форточка", fan:"Вентилятор", heater:"Обогрев", pump:"Полив", ledDev:"Фитосвет", screen:"Термоэкран", mass:"Теплоаккумулятор",
+    on:"вкл", off:"выкл", manual:"ручн.", auto:"Авто", force:"Вкл 30 мин", chat:"AI-агроном", send:"Спросить", askPh:"Спросите о растениях, урожае или энергии…",
+    llmOn:"подключён к Claude", llmOff:"встроенный эксперт (без интернета)", journal:"Журнал", sim:"Симулятор", wb:"Wiren Board 8",
+    finished:"Цикл завершён", harvestTotal:"Собрано", newCycle:"Новый цикл",
+    footer:"профили культур · энергоменеджмент ВИЭ · компьютерное зрение · LLM-агроном",
+    q:["Как дела у растений?","Когда урожай?","Что мне нужно сделать?","Хватает ли энергии?","Когда следующий полив?"],
+    scen:{outdoor_spring:"Улица, весна",outdoor_summer:"Улица, лето",outdoor_now:"Улица, сейчас",indoor_lab:"В помещении"},
+    nextWater:"полив через", stagesWord:"Стадии"},
+  en:{tagline:"autonomous AI greenhouse on renewables", pickTitle:"What shall we grow?",
+    pickSub:"Pick a crop and AgroPilot runs it from seed to harvest: climate, irrigation, light and energy under AI control, and you get clear tasks.",
+    start:"Start growing", days:"days", yieldExp:"yield up to", kg:"kg", stages:"stages", stop:"Stop cycle",
+    stopConfirm:"Stop the current grow cycle?", day:"Day", of:"of", stage:"Stage",
+    harvestFrom:"Harvest from", finish:"Cycle ends", stageEnd:"Next stage", devSpeed:"Development pace", harvestNow:"harvesting", waitVision:"AI is waiting to see seedlings",
+    air:"Air", target:"target", rh:"Humidity", soil:"Soil", norm:"range", light:"Light today", co2:"CO₂", health:"Health", sun:"sun", led:"LED",
+    aiNow:"What AI is doing now", allGood:"All good — no issues", energy:"Energy", battery:"Battery", solar:"Solar", wind:"Wind", load:"Load", grid:"Grid",
+    autonomy:"autonomy", h:"h", forecast24:"24 h forecast", gen:"generation", need:"need", gridOnly:"Grid only to save plants",
+    charts:"Charts", chTemp:"Temperature, °C", chSoil:"Soil moisture, %", chEnergy:"Energy, W", outdoor:"outside", inside:"inside", soc:"Battery",
+    tasks:"Your tasks", noTasks:"Nothing needed from you right now", upcoming:"Coming up", srcProfile:"profile", srcAi:"AI", high:"important",
+    camera:"Camera & vision", cover:"cover", green:"greenness", yellow:"yellowing", spots:"spots", fruits:"fruits", emerged:"seedlings", notYet:"not yet", yes:"yes",
+    devices:"Equipment", window:"Window", fan:"Fan", heater:"Heater", pump:"Irrigation", ledDev:"Grow light", screen:"Night screen", mass:"Thermal store",
+    on:"on", off:"off", manual:"manual", auto:"Auto", force:"On 30 min", chat:"AI agronomist", send:"Ask", askPh:"Ask about plants, harvest or energy…",
+    llmOn:"connected to Claude", llmOff:"built-in expert (offline)", journal:"Log", sim:"Simulator", wb:"Wiren Board 8",
+    finished:"Cycle finished", harvestTotal:"Harvested", newCycle:"New cycle",
+    footer:"crop profiles · renewable energy management · computer vision · LLM agronomist",
+    q:["How are the plants?","When is harvest?","What should I do?","Is there enough energy?","When is the next watering?"],
+    scen:{outdoor_spring:"Outdoor, spring",outdoor_summer:"Outdoor, summer",outdoor_now:"Outdoor, now",indoor_lab:"Indoor lab"},
+    nextWater:"water in", stagesWord:"Stages"}
+};
+let lang = (()=>{try{return localStorage.getItem("ap-lang")||"ru"}catch(e){return "ru"}})();
+let S = null, profiles = [], hist = [], rangeH = 72, chatInit = false;
+const $ = id => document.getElementById(id);
+const T = k => I18N[lang][k];
+const L = o => o ? (o[lang] ?? o.ru ?? "") : "";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = (v, d=1) => v==null || isNaN(v) ? "—" : Number(v).toLocaleString(lang==="ru"?"ru-RU":"en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const MSK = 3*3600*1000;
+function dt(t, withDate=true){ if(!t) return "—"; const d=new Date(t*1000+MSK);
+  const p=n=>String(n).padStart(2,"0"); const mon=lang==="ru"?["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"]:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const hm=p(d.getUTCHours())+":"+p(d.getUTCMinutes()); return withDate? d.getUTCDate()+" "+mon[d.getUTCMonth()]+", "+hm : hm; }
+function dateOnly(t){ if(!t) return "—"; const d=new Date(t*1000+MSK); const mon=lang==="ru"?["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"]:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]; return d.getUTCDate()+" "+mon[d.getUTCMonth()]; }
+
+async function api(path, body){
+  const r = await fetch(path, body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  return r.json();
+}
+
+function applyI18n(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = T(e.dataset.i18n));
+  $("askInput").placeholder = T("askPh");
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l===lang));
+  $("chips").innerHTML = T("q").map(q => `<button class="chip" type="button">${esc(q)}</button>`).join("");
+  $("chips").querySelectorAll(".chip").forEach(c => c.onclick = () => ask(c.textContent));
+  renderPick(); if(S) render();
+}
+$("lang").onclick = e => { const l=e.target.dataset.l; if(!l) return; lang=l; try{localStorage.setItem("ap-lang",l)}catch(_){}
+  if($("msgs").children.length<=1){ $("msgs").innerHTML=""; chatInit=false; } applyI18n(); };
+
+/* ---------- выбор культуры ---------- */
+function renderPick(){
+  $("crops").innerHTML = profiles.map(p => `
+    <div class="card crop" data-id="${p.id}">
+      <div class="ic">${p.icon}</div>
+      <div class="nm">${esc(L(p.name))}</div>
+      <div class="ink2" style="font-size:13px;flex:1">${esc(L(p.description))}</div>
+      <div class="minitl">${p.stages.filter(s=>s.days>0).map(s=>`<span style="flex:${s.days}" title="${esc(L(s.name))}"></span>`).join("")}</div>
+      <div class="facts"><span>≈ ${Math.round(p.total_days)} ${T("days")}</span><span>${p.stages.length} ${T("stages")}</span><span>${T("yieldExp")} ${fmt(p.expected_yield_kg,1)} ${T("kg")}</span></div>
+      <button class="btn">${T("start")}</button>
+    </div>`).join("");
+  $("crops").querySelectorAll(".crop").forEach(c => c.onclick = async () => {
+    await api("/api/start",{crop:c.dataset.id}); hist=[]; chatInit=false; $("msgs").innerHTML=""; await poll(); loadHist(); });
+}
+
+/* ---------- графики (SVG, без библиотек) ---------- */
+function lineChart(el, times, series, opt={}){
+  const W=420, H=190, m={l:34,r:8,t:8,b:22};
+  if(!times.length){ el.innerHTML=`<div class="muted" style="padding:40px 0;text-align:center">…</div>`; return; }
+  let vals=[]; series.forEach(s=>s.values.forEach(v=>{if(v!=null&&!isNaN(v)) vals.push(v)}));
+  if(opt.band) vals.push(opt.band[0],opt.band[1]);
+  let lo=opt.min ?? Math.min(...vals), hi=opt.max ?? Math.max(...vals);
+  if(hi-lo<1){hi+=0.5;lo-=0.5}
+  const pad=(hi-lo)*0.08; if(opt.min==null) lo-=pad; if(opt.max==null) hi+=pad;
+  const t0=times[0], t1=times[times.length-1]||t0+1;
+  const X=t=>m.l+(W-m.l-m.r)*((t-t0)/Math.max(1,t1-t0)), Y=v=>m.t+(H-m.t-m.b)*(1-(v-lo)/(hi-lo));
+  const ticks=[]; const step=niceStep((hi-lo)/4); for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step) ticks.push(v);
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  ticks.forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${+v.toFixed(step<1?1:0)}</text>`);
+  // ось времени: полночь
+  const day=86400; let firstMid=Math.ceil((t0+3*3600)/day)*day-3*3600;
+  const span=t1-t0, every = span>10*day? 7: span>4*day? 2: 1;
+  let k=0; for(let t=firstMid;t<=t1;t+=day,k++){ if(k%every) continue; g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)" stroke-dasharray="2 3"/><text x="${X(t)}" y="${H-6}" text-anchor="middle" font-size="10" fill="var(--muted)">${dateOnly(t)}</text>`; }
+  if(opt.band) g+=`<rect x="${m.l}" width="${W-m.l-m.r}" y="${Y(opt.band[1])}" height="${Math.max(0,Y(opt.band[0])-Y(opt.band[1]))}" fill="var(--accent)" opacity=".12"/>`;
+  g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--axis)"/>`;
+  series.forEach(s=>{ let d="",pen=false; s.values.forEach((v,i)=>{ if(v==null||isNaN(v)){pen=false;return} d+=(pen?"L":"M")+X(times[i]).toFixed(1)+","+Y(v).toFixed(1); pen=true; });
+    g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${s.dash?'stroke-dasharray="5 4"':''}/>`; });
+  g+=`<line id="xh" y1="${m.t}" y2="${H-m.b}" stroke="var(--axis)" stroke-width="1" visibility="hidden"/>`;
+  series.forEach((s,i)=>g+=`<circle class="hp" data-i="${i}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`);
+  g+=`<rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" class="hit"/></svg>`;
+  const legend = series.length>1 ? `<div class="legend">${series.map(s=>`<span><span class="sw" style="background:${s.color}${s.dash?';opacity:.6':''}"></span>${esc(s.name)}</span>`).join("")}</div>` : "";
+  el.innerHTML = legend + g;
+  const svg=el.querySelector("svg"), tip=$("tip"), xh=svg.querySelector("#xh"), dots=svg.querySelectorAll(".hp");
+  const hit=svg.querySelector(".hit");
+  hit.onmousemove = ev => {
+    const r=svg.getBoundingClientRect(); const x=(ev.clientX-r.left)*W/r.width;
+    const t=t0+(x-m.l)/(W-m.l-m.r)*(t1-t0); let bi=0,bd=1e18; times.forEach((tt,i)=>{const d=Math.abs(tt-t); if(d<bd){bd=d;bi=i}});
+    const px=X(times[bi]); xh.setAttribute("x1",px); xh.setAttribute("x2",px); xh.setAttribute("visibility","visible");
+    dots.forEach(d=>{const s=series[+d.dataset.i], v=s.values[bi]; if(v==null){d.setAttribute("visibility","hidden");return} d.setAttribute("cx",px); d.setAttribute("cy",Y(v)); d.setAttribute("visibility","visible");});
+    tip.innerHTML=`<div class="muted">${dt(times[bi])}</div>`+series.map(s=>`<div><span class="sw" style="background:${s.color}"></span>${esc(s.name)}: <b>${fmt(s.values[bi],opt.dec??1)}</b>${opt.unit||""}</div>`).join("");
+    tip.style.display="block"; const tx=ev.clientX+14, tw=tip.offsetWidth; tip.style.left=(tx+tw>innerWidth-8? ev.clientX-tw-14: tx)+"px"; tip.style.top=(ev.clientY+window.scrollY-10)+"px"; tip.style.position="absolute";
+  };
+  hit.onmouseleave = () => { tip.style.display="none"; xh.setAttribute("visibility","hidden"); dots.forEach(d=>d.setAttribute("visibility","hidden")); };
+}
+function niceStep(x){ const p=Math.pow(10,Math.floor(Math.log10(x||1))); const f=x/p; return (f<1.5?1:f<3?2:f<7?5:10)*p; }
+
+function renderCharts(){
+  if(!hist.length) return;
+  const tEnd=hist[hist.length-1].t, pts=hist.filter(h=>h.t>=tEnd-rangeH*3600), times=pts.map(p=>p.t);
+  lineChart($("chT"), times, [
+    {name:T("inside"), color:"var(--s1)", values:pts.map(p=>p.air)},
+    {name:T("target"), color:"var(--muted)", values:pts.map(p=>p.target), dash:true},
+    {name:T("outdoor"), color:"var(--s2)", values:pts.map(p=>p.out)},
+  ], {unit:" °C"});
+  const sp=S&&S.setpoints;
+  lineChart($("chS"), times, [{name:T("soil"), color:"var(--s1)", values:pts.map(p=>p.soil)}], {unit:" %", dec:0, band: sp?[sp.soil_min,sp.soil_max]:null});
+  lineChart($("chE"), times, [
+    {name:T("solar"), color:"var(--s1)", values:pts.map(p=>p.pv)},
+    {name:T("wind"), color:"var(--s2)", values:pts.map(p=>p.wind)},
+    {name:T("load"), color:"var(--s3)", values:pts.map(p=>p.load)},
+  ], {unit:" Вт".replace("Вт", lang==="ru"?"Вт":"W"), dec:0, min:0});
+}
+$("range").onclick = e => { const h=e.target.dataset.h; if(!h) return; rangeH=+h; document.querySelectorAll("#range button").forEach(b=>b.classList.toggle("on",+b.dataset.h===rangeH)); loadHist(); };
+
+/* ---------- основная отрисовка ---------- */
+function tile(lbl,val,sub,meter){ return `<div class="card tile"><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="sub">${sub}</div>${meter||""}</div>`; }
+function meter(v,lo,hi,min,max){ const P=x=>Math.max(0,Math.min(100,(x-min)/(max-min)*100)); return `<div class="meter"><i class="band" style="left:${P(lo)}%;width:${P(hi)-P(lo)}%"></i><i class="mk" style="left:calc(${P(v)}% - 1px)"></i></div>`; }
+function vpd(t,rh){ const es=0.6108*Math.exp(17.27*t/(t+237.3)); return es*(1-rh/100); }
+
+function render(){
+  const s=S, g=s.grow, r=s.readings, sp=s.setpoints;
+  $("modePill").innerHTML = `<span class="sw" style="background:var(--accent);border-radius:50%"></span>${s.mode==="sim"?T("sim"):T("wb")}`;
+  $("clock").textContent = dt(s.time);
+  $("simCtl").classList.toggle("hidden", s.mode!=="sim");
+  if(s.sim){
+    const sc=$("scenario"); const opts=Object.entries(T("scen"));
+    if(sc.options.length!==opts.length || sc.dataset.l!==lang){ sc.innerHTML=opts.map(([k,v])=>`<option value="${k}">${v}</option>`).join(""); sc.dataset.l=lang; }
+    sc.value=s.sim.scenario;
+    const sp_=[["⏸",0],["1×",1],["60×",60],["600×",600],["1 д/мин".replace("д/мин",lang==="ru"?"д/мин":"d/min"),1440],["5 д/мин".replace("д/мин",lang==="ru"?"д/мин":"d/min"),7200]];
+    $("speeds").innerHTML=sp_.map(([l,v])=>`<button data-v="${v}" class="${(v===0&&s.sim.paused)||(!s.sim.paused&&v===s.sim.speed)?'on':''}">${l}</button>`).join("");
+  }
+  const active = g.active || g.finished;
+  $("pick").classList.toggle("hidden", active); $("run").classList.toggle("hidden", !active);
+  if(!active) return;
+
+  // герой
+  const c=g.crop;
+  $("cIcon").textContent=c.icon; $("cName").textContent=L(c.name);
+  $("cStage").innerHTML = g.finished ? `<b>${T("finished")}</b>` + (s.sim&&s.sim.plant? ` · ${T("harvestTotal")}: <b>${fmt(s.sim.plant.yield_kg,2)} ${T("kg")}</b>`:"")
+    : `${T("day")} <b>${Math.floor(g.day)+1}</b> · ${T("stage")}: <b>${esc(L(g.stage.name))}</b>${g.stage.harvest?` · <span style="color:var(--good-ink)">${T("harvestNow")}</span>`:""}${g.stage.waiting_vision?` · <span style="color:var(--s1)">${T("waitVision")}</span>`:""}`;
+  $("stopBtn").textContent = g.finished ? T("newCycle") : T("stop");
+  $("timeline").innerHTML = g.stages.filter(x=>x.days>0).map(x=>{
+    const pr = x.state==="current"? Math.min(100, g.stage.progress_days/x.days*100):0;
+    return `<div class="st ${x.state}" style="flex:${Math.max(x.days,3)}" title="${esc(L(x.name))}: ${x.days} ${T("days")}"><div class="fill" style="width:${x.state==="done"?100:pr}%"></div><span>${esc(L(x.name))}</span></div>`;}).join("");
+  const f=g.forecast||{};
+  $("forecast").innerHTML = g.finished? "" : [
+    [T("stageEnd"), dt(f.stage_end)], [T("harvestFrom"), g.stage.harvest? T("harvestNow") : dateOnly(f.harvest_start)],
+    [T("finish"), dateOnly(f.finish)], [T("devSpeed"), Math.round((f.rate||1)*100)+"%"]
+  ].map(([a,b])=>`<span class="ink2">${a}: <b style="color:var(--ink)">${b}</b></span>`).join("");
+
+  // плитки
+  const dli = g.dli.sun+g.dli.led, dliT = s.energy.dli_target || (sp?sp.dli:0);
+  const v = vpd(r.air_temp, r.air_rh);
+  $("tiles").innerHTML = [
+    tile(T("air"), fmt(r.air_temp)+"°", sp? `${T("target")} ${fmt(sp.temp_target)}°`:"", sp?meter(r.air_temp, sp.temp_target-1.5, sp.temp_target+1.5, sp.cold_stress-3, sp.heat_stress+3):""),
+    tile(T("rh"), fmt(r.air_rh,0)+"%", `VPD ${fmt(v,2)} ${lang==="ru"?"кПа":"kPa"}`, sp?meter(r.air_rh,sp.rh_min,sp.rh_max,30,100):""),
+    tile(T("soil"), fmt(r.soil_moisture,0)+"%", sp?`${T("norm")} ${sp.soil_min}–${sp.soil_max}%`+(s.ai.next_irrigation_h!=null && s.ai.next_irrigation_h<72?` · ${T("nextWater")} ${fmt(s.ai.next_irrigation_h,0)} ${T("h")}`:""):"", sp?meter(r.soil_moisture,sp.soil_min,sp.soil_max,20,100):""),
+    tile(T("light"), fmt(dli,1)+(dliT?` / ${fmt(dliT,0)}`:""), `${lang==="ru"?"моль/м²":"mol/m²"} · ${T("sun")} ${fmt(g.dli.sun,1)} · ${T("led")} ${fmt(g.dli.led,1)}`, dliT?meter(Math.min(dli,dliT*1.3),dliT*0.9,dliT*1.1,0,dliT*1.3):""),
+    tile(T("co2"), fmt(r.co2,0), "ppm", ""),
+    tile(T("health"), fmt(s.ai.health_index,0), "/ 100", meter(s.ai.health_index,80,100,0,100)),
+  ].join("");
+
+  // AI сейчас
+  const al = s.ai.alerts||[];
+  const ic={alert:["!","alert-c"],warn:["!","warn-c"],info:["i","info-c"]};
+  $("alerts").innerHTML = al.length? al.map(a=>`<div class="alert"><span class="dot ${ic[a.sev][1]}">${ic[a.sev][0]}</span><span>${esc(L(a))}</span></div>`).join("")
+    : `<div class="alert"><span class="dot ok-c">✓</span><span>${T("allGood")}</span></div>`;
+  $("decisions").innerHTML = (s.decisions||[]).map(d=>`<div class="dec">→ ${esc(L(d))}</div>`).join("");
+
+  // энергия
+  const e=s.energy, ec=s.energy_cfg;
+  const gridW = r.grid_w>0? `<span style="color:var(--crit)">${fmt(r.grid_w,0)}</span>`: "0";
+  $("energy").innerHTML = `
+    <div class="energy-top"><span class="mode ${e.mode}">${esc(L(e.mode_name))}</span>
+      <div class="soc"><div style="display:flex;justify-content:space-between;font-size:12px" class="ink2"><span>${T("battery")} ${fmt(r.battery_soc,0)}% · ${fmt(e.battery_wh,0)} ${lang==="ru"?"Вт·ч":"Wh"}</span><span>${T("autonomy")} ${fmt(e.autonomy_h,0)} ${T("h")}</span></div>
+      <div class="track"><i style="width:${r.battery_soc}%"></i><span class="min" style="left:${ec.battery_min_soc}%"></span></div></div></div>
+    <div class="flows">
+      <div class="flow"><small><span class="sw" style="background:var(--s1)"></span>${T("solar")}</small><b>${fmt(r.pv_w,0)}</b><small>${lang==="ru"?"Вт":"W"} / ${ec.pv_wp}</small></div>
+      <div class="flow"><small><span class="sw" style="background:var(--s2)"></span>${T("wind")}</small><b>${fmt(r.wind_w,0)}</b><small>${s.sim?fmt(s.sim.wind_ms,1)+(lang==="ru"?" м/с":" m/s"):""}</small></div>
+      <div class="flow"><small><span class="sw" style="background:var(--s3)"></span>${T("load")}</small><b>${fmt(r.load_w,0)}</b><small>${lang==="ru"?"Вт":"W"}</small></div>
+      <div class="flow"><small>${T("grid")}</small><b>${gridW}</b><small>${lang==="ru"?"Вт":"W"}</small></div>
+    </div>
+    <div class="ink2" style="font-size:13px">${T("forecast24")}: ${T("gen")} <b style="color:var(--ink)">${fmt(e.forecast_gen_wh,0)}</b> / ${T("need")} <b style="color:var(--ink)">${fmt(e.forecast_need_wh,0)}</b> ${lang==="ru"?"Вт·ч":"Wh"}</div>
+    <ul class="reasons">${(e.reasons||[]).map(x=>`<li>${esc(L(x))}</li>`).join("")}</ul>
+    <label class="toggle"><input type="checkbox" id="gridOnly" ${ec.grid_only_for_survival?"checked":""}> ${T("gridOnly")}</label>`;
+  $("gridOnly").onchange = ev => api("/api/energy",{grid_only_for_survival: ev.target.checked});
+
+  // задачи
+  const tk=g.tasks||[];
+  $("tasks").innerHTML = tk.length? tk.map(t=>`<div class="t ${t.done?'done':''}"><button class="cb" data-id="${t.id}" ${t.done?'disabled':''}>${t.done?'✓':''}</button>
+    <div>${esc(L(t))}<span class="tag ${t.source==='ai'?'ai':''}">${t.source==='ai'?T("srcAi"):T("srcProfile")}</span>${t.priority==='high'&&!t.done?`<span class="tag hi">${T("high")}</span>`:""}</div></div>`).join("")
+    : `<div class="muted" style="font-size:13px">${T("noTasks")}</div>`;
+  $("tasks").querySelectorAll(".cb").forEach(b=>b.onclick=async()=>{ await api(`/api/task/${b.dataset.id}/done`,{}); poll(); });
+  const up=g.upcoming||[];
+  $("upcoming").innerHTML = up.length? `<div class="muted" style="margin-top:10px;font-size:12px;text-transform:uppercase;letter-spacing:.04em">${T("upcoming")}</div>`+up.map(t=>`<div class="t"><span class="muted" style="flex:none;width:70px">${dateOnly(t.due)}</span><div class="ink2">${esc(L(t))}</div></div>`).join(""):"";
+
+  // камера
+  renderCam();
+
+  // оборудование
+  const ov=s.overrides||{};
+  const dev=(key,label,val,isOn,canForce=true)=>`<div class="dev ${isOn?'on':''}">${ov[key]?`<span class="ov">${T("manual")}</span>`:""}<span class="ink2">${label}</span><b>${val}</b>
+    ${canForce? (ov[key]? `<button class="btn ghost sm" data-k="${key}" data-a="auto">${T("auto")}</button>` : `<button class="btn ghost sm" data-k="${key}" data-a="on">${T("force")}</button>`):""}</div>`;
+  const gc=s.greenhouse_cfg||{};
+  $("devs").innerHTML = [
+    dev("window",T("window"), fmt(r.window,0)+"%", r.window>0),
+    dev("fan",T("fan"), r.fan?T("on"):T("off"), r.fan),
+    dev("heater",T("heater"), r.heater?T("on"):T("off"), r.heater),
+    dev("pump",T("pump"), r.pump?T("on"):T("off"), r.pump),
+    dev("led",T("ledDev"), fmt(r.led,0)+"%", r.led>0),
+    gc.night_screen? dev("screen",T("screen"), r.screen?T("on"):T("off"), r.screen):"",
+    r.mass_temp!=null? dev("mass",T("mass"), fmt(r.mass_temp,1)+"°", false, false):"",
+  ].join("");
+  $("devs").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.k; const val = b.dataset.a==="auto"? null : (k==="window"||k==="led"? 100 : true);
+    await api("/api/override",{device:k, value:val, minutes:30}); poll(); });
+
+  // журнал
+  $("events").innerHTML = (g.events||[]).map(e=>`<div><time>${dt(e.t)}</time><span>${esc(L(e))}</span></div>`).join("");
+
+  if(!chatInit){ chatInit=true; addMsg("ai", (lang==="ru"?"Я AI-агроном этой теплицы: ":"I'm this greenhouse's AI agronomist: ")+(s.llm_online?T("llmOn"):T("llmOff"))+"."); }
+}
+
+function renderCam(){
+  const s=S, v=s.vision, p=s.sim&&s.sim.plant, cover=v.canopy_cover||0;
+  const health = p? p.health : (1-v.yellowing);
+  // схематичный вид сверху: растения в ячейках, размер ∝ покрытию, цвет ∝ здоровью
+  const crop=s.grow.crop.id, n = crop==="cucumber"?2: crop==="lettuce"?16: 64, cols=Math.sqrt(n)|0||1;
+  const rows=Math.ceil(n/cols), W=300, H=200, cw=W/cols, ch=H/rows;
+  const mix=(a,b,t)=>Math.round(a+(b-a)*t);
+  const gcol=`rgb(${mix(196,46,health)},${mix(170,140,health)},${mix(60,60,health)})`;
+  let g=`<svg viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#6b4f36"/>`;
+  for(let i=0;i<n;i++){ const cx=(i%cols+.5)*cw, cy=((i/cols|0)+.5)*ch;
+    const rr = v.emerged? Math.max(1.5, Math.sqrt(cover)*Math.min(cw,ch)*0.62) : 0;
+    if(rr){ if(crop==="cucumber"){ g+=`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${gcol}"/>`; for(let k=0;k<5;k++){const a=k*1.256+i; g+=`<ellipse cx="${cx+Math.cos(a)*rr*.55}" cy="${cy+Math.sin(a)*rr*.55}" rx="${rr*.45}" ry="${rr*.3}" transform="rotate(${a*57} ${cx+Math.cos(a)*rr*.55} ${cy+Math.sin(a)*rr*.55})" fill="${gcol}" stroke="rgba(0,0,0,.15)"/>`;} }
+      else g+=`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${gcol}" stroke="rgba(0,0,0,.12)"/>`;
+      if(v.spots>0.05) g+=`<circle cx="${cx+rr*.3}" cy="${cy-rr*.2}" r="${Math.max(1,rr*.15*v.spots*3)}" fill="#5a3b1e"/>`; }
+    else g+=`<circle cx="${cx}" cy="${cy}" r="1.5" fill="#3d2c1e"/>`; }
+  if(s.readings.led>0) g+=`<rect width="${W}" height="${H}" fill="#d65cff" opacity="${s.readings.led/100*0.18}"/>`;
+  g+=`</svg>`;
+  $("cam").innerHTML = g + `<div class="stats">
+    <div>${T("cover")}<b>${fmt(cover*100,0)}%</b></div><div>${T("green")}<b>${fmt(v.green_index*100,0)}%</b></div><div>${T("yellow")}<b>${fmt(v.yellowing*100,0)}%</b></div>
+    <div>${T("spots")}<b>${fmt(v.spots*100,0)}%</b></div><div>${T("emerged")}<b>${v.emerged?T("yes"):T("notYet")}</b></div>
+    <div>${crop==="cucumber"?T("fruits"):T("health")}<b>${crop==="cucumber"? (v.fruits||0) : fmt(s.ai.health_index,0)}</b></div></div>`;
+}
+
+/* ---------- чат ---------- */
+function addMsg(who, text){ const d=document.createElement("div"); d.className="msg "+who; d.textContent=text; $("msgs").appendChild(d); $("msgs").scrollTop=1e9; return d; }
+async function ask(q){ if(!q.trim()) return; addMsg("me",q); const w=addMsg("ai","…"); try{ const r=await api("/api/chat",{q,lang}); w.textContent=r.answer; }catch(e){ w.textContent="Ошибка: "+e; } $("msgs").scrollTop=1e9; }
+$("askForm").onsubmit = e => { e.preventDefault(); const v=$("askInput").value; $("askInput").value=""; ask(v); };
+
+/* ---------- управление ---------- */
+$("stopBtn").onclick = async () => { if(S.grow.finished || confirm(T("stopConfirm"))){ await api("/api/stop",{}); hist=[]; poll(); } };
+$("scenario").onchange = async e => { await api("/api/sim",{scenario:e.target.value}); hist=[]; poll(); loadHist(); };
+$("speeds").onclick = async e => { const v=e.target.dataset.v; if(v===undefined) return; await api("/api/sim", +v===0? {paused:true} : {speed:+v, paused:false}); poll(); };
+
+async function poll(){ try{ S = await api("/api/state"); render(); }catch(e){ console.error(e); } }
+async function loadHist(){ try{ hist = await api("/api/history?hours="+rangeH); renderCharts(); }catch(e){ console.error(e); } }
+(async()=>{
+  profiles = await api("/api/profiles");
+  document.querySelectorAll("#range button").forEach(b=>b.classList.toggle("on",+b.dataset.h===rangeH));
+  applyI18n(); await poll(); loadHist();
+  setInterval(poll, 1000); setInterval(loadHist, 4000);
+})();
+</script>
+</body>
+</html>

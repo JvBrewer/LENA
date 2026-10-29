@@ -1,0 +1,82 @@
+# AgroPilot: настройки
+# mode: sim — встроенный симулятор теплицы (работает без железа)
+#       wirenboard — реальная теплица на контроллере Wiren Board через MQTT
+mode: sim
+
+http:
+  host: 0.0.0.0
+  port: 8090
+
+# Геометрия и оборудование макета
+greenhouse:
+  floor_m2: 1.0
+  volume_m3: 0.5
+  cover_area_m2: 3.6          # площадь поликарбоната
+  cover_u_value: 3.9          # Вт/(м²·К), сотовый 4 мм
+  light_transmission: 0.78
+  tank_liters: 20
+  pump_lpm: 1.2               # подача насоса, л/мин
+  led_watts: 60
+  led_ppfd_max: 180           # мкмоль/м²/с на уровне листьев при 100%
+  heater_watts: 120
+  thermal_mass_liters: 30     # тепловой аккумулятор: бутыли с водой у пола
+  night_screen: true          # ночной термоэкран (спанбонд/плёнка на актуаторе) −40% теплопотерь
+  screen_saving: 0.4
+  fan_watts: 3
+  pump_watts: 18
+  base_load_watts: 6          # контроллер, датчики, камера
+
+# Энергосистема на ВИЭ
+energy:
+  pv_wp: 300                  # солнечные панели, Вт пиковой мощности
+  wind_rated_w: 400           # ветрогенератор, номинал
+  wind_rated_ms: 12
+  wind_cutin_ms: 3
+  battery_wh: 1200            # АКБ 12 В 100 А·ч
+  battery_min_soc: 15         # ниже — только защита растений
+  grid_backup: true           # резервный ввод от сети
+  grid_only_for_survival: true  # сеть только для спасения растений (мороз, засуха)
+
+# Сценарий симулятора (только для mode: sim)
+sim:
+  scenario: outdoor_spring      # outdoor_now | outdoor_spring | outdoor_summer | indoor_lab
+  latitude: 55.75
+  speed: 120                  # во сколько раз быстрее реального времени
+  seed: 7
+
+# Подключение к Wiren Board (только для mode: wirenboard)
+# Имена устройств и каналов смотрите в веб-интерфейсе WB: «Устройства».
+wirenboard:
+  mqtt_host: 127.0.0.1
+  mqtt_port: 1883
+  latitude: 55.75             # для прогноза погоды
+  longitude: 37.62
+  sensors:
+    air_temp:      /devices/wb-msw-v4_1/controls/Temperature
+    air_rh:        /devices/wb-msw-v4_1/controls/Humidity
+    co2:           /devices/wb-msw-v4_1/controls/CO2
+    lux:           /devices/wb-msw-v4_1/controls/Illuminance
+    soil_moisture: /devices/soil_1/controls/Moisture
+    soil_temp:     /devices/wb-w1/controls/28-000000000000
+    tank_level:    /devices/wb-adc/controls/A1
+    pv_w:          /devices/mppt_1/controls/PV Power
+    wind_w:        /devices/wind_1/controls/Power
+    battery_soc:   /devices/bms_1/controls/SOC
+    grid_w:        /devices/wb-map3e_1/controls/P
+  actuators:
+    window:  /devices/wb-mr6c_1/controls/K1    # линейный актуатор: открыть
+    window_close: /devices/wb-mr6c_1/controls/K2
+    fan:     /devices/wb-mr6c_1/controls/K3
+    heater:  /devices/wb-mr6c_1/controls/K4
+    pump:    /devices/wb-mr6c_1/controls/K5
+    led:     /devices/wb-led_1/controls/Channel 1 Brightness   # 0–100
+    screen:  /devices/wb-mr6c_1/controls/K6    # ночной термоэкран (необязательно)
+  camera_device: /dev/video0
+  window_travel_s: 20          # время полного хода форточки
+  weather_api: true            # прогноз солнца и ветра с open-meteo.com
+
+# LLM-агроном (необязательно). Без ключа работает встроенный экспертный режим.
+llm:
+  provider: anthropic
+  model: claude-sonnet-5-5
+  api_key_env: ANTHROPIC_API_KEY

@@ -1,0 +1,60 @@
+# Профиль выращивания: микрозелень (редис, горох, подсолнечник, брокколи), на тонком слое грунта
+id: microgreens
+name: {ru: "Микрозелень", en: "Microgreens"}
+icon: "🌱"
+description:
+  ru: "Редис, горох, брокколи, подсолнечник. Плотный посев в лотки на 2–3 см субстрата. Урожай через 8–12 дней."
+  en: "Radish, pea, broccoli, sunflower. Dense sowing in trays on 2–3 cm of substrate. Harvest in 8–12 days."
+substrate: soil
+plants_per_m2: 20000
+base_temp: 8
+opt_temp: 21
+max_temp: 28
+expected_yield_kg: 2.5
+
+stages:
+  - id: blackout
+    name: {ru: "Затемнение", en: "Blackout"}
+    days: 3
+    temp_day: 21
+    temp_night: 20
+    rh: [80, 92]
+    soil: [75, 90]
+    photoperiod: 0          # семена прорастают в темноте под гнётом
+    dli: 0
+    vision_check: emergence
+    tasks:
+      - {day: 0, ru: "Замочите семена (горох и подсолнечник 8–12 ч, редис и брокколи 2–4 ч). Посейте плотно, сверху положите второй лоток как гнёт.", en: "Soak seeds (pea/sunflower 8–12 h, radish/broccoli 2–4 h). Sow densely, weight down with a second tray."}
+      - {day: 2, ru: "Снимите гнёт, когда ростки начнут его поднимать.", en: "Remove the weight once shoots start lifting it."}
+
+  - id: greening
+    name: {ru: "Позеленение", en: "Greening"}
+    days: 6
+    temp_day: 21
+    temp_night: 18
+    rh: [50, 65]           # ниже влажность → меньше плесени
+    soil: [60, 80]
+    photoperiod: 16
+    dli: 10
+    dli_min: 6
+    harvest: true
+    tasks:
+      - {day: 0, ru: "Включается свет. Поливайте только снизу (в поддон), листья должны быть сухими.", en: "Lights on. Bottom-water only; keep leaves dry."}
+      - {day: 3, ru: "Проверьте прикорневую зону: белый пух на корнях — это корневые волоски, а серо-белые нити на стеблях — плесень.", en: "Check the root zone: white fuzz on roots is root hairs; grey cobweb on stems is mould."}
+
+  - id: harvest
+    name: {ru: "Срез", en: "Harvest"}
+    days: 0
+    temp_day: 18
+    temp_night: 16
+    rh: [50, 65]
+    soil: [40, 60]
+    photoperiod: 0
+    dli: 0
+    tasks:
+      - {day: 0, ru: "Срежьте зелень острыми ножницами в 1 см над субстратом. Хранить в холодильнике до 5 дней.", en: "Cut 1 cm above the substrate. Refrigerate up to 5 days."}
+
+risks:
+  heat_stress_above: 27
+  cold_stress_below: 12
+  disease_rh_hours: 5

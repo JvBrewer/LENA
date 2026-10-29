@@ -1,0 +1,142 @@
+"""Регулятор климата, полива и света: превращает уставки и энергополитику в команды."""
+from __future__ import annotations
+
+from .hardware import Commands, Readings
+from .energy import EnergyPolicy
+from .engine import Setpoints, local
+
+
+class ClimateController:
+    PUMP_PULSE_S = 25        # длительность импульса полива
+    PUMP_SOAK_S = 600        # пауза на впитывание
+    MAX_LITERS_DAY = 8.0
+
+    def __init__(self, cfg: dict):
+        self.g = cfg["greenhouse"]
+        self.heater_on = False
+        self.pump_until = 0.0
+        self.soak_until = 0.0
+        self.liters_today = 0.0
+        self.day = None
+        self.led_level = 0.0
+        self.fan_on = False
+        self.notes = []        # пояснения последних решений (для интерфейса и LLM)
+
+    def compute(self, now: float, r: Readings, sp: Setpoints, pol: EnergyPolicy, dli_today: float) -> Commands:
+        c = Commands()
+        notes = []
+        lt = local(now)
+        if self.day != lt.date():
+            self.day, self.liters_today = lt.date(), 0.0
+
+        # ---------- температура ----------
+        heat_target = sp.temp_target
+        # тепловой аккумулятор: на избытке энергии днём перегреваем на 2°C и заряжаем воду теплом
+        bank = 2.0 if (pol.mode == "surplus" and sp.is_day and sp.temp_target + 2 < sp.heat_stress - 3) else 0.0
+        heat_target += bank
+        if bank:
+            notes.append({"ru": "Избыток энергии: заряжаю тепловой аккумулятор (+2°C)",
+                          "en": "Energy surplus: charging thermal storage (+2°C)"})
+        if pol.heat_mode == "economy":
+            heat_target = max(sp.cold_stress + 2, sp.temp_night - 2)
+        elif pol.heat_mode == "frost":
+            heat_target = sp.cold_stress
+        if r.air_temp < heat_target - 0.6:
+            self.heater_on = True
+        elif r.air_temp > heat_target + 0.3:
+            self.heater_on = False
+        c.heater = self.heater_on
+        if c.heater:
+            notes.append({"ru": "Обогрев: %.1f°C ниже цели %.1f°C" % (r.air_temp, heat_target),
+                          "en": "Heating: %.1f°C below target %.1f°C" % (r.air_temp, heat_target)})
+
+        # проветривание по температуре: пропорционально превышению
+        vent_from = sp.temp_target + 1.5 + bank
+        excess = r.air_temp - vent_from
+        window = max(0.0, min(100.0, excess / 4.0 * 100))
+        # по влажности: открываем, если наружный воздух не холоднее порога стресса
+        too_humid = r.air_rh > sp.rh_max
+        outdoor_ok = r.outdoor_temp is None or r.outdoor_temp > sp.cold_stress - 2
+        if too_humid and outdoor_ok and r.air_temp > sp.temp_target - 1.5:
+            window = max(window, 25.0)
+            notes.append({"ru": "Проветривание: влажность %.0f%% выше %.0f%%" % (r.air_rh, sp.rh_max),
+                          "en": "Venting: humidity %.0f%% above %.0f%%" % (r.air_rh, sp.rh_max)})
+        if c.heater:
+            # проветривание с подогревом: при сильной сырости чуть приоткрываем, обогрев компенсирует
+            if r.air_rh > sp.rh_max + 8 and pol.mode in ("normal", "surplus"):
+                window = 12.0
+                notes.append({"ru": "Проветривание с подогревом: влажность %.0f%%" % r.air_rh,
+                              "en": "Heat-and-vent dehumidifying: RH %.0f%%" % r.air_rh})
+            else:
+                window = 0.0
+        if r.outdoor_temp is not None and r.outdoor_temp < sp.cold_stress and excess < 3:
+            window = min(window, 15.0)
+        c.window = round(window, 0)
+        if window > 0 and excess > 0:
+            notes.append({"ru": "Форточка %.0f%%: %.1f°C выше цели" % (window, r.air_temp - sp.temp_target),
+                          "en": "Window %.0f%%: %.1f°C above target" % (window, r.air_temp - sp.temp_target)})
+
+        # вентилятор: сильный перегрев или сырость при уже открытой форточке
+        if r.air_temp > sp.temp_target + 4 or r.air_temp > sp.heat_stress - 1:
+            self.fan_on = True
+        elif r.air_temp < sp.temp_target + 2.5 and not (too_humid and window >= 25 and r.air_rh > sp.rh_max + 5):
+            self.fan_on = False
+        if too_humid and r.air_rh > sp.rh_max + 5 and not c.heater:
+            self.fan_on = True
+        c.fan = self.fan_on and pol.mode != "critical" or (r.air_temp > sp.heat_stress)
+
+        # ---------- полив ----------
+        soil_mid = (sp.soil_min + sp.soil_max) / 2
+        want = r.soil_moisture < sp.soil_min
+        if pol.mode == "surplus" and r.soil_moisture < sp.soil_min + 0.3 * (sp.soil_max - sp.soil_min) and sp.is_day:
+            want = True   # заранее поливаем днём на избытке энергии, чтобы не качать ночью от АКБ
+        if now < self.pump_until:
+            c.pump = True
+        elif want and now >= self.soak_until and r.soil_moisture < soil_mid and r.tank_level > 1 \
+                and self.liters_today < self.MAX_LITERS_DAY and pol.mode != "critical":
+            self.pump_until = now + self.PUMP_PULSE_S
+            self.soak_until = now + self.PUMP_PULSE_S + self.PUMP_SOAK_S
+            self.liters_today += self.g["pump_lpm"] * self.PUMP_PULSE_S / 60
+            c.pump = True
+        elif pol.mode == "critical" and r.soil_moisture < sp.soil_min - 15 and now >= self.soak_until:
+            # аварийный полив даже в критическом режиме: насос потребляет мало
+            self.pump_until = now + self.PUMP_PULSE_S
+            self.soak_until = now + self.PUMP_PULSE_S + self.PUMP_SOAK_S
+            c.pump = True
+        if c.pump:
+            notes.append({"ru": "Полив: влажность почвы %.0f%%, цель %.0f–%.0f%%" % (r.soil_moisture, sp.soil_min, sp.soil_max),
+                          "en": "Irrigation: soil %.0f%%, target %.0f–%.0f%%" % (r.soil_moisture, sp.soil_min, sp.soil_max)})
+
+        # ---------- досветка ----------
+        led = 0.0
+        if sp.light_on and pol.dli_target > 0:
+            h = lt.hour + lt.minute / 60
+            remain_s = max(600.0, (sp.light_end_h - h) * 3600)
+            need = max(0.0, pol.dli_target - dli_today)
+            avg_ppfd_needed = need * 1e6 / remain_s
+            led_ppfd = max(0.0, avg_ppfd_needed - r.ppfd_sun * 0.8)
+            led = led_ppfd / self.g["led_ppfd_max"] * 100
+            if pol.mode == "surplus" and r.ppfd_sun < 400 and need > 0:
+                led = 100.0   # копим свет, пока энергия бесплатная
+            led = max(0.0, min(pol.led_max, led))
+            if need <= 0:
+                led = 0.0
+        # плавность, чтобы лента не моргала
+        self.led_level += 0.3 * (led - self.led_level)
+        if self.led_level < 3:
+            self.led_level = 0.0 if led == 0 else self.led_level
+        c.led = round(self.led_level, 0)
+        if c.led > 0:
+            notes.append({"ru": "Досветка %.0f%%: до цели DLI %.1f осталось %.1f моль/м²" % (c.led, pol.dli_target, max(0, pol.dli_target - dli_today)),
+                          "en": "Grow light %.0f%%: %.1f mol/m² left to DLI target %.1f" % (c.led, max(0, pol.dli_target - dli_today), pol.dli_target)})
+
+        # ночной термоэкран: закрыт, когда солнца нет и снаружи заметно холоднее
+        if self.g.get("night_screen"):
+            cold_out = r.outdoor_temp is not None and r.outdoor_temp < sp.temp_target - 3
+            c.screen = cold_out and r.ppfd_sun < 15 and c.window < 20
+            if c.screen:
+                notes.append({"ru": "Термоэкран закрыт: снижаю теплопотери ночью",
+                              "en": "Night screen closed: cutting heat loss"})
+        c.grid = pol.grid
+        self.notes = notes
+        return c

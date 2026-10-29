@@ -1,0 +1,72 @@
+# Профиль выращивания: салат листовой, грунт
+id: lettuce
+name: {ru: "Салат", en: "Lettuce"}
+icon: "🥬"
+description:
+  ru: "Листовой салат (Лолло Россо, Одесский кучерявец, Батавия). В макете 1×1 м: 12–16 растений."
+  en: "Loose-leaf lettuce (Lollo Rosso, Batavia). In a 1×1 m box: 12–16 plants."
+substrate: soil
+plants_per_m2: 16
+base_temp: 4
+opt_temp: 18
+max_temp: 27
+expected_yield_kg: 2.0
+
+stages:
+  - id: germination
+    name: {ru: "Прорастание", en: "Germination"}
+    days: 4
+    temp_day: 20
+    temp_night: 18
+    rh: [75, 90]
+    soil: [70, 85]
+    photoperiod: 16       # семена салата светочувствительные, на свету всходят дружнее
+    dli: 6
+    vision_check: emergence
+    tasks:
+      - {day: 0, ru: "Посейте семена поверхностно, слегка присыпав (не глубже 0,5 см). Опрыскайте.", en: "Surface-sow, barely cover (max 0.5 cm). Mist."}
+
+  - id: seedling
+    name: {ru: "Рассада", en: "Seedling"}
+    days: 12
+    temp_day: 19
+    temp_night: 15
+    rh: [60, 80]
+    soil: [60, 80]
+    photoperiod: 16
+    dli: 12
+    dli_min: 7
+    tasks:
+      - {day: 5, ru: "Проредите посевы: расстояние между растениями 20–25 см.", en: "Thin to 20–25 cm spacing."}
+
+  - id: vegetative
+    name: {ru: "Наращивание листа", en: "Leaf growth"}
+    days: 22
+    temp_day: 18
+    temp_night: 13
+    rh: [60, 75]
+    soil: [60, 80]
+    photoperiod: 16
+    dli: 15
+    dli_min: 9
+    harvest: true
+    tasks:
+      - {day: 3, ru: "Подкормка азотным удобрением в половинной дозе.", en: "Feed with nitrogen fertilizer at half dose."}
+      - {day: 14, ru: "Можно начинать выборочный сбор наружных листьев.", en: "You can start picking outer leaves."}
+
+  - id: harvest
+    name: {ru: "Сбор урожая", en: "Harvest"}
+    days: 0
+    temp_day: 16
+    temp_night: 12
+    rh: [60, 75]
+    soil: [55, 75]
+    photoperiod: 12
+    dli: 8
+    tasks:
+      - {day: 0, ru: "Срежьте розетки целиком над землёй. Лучше утром, пока листья упругие.", en: "Cut whole heads at soil level, preferably in the morning."}
+
+risks:
+  heat_stress_above: 25     # выше → стрелкование и горечь
+  cold_stress_below: 6
+  disease_rh_hours: 8
