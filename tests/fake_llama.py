@@ -47,3 +47,4 @@ class FakeLlama:
 
     def close(self):
         self.srv.shutdown()
+        self.srv.server_close()
