@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/icon.png" width="128" alt="AgroPilot"></p>
+
 # AgroPilot — автономная AI-теплица на ВИЭ
 
 **Выбрал культуру → нажал «Начать» → система ведёт выращивание сама.**

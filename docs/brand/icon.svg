@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f8a4c"/>
+      <stop offset="1" stop-color="#0d4a2b"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#7ee08a"/>
+      <stop offset="1" stop-color="#c9f59a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- солнце: энергия ВИЭ -->
+  <g fill="#ffcf4a">
+    <circle cx="384" cy="132" r="38"/>
+    <g stroke="#ffcf4a" stroke-width="14" stroke-linecap="round">
+      <line x1="384" y1="64" x2="384" y2="78"/>
+      <line x1="452" y1="132" x2="438" y2="132"/>
+      <line x1="432" y1="84" x2="422" y2="94"/>
+      <line x1="432" y1="180" x2="422" y2="170"/>
+      <line x1="336" y1="84" x2="346" y2="94"/>
+    </g>
+  </g>
+  <!-- теплица-домик -->
+  <path d="M112 404 V246 L248 140 L384 246 V404" fill="none" stroke="#ffffff" stroke-width="22"
+        stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="88" y1="404" x2="408" y2="404" stroke="#ffffff" stroke-width="22" stroke-linecap="round"/>
+  <!-- росток -->
+  <path d="M248 392 V292" stroke="#c9f59a" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <path d="M248 300 C248 252 212 230 170 232 C170 276 200 302 248 300 Z" fill="url(#leaf)"/>
+  <path d="M248 286 C248 238 282 214 326 214 C328 258 296 288 248 286 Z" fill="url(#leaf)"/>
+  <!-- схема: корни как дорожки платы — AI и автопилот -->
+  <g stroke="#7ee08a" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.95">
+    <path d="M248 392 V420"/>
+    <path d="M248 404 H196 V430"/>
+    <path d="M248 404 H300 V430"/>
+  </g>
+  <g fill="#7ee08a">
+    <circle cx="248" cy="430" r="11"/><circle cx="196" cy="438" r="11"/><circle cx="300" cy="438" r="11"/>
+  </g>
+</svg>
