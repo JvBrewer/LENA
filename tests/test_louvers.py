@@ -130,3 +130,42 @@ class SimulationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RollerShadeTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = config()
+        self.cfg["greenhouse"]["roller_shade"] = True
+        self.ctrl = ClimateController(self.cfg)
+
+    def run_ctrl(self, crop="lettuce", hour=13, air=17, outdoor=18, ppfd=900, dli=10.0, t_add=0):
+        sp = setpoints(crop, hour)
+        pol = EnergyPolicy(mode="normal", led_max=100, dli_target=sp.dli, heat_mode="full")
+        t = ts(month=6, day=21, hour=hour) + t_add
+        r = Readings(time=t, air_temp=air, outdoor_temp=outdoor, ppfd_sun=ppfd, ghi=ppfd / 1.6,
+                     soil_moisture=70, battery_soc=70)
+        return self.ctrl.compute(t, r, sp, pol, dli), sp
+
+    def test_rolled_up_when_cool(self):
+        self.assertEqual(self.run_ctrl(air=17)[0].shade, 0.0)
+
+    def test_lowers_when_hot(self):
+        c, sp = self.run_ctrl(air=sp_heat() + 0.5)
+        self.assertGreater(c.shade, 0)
+
+    def test_rolls_up_at_night(self):
+        self.run_ctrl(air=sp_heat() + 0.5)
+        c, _ = self.run_ctrl(hour=23, air=18, ppfd=0, t_add=0)
+        self.assertEqual(c.shade, 0.0)
+
+    def test_no_hunting(self):
+        c1, _ = self.run_ctrl(air=sp_heat() + 0.5)
+        c2, _ = self.run_ctrl(air=15, t_add=60)          # через минуту остыло — шторка ещё не дёргается
+        self.assertEqual(c1.shade, c2.shade)
+
+    def test_mushrooms_shaded(self):
+        self.assertEqual(self.run_ctrl(crop="oyster_mushroom")[0].shade, 100.0)
+
+
+def sp_heat():
+    return setpoints().heat_stress

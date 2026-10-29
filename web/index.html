@@ -266,7 +266,7 @@ const I18N = {
     charts:"Графики", chTemp:"Температура, °C", chSoil:"Влажность почвы, %", chEnergy:"Энергия, Вт", outdoor:"снаружи", inside:"в теплице", soc:"АКБ",
     tasks:"Ваши задачи", noTasks:"Сейчас от вас ничего не нужно", upcoming:"Скоро", srcProfile:"профиль", srcAi:"AI", high:"важно",
     camera:"Камера и зрение", cover:"покрытие", green:"зелень", yellow:"пожелтение", spots:"пятна", fruits:"плодов", emerged:"всходы", notYet:"ещё нет", yes:"есть",
-    devices:"Оборудование", window:"Форточка", fan:"Вентилятор", heater:"Обогрев", pump:"Полив", ledDev:"Фитосвет", screen:"Термоэкран", humid:"Увлажнитель", mass:"Теплоаккумулятор", louver:"Солнечные жалюзи", w:"Вт",
+    devices:"Оборудование", window:"Форточка", fan:"Вентилятор", heater:"Обогрев", pump:"Полив", ledDev:"Фитосвет", screen:"Термоэкран", humid:"Увлажнитель", mass:"Теплоаккумулятор", louver:"Солнечные жалюзи", shade:"Шторка от солнца", w:"Вт",
     on:"вкл", off:"выкл", manual:"ручн.", auto:"Авто", force:"Вкл 30 мин", chat:"AI-агроном", send:"Спросить", askPh:"Спросите о растениях, урожае или энергии…",
     llmOn:"сейчас отвечает", llmOff:"сейчас отвечает встроенный эксперт (без сети)", journal:"Журнал",
     aiServer:"AI-сервер (Qwen на V100)", wake:"Разбудить AI", srvNow:"Отвечает в чате", srvToday:"Энергия за сегодня", srvSessions:"сеансов",
@@ -292,7 +292,7 @@ const I18N = {
     charts:"Charts", chTemp:"Temperature, °C", chSoil:"Soil moisture, %", chEnergy:"Energy, W", outdoor:"outside", inside:"inside", soc:"Battery",
     tasks:"Your tasks", noTasks:"Nothing needed from you right now", upcoming:"Coming up", srcProfile:"profile", srcAi:"AI", high:"important",
     camera:"Camera & vision", cover:"cover", green:"greenness", yellow:"yellowing", spots:"spots", fruits:"fruits", emerged:"seedlings", notYet:"not yet", yes:"yes",
-    devices:"Equipment", window:"Window", fan:"Fan", heater:"Heater", pump:"Irrigation", ledDev:"Grow light", screen:"Night screen", humid:"Humidifier", mass:"Thermal store", louver:"Solar louvers", w:"W",
+    devices:"Equipment", window:"Window", fan:"Fan", heater:"Heater", pump:"Irrigation", ledDev:"Grow light", screen:"Night screen", humid:"Humidifier", mass:"Thermal store", louver:"Solar louvers", shade:"Sun shade", w:"W",
     on:"on", off:"off", manual:"manual", auto:"Auto", force:"On 30 min", chat:"AI agronomist", send:"Ask", askPh:"Ask about plants, harvest or energy…",
     llmOn:"answering now", llmOff:"the built-in expert answers now (offline)", journal:"Log",
     aiServer:"AI server (Qwen on V100)", wake:"Wake AI", srvNow:"Chat answered by", srvToday:"Energy today", srvSessions:"sessions",
@@ -512,12 +512,13 @@ function render(){
     dev("pump",T("pump"), r.pump?T("on"):T("off"), r.pump),
     dev("led",T("ledDev"), fmt(r.led,0)+"%", r.led>0),
     gc.night_screen? dev("screen",T("screen"), r.screen?T("on"):T("off"), r.screen):"",
+    gc.roller_shade? dev("shade",T("shade"), fmt(r.shade||0,0)+"%", (r.shade||0)>0):"",
     gc.humidifier? dev("humidifier",T("humid"), r.humidifier?T("on"):T("off"), r.humidifier):"",
     r.louver!=null? dev("louver",T("louver"), fmt(r.louver,0)+"° · "+fmt(r.louver_pv_w||0,0)+" "+T("w"), (r.louver_pv_w||0)>1, false):"",
     r.mass_temp!=null? dev("mass",T("mass"), fmt(r.mass_temp,1)+"°", false, false):"",
   ].join("");
   $("devs").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
-    const k=b.dataset.k; const val = b.dataset.a==="auto"? null : (k==="window"||k==="led"? 100 : true);
+    const k=b.dataset.k; const val = b.dataset.a==="auto"? null : (k==="window"||k==="led"||k==="shade"? 100 : true);
     await api("/api/override",{device:k, value:val, minutes:30}); poll(); });
 
   // журнал

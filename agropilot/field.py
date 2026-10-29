@@ -11,6 +11,7 @@
   pv_w wind_w battery_soc load_w grid_w mass_temp
 Исполнительные устройства:
   fan heater pump grid screen humidifier — включено/выключено
+  shade                        — рулонная шторка от перегрева, положение 0–100 %
   led                          — яркость 0–100 (или вкл/выкл, если binary: true)
   window_open window_close     — форточка на двух реле (window.type: two_relays)
   window                       — форточка с позиционером 0–100 (window.type: position)
@@ -126,7 +127,7 @@ class FieldHardware(Hardware):
             outdoor_temp=outdoor, pv_w=get("pv_w"), wind_w=get("wind_w"), battery_soc=get("battery_soc"),
             load_w=round(load, 1), grid_w=get("grid_w"),
             window=round(self.window_pos), fan=c.fan, heater=c.heater, pump=c.pump, led=c.led,
-            grid=c.grid, screen=c.screen, humidifier=c.humidifier, louver=c.louver,
+            grid=c.grid, screen=c.screen, humidifier=c.humidifier, louver=c.louver, shade=c.shade,
             louver_pv_w=v.get("louver_pv_w") or 0.0,
             ghi=v.get("ghi") if v.get("ghi") is not None else (self._forecast[0]["ghi"] if self._forecast else None),
             mass_temp=v.get("mass_temp"), stale=stale,
@@ -175,6 +176,8 @@ class FieldHardware(Hardware):
                 self._write(key, getattr(cmd, key))
         if abs(cmd.led - last.led) >= 1 or not getattr(self, "_initialized", False):
             self._write("led", int(cmd.led))
+        if cmd.shade != last.shade or not getattr(self, "_initialized", False):
+            self._write("shade", float(cmd.shade))        # мотор рулонной шторки, 0–100 %
         if cmd.louver is not None and (last.louver is None or abs(cmd.louver - last.louver) >= 3):
             self._write("louver", float(cmd.louver))      # сервопривод ламелей, угол 0–180°
         self._initialized = True

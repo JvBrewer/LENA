@@ -31,6 +31,7 @@ class Readings:
     grid: bool = False
     screen: bool = False
     humidifier: bool = False
+    shade: float = 0.0                  # рулонная шторка днём: опущена на 0–100 %
     louver: Optional[float] = None      # угол ламелей солнечных жалюзи, градусы (0 — закрыты)
     louver_pv_w: float = 0.0            # выработка солнечных элементов на ламелях
     ghi: Optional[float] = None         # солнечная радиация снаружи, Вт/м² (датчик или оценка)
@@ -50,6 +51,7 @@ class Commands:
     led: float = 0.0        # 0–100 %
     grid: bool = False      # подключить резервный ввод от сети
     screen: bool = False    # закрыть ночной термоэкран
+    shade: float = 0.0      # рулонная шторка днём: 0 — свёрнута, 100 — опущена полностью
     humidifier: bool = False   # увлажнитель (туманообразователь)
     louver: Optional[float] = None   # угол ламелей солнечных жалюзи, 0–180°
 

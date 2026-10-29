@@ -414,6 +414,11 @@ class SimHardware(Hardware):
             sun_in = (louver_inside if louver_inside is not None else ghi) * g["light_transmission"]
         if cmd.screen and g.get("night_screen", False):
             sun_in *= 0.5
+        # рулонная шторка: пропускает shade_transmission света; часть поглощённого ею солнца
+        # всё равно остаётся теплом внутри (внутренняя шторка хуже наружной)
+        shade_f = (cmd.shade / 100.0) if g.get("roller_shade") else 0.0
+        shade_absorbed = sun_in * shade_f * (1 - g.get("shade_transmission", 0.5))
+        sun_in -= shade_absorbed
 
         # --- свет в теплице ---
         ppfd_sun = sun_in * PPFD_PER_WM2
@@ -425,10 +430,11 @@ class SimHardware(Hardware):
         vent_m3s = 0.0008 + 0.012 * self.window_pos / 100 + (0.016 if fan else 0.0)
         C = 22000.0 + 15000.0 * cover   # Дж/К: воздух + каркас + поверхность почвы
         q_solar = sun_in * g["floor_m2"] * 0.45
+        q_solar += shade_absorbed * g["floor_m2"] * 0.45 * (1 - g.get("shade_heat_block", 0.7))
         q_led = g["led_watts"] * led / 100 * 0.85
         q_heat = g["heater_watts"] if heater else 0.0
         screen = bool(cmd.screen) and g.get("night_screen", False)
-        u_eff = g["cover_u_value"] * (1 - g.get("screen_saving", 0.4) * screen)
+        u_eff = g["cover_u_value"] * (1 - g.get("screen_saving", 0.4) * max(float(screen), 0.5 * shade_f))
         if louver_on and ghi <= 0 and cmd.louver < 15:     # закрытые ламели ночью — немного утепляют
             u_eff *= 1 - lv.get("night_saving", 0.15) * lv.get("coverage", 0.5)
         q_loss = u_eff * g["cover_area_m2"] * (self.air_t - amb_t)
@@ -510,7 +516,7 @@ class SimHardware(Hardware):
             battery_soc=round(self.soc, 1), load_w=round(load, 1), grid_w=round(grid_w, 1),
             window=round(self.window_pos, 0), fan=fan, heater=heater, pump=pump,
             led=round(led, 0), grid=bool(cmd.grid), humidifier=humid,
-            louver=cmd.louver if louver_on else None, louver_pv_w=round(louver_pv, 1), ghi=round(ghi, 1), screen=bool(cmd.screen) and g.get("night_screen", False),
+            louver=cmd.louver if louver_on else None, louver_pv_w=round(louver_pv, 1), ghi=round(ghi, 1), screen=bool(cmd.screen) and g.get("night_screen", False), shade=shade_f * 100,
             mass_temp=round(self.mass_t, 2) if g.get("thermal_mass_liters", 0) else None,
         )
         self.wind_ms = wind

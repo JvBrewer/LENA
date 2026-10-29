@@ -22,6 +22,7 @@ class ClimateController:
         self.louver_mode = ""
         self.heater_on = False
         self.pump_until = 0.0
+        self.shade_pos, self.shade_moved = 0.0, 0.0
         self.soak_until = 0.0
         self.liters_today = 0.0
         self.day = None
@@ -171,12 +172,52 @@ class ClimateController:
             if c.screen:
                 notes.append({"ru": "Термоэкран закрыт: снижаю теплопотери ночью",
                               "en": "Night screen closed: cutting heat loss"})
+        # ---------- рулонная шторка от перегрева ----------
+        if self.g.get("roller_shade"):
+            c.shade = self._shade(now, r, sp, pol, dli_today, c, can_cool)
+            if c.shade > 0:
+                notes.append({"ru": "Шторка опущена на %.0f%%: защищаю от перегрева" % c.shade
+                              if sp.kind != "fungus" else "Шторка опущена на %.0f%%: грибам солнце не нужно" % c.shade,
+                              "en": "Shade %.0f%% down: preventing overheating" % c.shade
+                              if sp.kind != "fungus" else "Shade %.0f%% down: mushrooms need no sun" % c.shade})
         # ---------- солнечные жалюзи ----------
         c.louver = self._louver(now, r, sp, pol, dli_today, notes)
 
         c.grid = pol.grid
         self.notes = notes
         return c
+
+    SHADE_STEP = 25.0          # шторка ходит ступенями по 25 %, чтобы мотор не дёргался
+    SHADE_MIN_INTERVAL = 600   # и не чаще раза в 10 минут
+
+    def _shade(self, now, r, sp, pol, dli_today, c, can_cool):
+        """Положение рулонной шторки днём, %.
+
+        Сначала охлаждаем проветриванием; шторка опускается, когда до теплового стресса остаётся меньше 3 °C,
+        а форточка уже открыта (или снаружи жарче и проветривать бессмысленно). В прохладу — всегда свёрнута:
+        весной свет дороже. Поднимается с запасом в 1,5 °C, чтобы не качаться вверх-вниз.
+        """
+        if r.ppfd_sun < 15 and r.ghi is not None and r.ghi < 20 or (r.ghi is None and r.ppfd_sun < 15):
+            want = 0.0                                          # ночь или сумерки — день закончился
+        elif sp.kind == "fungus":
+            want = 100.0                                        # грибам свет не нужен, а тепло от солнца — вред
+        else:
+            start = sp.heat_stress - self.g.get("shade_start_below_stress", 3.0)
+            cooling_used = c.window >= 80 or not can_cool
+            if r.air_temp > start and cooling_used:
+                want = max(self.shade_pos, min(100.0, (r.air_temp - start) / 3.0 * 100))
+            elif r.air_temp < start - 1.5:
+                want = self.shade_pos - self.SHADE_STEP         # поднимаем по одной ступени
+            else:
+                want = self.shade_pos                           # в «мёртвой зоне» не трогаем
+            # пока растения далеко от дневной нормы света, а жара умеренная — не больше половины
+            if dli_today < 0.5 * pol.dli_target and r.air_temp < sp.heat_stress:
+                want = min(want, 50.0)
+        want = max(0.0, min(100.0, round(want / self.SHADE_STEP) * self.SHADE_STEP))
+        urgent = want == 0.0 and r.ppfd_sun < 15
+        if want != self.shade_pos and (urgent or now - self.shade_moved >= self.SHADE_MIN_INTERVAL):
+            self.shade_pos, self.shade_moved = want, now
+        return self.shade_pos
 
     def _louver(self, now, r, sp, pol, dli_today, notes):
         """Угол ламелей: растениям — нужный свет, остальное — в электричество; в жару — тень."""
