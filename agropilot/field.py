@@ -28,7 +28,8 @@ from .io import Point, make_driver
 from .config import ROOT
 
 SENSORS = ("air_temp", "air_rh", "co2", "lux", "ppfd", "soil_moisture", "soil_temp", "tank_level",
-           "outdoor_temp", "pv_w", "wind_w", "battery_soc", "load_w", "grid_w", "mass_temp")
+           "outdoor_temp", "pv_w", "wind_w", "battery_soc", "load_w", "grid_w", "mass_temp",
+           "ghi", "louver_pv_w")
 DEFAULTS = {"air_temp": 20.0, "air_rh": 60.0, "co2": 420.0, "soil_moisture": 70.0, "soil_temp": 18.0,
             "tank_level": 100.0, "pv_w": 0.0, "wind_w": 0.0, "battery_soc": 100.0, "grid_w": 0.0}
 LUX_PER_PPFD = 54.0     # для солнечного и белого света ≈ 54 лк на 1 мкмоль/м²/с
@@ -125,7 +126,10 @@ class FieldHardware(Hardware):
             outdoor_temp=outdoor, pv_w=get("pv_w"), wind_w=get("wind_w"), battery_soc=get("battery_soc"),
             load_w=round(load, 1), grid_w=get("grid_w"),
             window=round(self.window_pos), fan=c.fan, heater=c.heater, pump=c.pump, led=c.led,
-            grid=c.grid, screen=c.screen, humidifier=c.humidifier, mass_temp=v.get("mass_temp"), stale=stale,
+            grid=c.grid, screen=c.screen, humidifier=c.humidifier, louver=c.louver,
+            louver_pv_w=v.get("louver_pv_w") or 0.0,
+            ghi=v.get("ghi") if v.get("ghi") is not None else (self._forecast[0]["ghi"] if self._forecast else None),
+            mass_temp=v.get("mass_temp"), stale=stale,
         )
 
     # ---------- запись ----------
@@ -171,6 +175,8 @@ class FieldHardware(Hardware):
                 self._write(key, getattr(cmd, key))
         if abs(cmd.led - last.led) >= 1 or not getattr(self, "_initialized", False):
             self._write("led", int(cmd.led))
+        if cmd.louver is not None and (last.louver is None or abs(cmd.louver - last.louver) >= 3):
+            self._write("louver", float(cmd.louver))      # сервопривод ламелей, угол 0–180°
         self._initialized = True
         self.last_cmd = cmd
         self.heartbeat()

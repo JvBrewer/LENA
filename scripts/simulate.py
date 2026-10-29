@@ -49,7 +49,7 @@ def run(crop, scenario, days=None, verbose=True):
     pl = gh.hw.plant
     n = max(1, len(temps))
     elog = getattr(gh.hw, "energy_log", [])
-    tot = {k: sum(d[k] for d in elog) / 1000 for k in ("pv", "wind", "grid", "load")}
+    tot = {k: sum(d.get(k, 0) for d in elog) / 1000 for k in ("pv", "wind", "grid", "load", "louver")}
     res = {
         "crop": crop, "scenario": scenario,
         "days": round((gh.hw.now() - t0) / 86400, 1),

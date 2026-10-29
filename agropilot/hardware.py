@@ -31,6 +31,9 @@ class Readings:
     grid: bool = False
     screen: bool = False
     humidifier: bool = False
+    louver: Optional[float] = None      # угол ламелей солнечных жалюзи, градусы (0 — закрыты)
+    louver_pv_w: float = 0.0            # выработка солнечных элементов на ламелях
+    ghi: Optional[float] = None         # солнечная радиация снаружи, Вт/м² (датчик или оценка)
     mass_temp: Optional[float] = None   # температура теплового аккумулятора
     stale: List[str] = field(default_factory=list)   # датчики, от которых давно нет данных
 
@@ -48,6 +51,7 @@ class Commands:
     grid: bool = False      # подключить резервный ввод от сети
     screen: bool = False    # закрыть ночной термоэкран
     humidifier: bool = False   # увлажнитель (туманообразователь)
+    louver: Optional[float] = None   # угол ламелей солнечных жалюзи, 0–180°
 
     def to_dict(self) -> dict:
         return asdict(self)

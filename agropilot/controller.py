@@ -4,6 +4,8 @@ from __future__ import annotations
 from .hardware import Commands, Readings
 from .energy import EnergyPolicy
 from .engine import Setpoints, local
+from .sun import sun_position, profile_angle
+from . import louvers as louv
 
 
 class ClimateController:
@@ -13,6 +15,11 @@ class ClimateController:
 
     def __init__(self, cfg: dict):
         self.g = cfg["greenhouse"]
+        self.lv = dict(louv.DEFAULTS, **(cfg.get("louvers") or {}))
+        site = cfg.get("site") or {}
+        self.lat = site.get("latitude", (cfg.get("sim") or {}).get("latitude", 55.75))
+        self.lon = site.get("longitude", (cfg.get("sim") or {}).get("longitude", 37.62))
+        self.louver_mode = ""
         self.heater_on = False
         self.pump_until = 0.0
         self.soak_until = 0.0
@@ -164,6 +171,57 @@ class ClimateController:
             if c.screen:
                 notes.append({"ru": "Термоэкран закрыт: снижаю теплопотери ночью",
                               "en": "Night screen closed: cutting heat loss"})
+        # ---------- солнечные жалюзи ----------
+        c.louver = self._louver(now, r, sp, pol, dli_today, notes)
+
         c.grid = pol.grid
         self.notes = notes
         return c
+
+    def _louver(self, now, r, sp, pol, dli_today, notes):
+        """Угол ламелей: растениям — нужный свет, остальное — в электричество; в жару — тень."""
+        lv = self.lv
+        if not lv.get("enabled"):
+            return None
+        el, az = sun_position(now, self.lat, self.lon)
+        phi = profile_angle(el, az, lv.get("axis_azimuth", 90))
+        if phi < 0:
+            cold = r.outdoor_temp is not None and r.outdoor_temp < sp.temp_target - 3
+            self.louver_mode = "night_closed" if cold else "night_open"
+            return 0.0 if cold else 90.0
+        tau = self.g.get("light_transmission", 0.78)
+        ghi = r.ghi
+        if ghi is None:              # нет датчика снаружи — оценка по свету внутри
+            ghi = r.ppfd_sun / 2.02 / max(0.1, tau)
+        if ghi < 20:
+            self.louver_mode = "dim"
+            return louv.open_angle(phi)
+        kd = louv.diffuse_fraction_estimate(ghi, el)
+        _, max_inside, _ = louv.choose_angle(phi, ghi, kd, 1e9, lv)
+        # тень — только при настоящем перегреве: в прохладе тень отнимает свет, и его пришлось бы
+        # добирать досветкой — то есть гонять энергию по кругу «солнце → панель → АКБ → LED»
+        heat = max(0.0, min(1.0, (r.air_temp - (sp.heat_stress - 4.0)) / 4.0))
+        if sp.kind == "fungus" or sp.dli <= 0.5:
+            target, mode = 0.0, "harvest"
+        else:
+            if pol.mode == "surplus" and heat == 0:
+                target, mode = max_inside, "open"         # АКБ полная — энергию всё равно некуда деть
+            elif dli_today < pol.dli_target:
+                target, mode = max_inside, "light"        # пока дневная норма света не набрана — весь свет растениям
+            else:
+                # норма набрана: растения получают plant_priority от максимума, остальное — в электричество
+                target, mode = lv.get("plant_priority", 0.5) * max_inside, "harvest"
+            if heat > 0:
+                target, mode = min(target, max_inside * (1 - 0.85 * heat)), "shade"
+        beta, inside, pv = louv.choose_angle(phi, ghi, kd, target, lv)
+        self.louver_mode = mode
+        texts = {"light": ("Дневная норма света не набрана — жалюзи открыты",
+                           "Daily light target not reached — louvers open"),
+                 "harvest": ("Свет для растений набран — ламели вырабатывают энергию",
+                             "Plants have their light — louvers are generating power"),
+                 "shade": ("Жарко: жалюзи перехватывают прямое солнце", "Hot: louvers intercept direct sun"),
+                 "open": ("АКБ полна — жалюзи открыты, весь свет растениям", "Battery full — louvers open, all light to plants")}
+        if mode in texts:
+            notes.append({"ru": "%s (ламели %.0f°, ≈%.0f Вт)" % (texts[mode][0], beta, pv * self.g.get("floor_m2", 1)),
+                          "en": "%s (slats %.0f°, ≈%.0f W)" % (texts[mode][1], beta, pv * self.g.get("floor_m2", 1))})
+        return float(beta)

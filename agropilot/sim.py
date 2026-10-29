@@ -18,6 +18,8 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional
 
 from .hardware import Hardware, Readings, Commands, VisionResult
+from .sun import sun_position, profile_angle
+from . import louvers as louv
 
 RHO_CP = 1200.0           # объёмная теплоёмкость воздуха, Дж/(м³·К)
 PPFD_PER_WM2 = 2.02       # мкмоль/м²/с ФАР на 1 Вт/м² глобальной радиации (≈0.45 × 4.5)
@@ -240,7 +242,7 @@ class SimHardware(Hardware):
         self.window_pos = 0.0
         self.cmd = Commands()
         self.last = Readings()
-        self.energy_today = {"pv": 0.0, "wind": 0.0, "grid": 0.0, "load": 0.0}
+        self.energy_today = {"pv": 0.0, "wind": 0.0, "grid": 0.0, "load": 0.0, "louver": 0.0}
         self.brownout = False
         self.extra_load_w = 0.0
 
@@ -319,7 +321,7 @@ class SimHardware(Hardware):
         dk = self.day_key()
         if getattr(self, "_energy_day", dk) != dk:
             self.energy_log = (getattr(self, "energy_log", []) + [dict(self.energy_today, day=self._energy_day)])[-60:]
-            self.energy_today = {"pv": 0.0, "wind": 0.0, "grid": 0.0, "load": 0.0}
+            self.energy_today = {"pv": 0.0, "wind": 0.0, "grid": 0.0, "load": 0.0, "louver": 0.0}
         self._energy_day = dk
 
         # --- погода и генерация ---
@@ -356,7 +358,20 @@ class SimHardware(Hardware):
             + (g.get("humidifier_watts", 5) if humid else 0.0)
 
         # --- АКБ и сеть ---
-        gen = pv_w + wind_w
+        # --- солнечные жалюзи: сколько света проходит к растениям и сколько вырабатывают ламели ---
+        lv = self.cfg.get("louvers") or {}
+        louver_on = bool(lv.get("enabled")) and not self.indoor and cmd.louver is not None
+        louver_pv, louver_inside = 0.0, None
+        if louver_on:
+            el, az = sun_position(self.t, self.lat, self.cfg["sim"].get("longitude", 37.62))
+            phi = profile_angle(el, az, lv.get("axis_azimuth", 90))
+            if ghi > 0 and phi >= 0:
+                kd = min(1.0, 0.15 + 0.75 * self.weather._day(dk)[0])
+                louver_inside, pvd, _, _ = louv.light_and_power(ghi, kd, phi, cmd.louver, lv)
+                louver_pv = pvd * g["floor_m2"] if on else 0.0
+            else:
+                louver_inside = 0.0
+        gen = pv_w + wind_w + louver_pv
         net = gen - load
         grid_w = 0.0
         cap = e["battery_wh"]
@@ -382,6 +397,7 @@ class SimHardware(Hardware):
             self.brownout = False
         h = dt / 3600
         self.energy_today["pv"] += pv_w * h
+        self.energy_today["louver"] += louver_pv * h
         self.energy_today["wind"] += wind_w * h
         self.energy_today["grid"] += grid_w * h
         self.energy_today["load"] += load * h
@@ -395,7 +411,7 @@ class SimHardware(Hardware):
             amb_t = t_out
             rh_out = 85 - 30 * (ghi / 800)
             amb_abs = sat_vapor_g_m3(t_out) * rh_out / 100
-            sun_in = ghi * g["light_transmission"]
+            sun_in = (louver_inside if louver_inside is not None else ghi) * g["light_transmission"]
         if cmd.screen and g.get("night_screen", False):
             sun_in *= 0.5
 
@@ -413,6 +429,8 @@ class SimHardware(Hardware):
         q_heat = g["heater_watts"] if heater else 0.0
         screen = bool(cmd.screen) and g.get("night_screen", False)
         u_eff = g["cover_u_value"] * (1 - g.get("screen_saving", 0.4) * screen)
+        if louver_on and ghi <= 0 and cmd.louver < 15:     # закрытые ламели ночью — немного утепляют
+            u_eff *= 1 - lv.get("night_saving", 0.15) * lv.get("coverage", 0.5)
         q_loss = u_eff * g["cover_area_m2"] * (self.air_t - amb_t)
         # тепловой аккумулятор: вода у пола обменивается теплом с воздухом
         c_mass = g.get("thermal_mass_liters", 0) * 4186.0
@@ -491,7 +509,8 @@ class SimHardware(Hardware):
             pv_w=round(pv_w, 1), wind_w=round(wind_w, 1),
             battery_soc=round(self.soc, 1), load_w=round(load, 1), grid_w=round(grid_w, 1),
             window=round(self.window_pos, 0), fan=fan, heater=heater, pump=pump,
-            led=round(led, 0), grid=bool(cmd.grid), humidifier=humid, screen=bool(cmd.screen) and g.get("night_screen", False),
+            led=round(led, 0), grid=bool(cmd.grid), humidifier=humid,
+            louver=cmd.louver if louver_on else None, louver_pv_w=round(louver_pv, 1), ghi=round(ghi, 1), screen=bool(cmd.screen) and g.get("night_screen", False),
             mass_temp=round(self.mass_t, 2) if g.get("thermal_mass_liters", 0) else None,
         )
         self.wind_ms = wind
