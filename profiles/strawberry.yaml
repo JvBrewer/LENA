@@ -1,0 +1,112 @@
+# Профиль выращивания: клубника (земляника садовая) ремонтантная нейтрального дня, грунт
+# Нейтральный день (НСД): закладывает цветки при любой длине дня и плодоносит волнами 3–4 месяца подряд.
+# Сорта: Альбион, Сан Андреас, Мурано, Монтерей; из отечественных — Елизавета II.
+# Сажают не семенами, а рассадой: кассетной или «фриго» (выкопанной осенью и хранившейся в холоде при −1,5 °C).
+#
+# Три вещи, которые решают урожай клубники в закрытой теплице:
+#  1. Опыление. Насекомых нет — без опыления ягоды мелкие и кривые. AI покачивает цветки вентилятором
+#     (pollinate: true) и напоминает пройтись кисточкой.
+#  2. Прохладные ночи. Разница день/ночь 8–10 °C делает ягоду слаще и плотнее, и это ещё и экономия энергии.
+#  3. Сухой воздух в цветение. Серая гниль (ботритис) любит RH > 85 %: держим 60–75 %, листья не мочим.
+id: strawberry
+name: {ru: "Клубника ремонтантная", en: "Everbearing strawberry"}
+icon: "🍓"
+description:
+  ru: "Ремонтантная клубника нейтрального дня (Альбион, Сан Андреас, Мурано, Елизавета II) из рассады фриго или кассетной. В макете 1×1 м: 9 кустов по схеме 3×3. Плодоносит волнами около 3 месяцев."
+  en: "Day-neutral everbearing strawberry (Albion, San Andreas, Murano) from frigo or plug plants. In a 1×1 m box: 9 plants in a 3×3 grid. Fruits in waves for about 3 months."
+substrate: soil
+plants_per_m2: 9
+base_temp: 5         # ниже — развитие стоит
+opt_temp: 22
+max_temp: 30         # выше 30 °C пыльца стерильна, цветки опадают
+expected_yield_kg: 3.0
+yield_text: {ru: "≈ 2,5–3,5 кг ягод (300–400 г с куста за сезон)", en: "≈ 2.5–3.5 kg of berries (300–400 g per plant)"}
+
+stages:
+  - id: rooting
+    name: {ru: "Посадка и укоренение", en: "Planting & rooting"}
+    days: 10
+    temp_day: 18
+    temp_night: 14
+    rh: [70, 85]          # после посадки — повлажнее, пока корни не работают
+    soil: [65, 80]
+    photoperiod: 14
+    dli: 10
+    dli_min: 6
+    tasks:
+      - {day: 0, ru: "Если рассада фриго — оттаивайте её 12 часов в прохладе, корни замочите на 1 час в воде. Подрежьте корни до 10 см.", en: "For frigo plants: thaw for 12 h somewhere cool, soak the roots for 1 h, trim them to 10 cm."}
+      - {day: 0, ru: "Посадите 9 кустов по схеме 3×3 (30 см между кустами). Сердечко — ровно на уровне почвы: заглубите — сгниёт, оставите выше — пересохнет. Полейте.", en: "Plant 9 crowns in a 3×3 grid, 30 cm apart. Keep the crown exactly at soil level: too deep rots, too high dries out. Water in."}
+      - {day: 3, ru: "Проверьте сердечки: не засыпаны ли землёй после полива. Подсадите выпавшие кусты.", en: "Check the crowns are not buried after watering. Replant any that fell over."}
+      - {day: 7, ru: "Замульчируйте грунт: чёрный спанбонд с прорезями или солома. Ягоды не будут касаться земли и гнить.", en: "Mulch: black spunbond with slits or straw. Berries won't touch the soil and rot."}
+
+  - id: vegetative
+    name: {ru: "Наращивание куста", en: "Crown building"}
+    days: 14
+    temp_day: 20
+    temp_night: 13
+    rh: [65, 80]
+    soil: [60, 75]
+    photoperiod: 16       # нейтральный день: длина дня на цветение не влияет, а свет — это урожай
+    dli: 14
+    dli_min: 8
+    tasks:
+      - {day: 0, ru: "Удаляйте первые цветоносы ещё 2 недели: куст наберёт силу, и последующие волны будут крупнее.", en: "Pinch off the first flower stalks for 2 more weeks: the plant gets stronger and later waves are bigger."}
+      - {day: 4, ru: "Срежьте все усы у основания. У ремонтантной клубники усы отнимают силы у ягод.", en: "Cut all runners at the base. On everbearers runners steal energy from fruit."}
+      - {day: 7, ru: "Подкормка: комплексное удобрение для клубники с азотом, половинная доза, по влажной почве.", en: "Feed with a complete strawberry fertilizer, half dose, on moist soil."}
+
+  - id: flowering
+    name: {ru: "Цветение", en: "Flowering"}
+    days: 12
+    temp_day: 22
+    temp_night: 13
+    rh: [60, 75]          # сухо: пыльца летит, а серой гнили нет
+    soil: [60, 75]
+    photoperiod: 16
+    dli: 17
+    dli_min: 10
+    pollinate: true
+    tasks:
+      - {day: 0, ru: "Опыление: в 11–14 часов через день проводите мягкой кисточкой по центру каждого раскрытого цветка, переходя от куста к кусту. Вентилятор AI тоже покачивает цветки сам.", en: "Pollinate every other day at 11:00–14:00: brush the centre of each open flower with a soft brush, moving between plants. The AI also shakes flowers with the fan."}
+      - {day: 2, ru: "Поливайте только под корень, не по листьям и цветкам.", en: "Water at the base only, never over leaves and flowers."}
+      - {day: 6, ru: "Подкормка калийным удобрением (монофосфат или сульфат калия по инструкции).", en: "Feed with potassium fertilizer (mono-potassium phosphate or potassium sulfate)."}
+      - {day: 10, ru: "Осмотрите цветки: почерневшая серединка — цветок подмёрз или перегрелся, не опылился. Удалите такие.", en: "Inspect flowers: a black centre means frost or heat damage, no pollination. Remove those."}
+
+  - id: fruiting
+    name: {ru: "Плодоношение (волнами)", en: "Fruiting in waves"}
+    days: 75
+    temp_day: 22
+    temp_night: 12        # прохладная ночь — слаще ягода
+    rh: [60, 75]
+    soil: [60, 75]
+    photoperiod: 16
+    dli: 18
+    dli_min: 10
+    pollinate: true       # ремонтантная цветёт всё время, пока плодоносит
+    harvest: true
+    tasks:
+      - {day: 0, ru: "Подложите под кисти сухую солому или подставки, чтобы ягоды не лежали на земле.", en: "Put dry straw or supports under the trusses so berries don't lie on soil."}
+      - {day: 5, ru: "Первые ягоды: собирайте утром, когда ягода покраснела целиком, вместе с плодоножкой. Через день.", en: "First berries: pick in the morning when fully red, with the stem. Every other day."}
+      - {day: 7, ru: "Продолжайте опылять кисточкой новые цветки через день — у ремонтантной они появляются всё лето.", en: "Keep brushing new flowers every other day — everbearers keep flowering all season."}
+      - {day: 14, ru: "Подкормка калием. Удалите усы и старые красные листья.", en: "Feed with potassium. Remove runners and old reddened leaves."}
+      - {day: 21, ru: "Проверьте ягоды на серую гниль (серый пушок). Больные ягоды уносите из теплицы в пакете.", en: "Check for grey mould (grey fuzz). Carry infected berries out in a bag."}
+      - {day: 28, ru: "Подкормка калием. Посмотрите листья снизу: паутинный клещ любит сухую жару.", en: "Feed with potassium. Check leaf undersides: spider mites love dry heat."}
+      - {day: 42, ru: "Вторая волна. Подкормка комплексным удобрением, удалите усы и старые листья.", en: "Second wave. Complete feed; remove runners and old leaves."}
+      - {day: 56, ru: "Подкормка калием. Если ягоды мельчают — уберите часть цветоносов, оставьте по 3–4 на куст.", en: "Potassium feed. If berries get smaller, keep only 3–4 flower stalks per plant."}
+      - {day: 70, ru: "Последние ягоды сезона. Новые цветки больше не опыляйте — ягоды не успеют созреть.", en: "Last berries of the season. Stop pollinating new flowers — they won't ripen in time."}
+
+  - id: finish
+    name: {ru: "Завершение сезона", en: "End of season"}
+    days: 0
+    temp_day: 16
+    temp_night: 10
+    rh: [60, 80]
+    soil: [50, 70]
+    photoperiod: 12
+    dli: 8
+    tasks:
+      - {day: 0, ru: "Сезон завершён. Ремонтантная клубника за сезон истощается: кусты лучше заменить новой рассадой, грунт освежить компостом.", en: "Season complete. Everbearers exhaust themselves: replace with new plants and refresh the soil with compost."}
+
+risks:
+  heat_stress_above: 30
+  cold_stress_below: 8
+  disease_rh_hours: 4      # часов подряд при RH>90% → риск серой гнили (ботритиса)

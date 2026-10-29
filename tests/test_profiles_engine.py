@@ -13,7 +13,7 @@ from agropilot.hardware import Readings, VisionResult
 class ProfilesTest(unittest.TestCase):
     def test_all_profiles_load_and_are_consistent(self):
         ps = profiles()
-        self.assertEqual({"cucumber", "lettuce", "microgreens", "basil", "seedlings", "radish", "oyster_mushroom"}, set(ps))
+        self.assertEqual({"cucumber", "lettuce", "microgreens", "basil", "seedlings", "radish", "oyster_mushroom", "strawberry"}, set(ps))
         for p in ps.values():
             self.assertGreater(p.total_days, 0, p.id)
             self.assertTrue(p.base_temp < p.opt_temp < p.max_temp, p.id)

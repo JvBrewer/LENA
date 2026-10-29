@@ -31,6 +31,7 @@ class Stage:
     vision_check: Optional[str] = None
     tasks: List[Task] = field(default_factory=list)
     co2_max: Optional[float] = None       # выше — проветривать (грибы выделяют много CO2)
+    pollinate: bool = False               # цветёт и нуждается в опылении (насекомых в теплице нет)
 
 
 @dataclass
@@ -100,6 +101,7 @@ def _stage_from_dict(d: dict) -> Stage:
         vision_check=d.get("vision_check"),
         tasks=[Task(float(t["day"]), t["ru"], t["en"]) for t in d.get("tasks", [])],
         co2_max=float(d["co2_max"]) if d.get("co2_max") is not None else None,
+        pollinate=bool(d.get("pollinate", False)),
     )
 
 

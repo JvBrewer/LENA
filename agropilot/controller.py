@@ -23,6 +23,7 @@ class ClimateController:
         self.heater_on = False
         self.pump_until = 0.0
         self.shade_pos, self.shade_moved = 0.0, 0.0
+        self.wet_h, self._last_t, self.disease_guard = 0.0, 0.0, False
         self.soak_until = 0.0
         self.liters_today = 0.0
         self.day = None
@@ -50,6 +51,20 @@ class ClimateController:
             heat_target = max(sp.cold_stress + 2, sp.temp_night - 2)
         elif pol.heat_mode == "frost":
             heat_target = sp.cold_stress
+        # защита от грибных болезней: долгая сырость (листья в росе) опаснее, чем лишние ватт-часы.
+        # Подогрев на 2 °C снижает относительную влажность примерно на 12 %, вентилятор сушит листья.
+        dt_h = min(1.0, max(0.0, (now - self._last_t) / 3600.0)) if self._last_t else 0.0
+        self._last_t = now
+        if r.air_rh > 88:
+            self.wet_h += dt_h
+        else:
+            self.wet_h = max(0.0, self.wet_h - 2 * dt_h)
+        self.disease_guard = (sp.kind != "fungus" and pol.mode != "critical" and
+                              (self.wet_h >= 0.5 * sp.disease_hours or r.air_rh > 94))
+        if self.disease_guard:
+            heat_target = max(heat_target, sp.temp_target + 2.0)
+            notes.append({"ru": "Защита от гнили: %.1f ч сырости — подогреваю и сушу воздух" % self.wet_h,
+                          "en": "Rot protection: %.1f h of dampness — warming and drying the air" % self.wet_h})
         if r.air_temp < heat_target - 0.6:
             self.heater_on = True
         elif r.air_temp > heat_target + 0.3:
@@ -79,7 +94,7 @@ class ClimateController:
                           "en": "Venting: humidity %.0f%% above %.0f%%" % (r.air_rh, sp.rh_max)})
         if c.heater:
             # проветривание с подогревом: при сильной сырости чуть приоткрываем, обогрев компенсирует
-            if r.air_rh > sp.rh_max + 8 and pol.mode in ("normal", "surplus"):
+            if r.air_rh > sp.rh_max + 8 and (pol.mode in ("normal", "surplus") or self.disease_guard):
                 window = 12.0
                 notes.append({"ru": "Проветривание с подогревом: влажность %.0f%%" % r.air_rh,
                               "en": "Heat-and-vent dehumidifying: RH %.0f%%" % r.air_rh})
@@ -100,7 +115,18 @@ class ClimateController:
             self.fan_on = False      # охлаждать нечем — вентилятор только сушил бы воздух
         if too_humid and r.air_rh > sp.rh_max + 5 and not c.heater:
             self.fan_on = True
+        if self.disease_guard:
+            self.fan_on = True       # движение воздуха сушит росу на листьях и ягодах
         c.fan = self.fan_on and pol.mode != "critical" or (r.air_temp > sp.heat_stress)
+        # «шмель»: в цветение днём, когда пыльца сухая и летит (10–15 ч, влажность в норме стадии),
+        # вентилятор раз в полчаса минуту качает цветки — пыльца пересыпается на пестики.
+        # Так делают в тепличных хозяйствах вибраторами и воздуходувками, когда нет шмелей.
+        if sp.pollinate and pol.mode != "critical" and not c.fan and r.air_rh < sp.rh_max:
+            h = lt.hour + lt.minute / 60
+            if 10 <= h < 15 and (now % 1800) < 60:
+                c.fan = True
+                notes.append({"ru": "Опыление: вентилятор покачивает цветки, чтобы пыльца попала на пестики",
+                              "en": "Pollination: the fan shakes flowers so pollen reaches the pistils"})
 
         # ---------- CO2: грибы «задыхаются» в своём углекислом газе — нужен приток свежего воздуха ----------
         if sp.co2_max and r.co2 > sp.co2_max and pol.mode != "critical":
