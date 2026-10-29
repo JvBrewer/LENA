@@ -36,6 +36,7 @@ class Readings:
     louver_pv_w: float = 0.0            # выработка солнечных элементов на ламелях
     ghi: Optional[float] = None         # солнечная радиация снаружи, Вт/м² (датчик или оценка)
     mass_temp: Optional[float] = None   # температура теплового аккумулятора
+    tracker: Optional[dict] = None      # трекер панелей: {mode, reason, a0, a1, gain}
     stale: List[str] = field(default_factory=list)   # датчики, от которых давно нет данных
 
     def to_dict(self) -> dict:

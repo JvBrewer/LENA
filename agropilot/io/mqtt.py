@@ -31,12 +31,12 @@ FALSE_WORDS = {"off", "false", "closed", "0", "no"}
 
 
 def parse_payload(payload: bytes, json_key: str = None):
-    """Число из MQTT-сообщения: «23.5», «ON», {"temperature": 23.5}, {"a": {"b": 1}}."""
+    """Число из MQTT-сообщения: «23.5», «ON», {"temperature": 23.5}, {"a": {"b": 1}}, {"pos": [180, 40]}."""
     text = payload.decode("utf-8", "replace").strip()
     if json_key:
         obj = json.loads(text)
         for k in json_key.split("."):
-            obj = obj[k]
+            obj = obj[int(k)] if isinstance(obj, list) else obj[k]     # «pos.0» — первый элемент списка
         text = str(obj).strip()
     low = text.lower()
     if low in TRUE_WORDS:

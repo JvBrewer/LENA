@@ -36,4 +36,9 @@ jobs:
           arduino-cli core install esp32:esp32@3.0.7 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli lib install PubSubClient@2.8
       - name: Сборка прошивки трекера
-        run: arduino-cli compile --fqbn esp32:esp32:esp32 --warnings default firmware/esp32-tracker
+        run: arduino-cli compile --fqbn esp32:esp32:esp32 --warnings default --output-dir build firmware/esp32-tracker
+      - name: Готовый файл прошивки (скачивается со страницы запуска в Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: agropilot-tracker-esp32
+          path: build/esp32-tracker.ino.merged.bin

@@ -1,16 +1,17 @@
 // AgroPilot Tracker — настройки. Меняйте здесь под свою конструкцию и проводку.
+// Всё, кроме выводов и тонких настроек, можно задать потом с телефона на странице /setup трекера.
 #pragma once
 
 // ---------- сеть ----------
-#define WIFI_SSID        "greenhouse"
-#define WIFI_PASS        "change-me"
+#define WIFI_SSID        ""                  // пусто — трекер сам поднимет точку Wi-Fi для настройки
+#define WIFI_PASS        ""
 #define MQTT_HOST        "192.168.1.10"     // компьютер с AgroPilot и MQTT-брокером (Mosquitto)
 #define MQTT_PORT        1883
 #define MQTT_USER        ""
 #define MQTT_PASS        ""
 #define MQTT_BASE        "agropilot/tracker" // топики: <base>/state, <base>/cmd, <base>/online
 #define HTTP_TOKEN       "change-me"         // для команд через веб-страницу: /cmd?c=stow&t=<токен>
-#define OTA_PASSWORD     "change-me"         // обновление прошивки по Wi-Fi
+// пароль обновления по Wi-Fi (OTA) — тот же токен
 #define NTP_SERVER       "pool.ntp.org"      // без интернета время пришлёт AgroPilot по MQTT
 
 // ---------- место установки ----------

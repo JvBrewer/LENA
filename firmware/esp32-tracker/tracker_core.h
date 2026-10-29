@@ -233,7 +233,11 @@ struct Planner {
     return now - overcast_since >= overcast_hold_s;
   }
 
-  Decision plan(double now, bool time_ok, double gust, const double cur[2]) {
+  // now — монотонные секунды (таймеры ветра, ручного режима, облачности);
+  // unix — время UTC для положения солнца (может появиться позже, когда придёт по сети)
+  Decision plan(double now, bool time_ok, double gust, const double cur[2]) { return plan2(now, now, time_ok, gust, cur); }
+
+  Decision plan2(double now, double unix, bool time_ok, double gust, const double cur[2]) {
     Decision d;
     d.t.a[0] = cur[0]; d.t.a[1] = cur[1];
     bool windy = wind.update(now, gust);
@@ -248,8 +252,8 @@ struct Planner {
       default: break;
     }
     if (!time_ok) { d.reason = R_NO_TIME; return d; }     // без времени не знаем, где солнце — стоим
-    Sun s = sun_position(now, lat, lon);
-    if (s.el < -2) { d.t = morning(g, sunrise_azimuth(now + 12 * 3600, lat, lon)); d.reason = R_NIGHT; return d; }
+    Sun s = sun_position(unix, lat, lon);
+    if (s.el < -2) { d.t = morning(g, sunrise_azimuth(unix + 12 * 3600, lat, lon)); d.reason = R_NIGHT; return d; }
     if (s.el < g.min_sun_el) { d.reason = R_LOW_SUN; return d; }
     d.t = track(s, g);
     if (overcast_better(now, s, d.t, cur[0])) { d.t = flat(g, cur[0]); d.reason = R_OVERCAST; return d; }

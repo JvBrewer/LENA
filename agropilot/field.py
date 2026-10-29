@@ -30,7 +30,7 @@ from .config import ROOT
 
 SENSORS = ("air_temp", "air_rh", "co2", "lux", "ppfd", "soil_moisture", "soil_temp", "tank_level",
            "outdoor_temp", "pv_w", "wind_w", "battery_soc", "load_w", "grid_w", "mass_temp",
-           "ghi", "louver_pv_w")
+           "ghi", "louver_pv_w", "tracker_reason", "tracker_a0", "tracker_a1", "tracker_online")
 DEFAULTS = {"air_temp": 20.0, "air_rh": 60.0, "co2": 420.0, "soil_moisture": 70.0, "soil_temp": 18.0,
             "tank_level": 100.0, "pv_w": 0.0, "wind_w": 0.0, "battery_soc": 100.0, "grid_w": 0.0}
 LUX_PER_PPFD = 54.0     # для солнечного и белого света ≈ 54 лк на 1 мкмоль/м²/с
@@ -130,6 +130,7 @@ class FieldHardware(Hardware):
             window=round(self.window_pos), fan=c.fan, heater=c.heater, pump=c.pump, led=c.led,
             grid=c.grid, screen=c.screen, humidifier=c.humidifier, louver=c.louver, shade=c.shade,
             louver_pv_w=v.get("louver_pv_w") or 0.0,
+            tracker=self._tracker_reading(v),
             ghi=v.get("ghi") if v.get("ghi") is not None else (self._forecast[0]["ghi"] if self._forecast else None),
             mass_temp=v.get("mass_temp"), stale=stale,
         )
@@ -185,6 +186,14 @@ class FieldHardware(Hardware):
         self._initialized = True
         self.last_cmd = cmd
         self.heartbeat()
+
+    def _tracker_reading(self, v: dict):
+        """Состояние трекера панелей из его MQTT-сообщения (если трекер подключён)."""
+        if "tracker_reason" not in self.sensors or v.get("tracker_reason") is None:
+            return None
+        mode = self.cfg.get("energy", {}).get("pv_tracking", "dual")
+        return {"mode": mode, "reason": int(v["tracker_reason"]), "a0": v.get("tracker_a0"), "a1": v.get("tracker_a1"),
+                "online": v.get("tracker_online", 1.0) > 0.5, "gain": None}
 
     def _tracker_sync(self) -> None:
         """Трекеру панелей раз в минуту: точное время (на случай, если нет интернета) и ожидаемые порывы ветра."""

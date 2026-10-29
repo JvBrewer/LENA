@@ -118,6 +118,20 @@ void test_overcast() {
   CHECK(tc::poa(120, kd, s, 10, 180) > tc::poa(120, kd, s, 32, 180), "flat beats tilted under overcast");
 }
 
+void test_clock_jump() {
+  // ветер начался, когда точного времени ещё не было; потом пришло время по сети — удержание не сбрасывается
+  tc::Planner p;
+  p.g = dual(); p.lat = 55.75; p.lon = 37.62;
+  double cur[2] = {180, 40};
+  double unix = utc(2026, 6, 21, 9, 30);
+  tc::Decision d = p.plan2(100, 0, false, 16.0, cur);
+  CHECK(d.reason == tc::R_WIND, "wind without time");
+  d = p.plan2(160, unix, true, 4.0, cur);
+  CHECK(d.reason == tc::R_WIND, "wind hold survives clock sync");
+  d = p.plan2(800, unix + 640, true, 4.0, cur);
+  CHECK(d.reason == tc::R_TRACK, "released after hold");
+}
+
 void test_ldr() {
   tc::Planner p;
   for (int i = 0; i < 1000; i++) p.ldr_update(0.8, 0.6, 0.7, 0.7, 1.0);
@@ -202,7 +216,7 @@ void test_day_moves() {
 }
 
 int main() {
-  test_sun(); test_track(); test_planner(); test_overcast(); test_ldr(); test_axis(); test_day_moves();
+  test_sun(); test_track(); test_planner(); test_overcast(); test_clock_jump(); test_ldr(); test_axis(); test_day_moves();
   printf("%d проверок, %d ошибок\n", checks, fails);
   return fails ? 1 : 0;
 }

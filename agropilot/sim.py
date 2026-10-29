@@ -20,7 +20,7 @@ from typing import Optional
 from .hardware import Hardware, Readings, Commands, VisionResult
 from .sun import sun_position, profile_angle
 from . import louvers as louv
-from .pvgeom import tracking_gain
+from .pvgeom import tracker_state
 
 RHO_CP = 1200.0           # объёмная теплоёмкость воздуха, Дж/(м³·К)
 PPFD_PER_WM2 = 2.02       # мкмоль/м²/с ФАР на 1 Вт/м² глобальной радиации (≈0.45 × 4.5)
@@ -331,10 +331,13 @@ class SimHardware(Hardware):
         wind = self.weather.step_wind(dk, dt)
         pv_w = e["pv_wp"] * ghi / 1000 * 1.15 * 0.85 * (1 - 0.004 * max(0, t_out + ghi / 40 - 25))
         tracking = e.get("pv_tracking", "fixed")
-        if tracking in ("single", "dual") and not self.indoor:
+        self.tracker = None
+        if tracking in ("single", "dual"):
             stowed = wind * 1.5 > e.get("tracker_stow_ms", 14.0)     # порыв ≈ 1,5 × средний ветер
-            pv_w *= tracking_gain(self.t, ghi, self.lat, self.cfg["sim"].get("longitude", 37.62), tracking,
-                                  e.get("pv_fixed_tilt", 40.0), stowed)
+            self.tracker = tracker_state(self.t, ghi, self.lat, self.cfg["sim"].get("longitude", 37.62), tracking,
+                                         e.get("pv_fixed_tilt", 40.0), stowed)
+            if not self.indoor:
+                pv_w *= self.tracker["gain"]
         if wind < e["wind_cutin_ms"]:
             wind_w = 0.0
         else:
@@ -526,6 +529,7 @@ class SimHardware(Hardware):
             window=round(self.window_pos, 0), fan=fan, heater=heater, pump=pump,
             led=round(led, 0), grid=bool(cmd.grid), humidifier=humid,
             louver=cmd.louver if louver_on else None, louver_pv_w=round(louver_pv, 1), ghi=round(ghi, 1), screen=bool(cmd.screen) and g.get("night_screen", False), shade=shade_f * 100,
+            tracker=getattr(self, "tracker", None),
             mass_temp=round(self.mass_t, 2) if g.get("thermal_mass_liters", 0) else None,
         )
         self.wind_ms = wind

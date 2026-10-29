@@ -18,6 +18,11 @@ sensors:
   soil_temp:     {driver: broker, topic: greenhouse/sensor/soil_temperature/state}
   battery_soc:   {driver: broker, topic: greenhouse/sensor/battery_soc/state}
   pv_w:          {driver: broker, topic: greenhouse/sensor/pv_power/state}
+  # трекер панелей (firmware/esp32-tracker): состояние из его JSON-сообщения
+  tracker_reason: {driver: broker, topic: agropilot/tracker/state, json: reason_code, max_age_s: 120}
+  tracker_a0:     {driver: broker, topic: agropilot/tracker/state, json: pos.0, max_age_s: 120}
+  tracker_a1:     {driver: broker, topic: agropilot/tracker/state, json: pos.1, max_age_s: 120}
+  tracker_online: {driver: broker, topic: agropilot/tracker/online}
 
 actuators:
   window:  {driver: broker, command_topic: greenhouse/number/window_position/command}   # серво 0–100 %
