@@ -1,14 +1,17 @@
 [Unit]
 Description=AgroPilot — автономная AI-теплица
-After=network.target mosquitto.service wb-rules.service
+After=network-online.target mosquitto.service
+Wants=network-online.target
 
 [Service]
 Type=simple
 WorkingDirectory=/opt/agropilot
-ExecStart=/usr/bin/python3 -m agropilot.app --mode wirenboard
+ExecStart=/usr/bin/python3 -m agropilot.app --mode field
 Environment=PYTHONUNBUFFERED=1
-# Ключ для LLM-агронома (необязательно):
-# Environment=ANTHROPIC_API_KEY=sk-ant-...
+# Секрет агента AI-сервера (такой же, как на сервере с V100):
+# Environment=AGROPILOT_AGENT_TOKEN=...
+# Ключ облачного Claude (только если разрешили llm.cloud.enabled):
+# Environment=ANTHROPIC_API_KEY=...
 Restart=always
 RestartSec=5
 

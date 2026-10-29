@@ -79,6 +79,19 @@ class Agronomist:
                 engine.add_task(now, task_ru, task_en, source="ai",
                                 priority="high" if sev == "alert" else "normal", action=action)
 
+        # --- датчики, от которых давно нет данных ---
+        names = {"air_temp": "температура воздуха", "air_rh": "влажность воздуха", "soil_moisture": "влажность почвы",
+                 "battery_soc": "заряд АКБ", "tank_level": "уровень бака"}
+        stale = getattr(r, "stale", []) or []
+        if stale:
+            crit = [s for s in stale if s in ("air_temp", "soil_moisture")]
+            add("alert" if crit else "warn", "stale",
+                "Нет данных от датчиков: %s" % ", ".join(names.get(s, s) for s in stale)
+                + (". Обогрев и полив по ним приостановлены" if crit else ""),
+                "No data from sensors: %s" % ", ".join(stale) + (". Heating/irrigation paused" if crit else ""),
+                "Проверьте датчики и связь с ними: %s." % ", ".join(names.get(s, s) for s in stale),
+                "Check the sensors and their wiring: %s." % ", ".join(stale))
+
         # --- климат ---
         if r.air_temp > sp.heat_stress:
             self._heat_hours += dt / 3600

@@ -34,6 +34,10 @@ class SimulationSmokeTest(unittest.TestCase):
         self.assertTrue(st["reports"])                           # ежедневный отчёт написан
         self.assertEqual("off", st["ai_server"]["state"])        # и сервер снова спит
         self.assertLess(st["ai_server"]["energy_wh_today"], 300)
+        # без интернета прогноз строится по вчерашним замерам
+        fc = gh.persistence_forecast(gh.hw.now())
+        self.assertGreaterEqual(len(fc), 20)
+        self.assertGreater(sum(f["pv_w"] for f in fc), 0)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
-from typing import Optional
+from typing import List, Optional
 
 
 @dataclass
@@ -31,6 +31,7 @@ class Readings:
     grid: bool = False
     screen: bool = False
     mass_temp: Optional[float] = None   # температура теплового аккумулятора
+    stale: List[str] = field(default_factory=list)   # датчики, от которых давно нет данных
 
     def to_dict(self) -> dict:
         return asdict(self)

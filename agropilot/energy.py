@@ -73,7 +73,10 @@ class EnergyManager:
         # --- прогноз выработки на 24 ч ---
         gen = 0.0
         for f in forecast[:24]:
-            gen += pv_power(e, f["ghi"]) + wind_power(e, f["wind_ms"]) * 0.7  # ветер в прогнозе менее надёжен
+            if "pv_w" in f:      # прогноз «как вчера» по собственным замерам — уже в ваттах
+                gen += f["pv_w"] + f.get("wind_w", 0.0) * 0.7
+            else:
+                gen += pv_power(e, f["ghi"]) + wind_power(e, f["wind_ms"]) * 0.7  # ветер в прогнозе менее надёжен
         pol.forecast_gen_wh = round(gen, 0)
 
         # --- оценка потребности на 24 ч ---
@@ -103,6 +106,11 @@ class EnergyManager:
         # --- выбор режима ---
         gen_now = readings.pv_w + readings.wind_w
         balance = pol.battery_wh - cap * e["battery_min_soc"] / 100 + gen - need
+        if not forecast:
+            # прогноза нет совсем (нет интернета и ещё нет своей истории) — решаем только по заряду АКБ
+            balance = 0.0
+            reasons.append({"ru": "Прогноза погоды нет — решения только по заряду АКБ",
+                            "en": "No weather forecast — decisions by battery charge only"})
         if soc <= e["battery_min_soc"]:
             pol.mode = "critical"
             reasons.append({"ru": "Заряд АКБ %.0f%% ниже минимума %d%%" % (soc, e["battery_min_soc"]),
@@ -113,6 +121,7 @@ class EnergyManager:
                             if balance < 0 else "Заряд АКБ ниже 35%",
                             "en": "Forecast generation %.0f Wh/day is below need %.0f Wh" % (gen, need)
                             if balance < 0 else "Battery below 35%"})
+            reasons = reasons[-1:] + reasons[:-1]
         elif soc >= 92 and gen_now > readings.load_w + 15:
             pol.mode = "surplus"
             reasons.append({"ru": "АКБ почти полная, ВИЭ дают %.0f Вт сверх нагрузки — запасаем свет растениям" % (gen_now - readings.load_w),

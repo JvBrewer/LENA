@@ -1,6 +1,6 @@
 # AgroPilot: настройки
-# mode: sim — встроенный симулятор теплицы (работает без железа)
-#       wirenboard — реальная теплица на контроллере Wiren Board через MQTT
+# mode: sim   — встроенный симулятор теплицы (работает без железа)
+#       field — реальная теплица; какое железо — описано в hardware_file
 mode: sim
 
 http:
@@ -44,36 +44,12 @@ sim:
   speed: 120                  # во сколько раз быстрее реального времени
   seed: 7
 
-# Подключение к Wiren Board (только для mode: wirenboard)
-# Имена устройств и каналов смотрите в веб-интерфейсе WB: «Устройства».
-wirenboard:
-  mqtt_host: 127.0.0.1
-  mqtt_port: 1883
-  latitude: 55.75             # для прогноза погоды
-  longitude: 37.62
-  sensors:
-    air_temp:      /devices/wb-msw-v4_1/controls/Temperature
-    air_rh:        /devices/wb-msw-v4_1/controls/Humidity
-    co2:           /devices/wb-msw-v4_1/controls/CO2
-    lux:           /devices/wb-msw-v4_1/controls/Illuminance
-    soil_moisture: /devices/soil_1/controls/Moisture
-    soil_temp:     /devices/wb-w1/controls/28-000000000000
-    tank_level:    /devices/wb-adc/controls/A1
-    pv_w:          /devices/mppt_1/controls/PV Power
-    wind_w:        /devices/wind_1/controls/Power
-    battery_soc:   /devices/bms_1/controls/SOC
-    grid_w:        /devices/wb-map3e_1/controls/P
-  actuators:
-    window:  /devices/wb-mr6c_1/controls/K1    # линейный актуатор: открыть
-    window_close: /devices/wb-mr6c_1/controls/K2
-    fan:     /devices/wb-mr6c_1/controls/K3
-    heater:  /devices/wb-mr6c_1/controls/K4
-    pump:    /devices/wb-mr6c_1/controls/K5
-    led:     /devices/wb-led_1/controls/Channel 1 Brightness   # 0–100
-    screen:  /devices/wb-mr6c_1/controls/K6    # ночной термоэкран (необязательно)
-  camera_device: /dev/video0
-  window_travel_s: 20          # время полного хода форточки
-  weather_api: true            # прогноз солнца и ветра с open-meteo.com
+# Описание железа для mode: field. Не зависит от производителя: выберите готовый пример
+# из папки hardware/ или сделайте свой. Логика теплицы при смене железа не меняется.
+#   hardware/wirenboard.yaml          — Wiren Board 8 (MQTT)
+#   hardware/raspberrypi-modbus.yaml  — любой Linux-ПК + USB-RS485 + Modbus-модули
+#   hardware/esp32-esphome.yaml       — ESP32 с ESPHome/Tasmota через MQTT
+hardware_file: hardware/wirenboard.yaml
 
 # AI-сервер (Xeon + V100) — «отложенная нагрузка»: контроллер будит его по сети,
 # когда есть избыток энергии или накопились задачи, и выключает после работы.

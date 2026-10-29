@@ -1,0 +1,39 @@
+# Wiren Board 8: все устройства уже опубликованы во встроенном MQTT-брокере.
+# Топики смотрите в веб-интерфейсе контроллера: «Устройства» → нужный канал.
+name: Wiren Board 8
+
+drivers:
+  wb:
+    type: mqtt
+    host: 127.0.0.1
+    port: 1883
+    preset: wirenboard          # команды в <topic>/on, значения 1/0
+
+sensors:
+  air_temp:      {driver: wb, topic: /devices/wb-msw-v4_1/controls/Temperature, max_age_s: 120}
+  air_rh:        {driver: wb, topic: /devices/wb-msw-v4_1/controls/Humidity}
+  co2:           {driver: wb, topic: /devices/wb-msw-v4_1/controls/CO2}
+  lux:           {driver: wb, topic: /devices/wb-msw-v4_1/controls/Illuminance}
+  soil_moisture: {driver: wb, topic: /devices/soil_1/controls/Moisture}
+  soil_temp:     {driver: wb, topic: /devices/wb-w1/controls/28-000000000000}
+  tank_level:    {driver: wb, topic: /devices/wb-adc/controls/A1, scale: 10}    # 0–10 В → 0–100 %
+  pv_w:          {driver: wb, topic: /devices/mppt_1/controls/PV Power}
+  wind_w:        {driver: wb, topic: /devices/wind_1/controls/Power}
+  battery_soc:   {driver: wb, topic: /devices/bms_1/controls/SOC}
+  grid_w:        {driver: wb, topic: /devices/wb-map3e_1/controls/P}
+
+actuators:
+  window_open:   {driver: wb, topic: /devices/wb-mr6c_1/controls/K1}
+  window_close:  {driver: wb, topic: /devices/wb-mr6c_1/controls/K2}
+  fan:           {driver: wb, topic: /devices/wb-mr6c_1/controls/K3}
+  heater:        {driver: wb, topic: /devices/wb-mr6c_1/controls/K4}
+  pump:          {driver: wb, topic: /devices/wb-mr6c_1/controls/K5}
+  screen:        {driver: wb, topic: /devices/wb-mr6c_1/controls/K6}
+  led:           {driver: wb, topic: /devices/wb-led_1/controls/Channel 1 Brightness}
+
+window: {type: two_relays, travel_s: 20}     # линейный актуатор на двух реле
+camera: {device: /dev/video0, every_s: 1800}
+weather: {enabled: true, latitude: 55.75, longitude: 37.62}
+heartbeat:
+  file: data/heartbeat
+  mqtt_topic: /devices/agropilot/controls/heartbeat/on   # для необязательных правил WB-Rules

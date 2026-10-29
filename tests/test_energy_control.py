@@ -49,6 +49,17 @@ class EnergyTest(unittest.TestCase):
         self.assertFalse(self.plan(soc=14, air=18).grid)                    # растениям ничего не грозит
         self.assertTrue(self.plan(soc=14, air=self.sp.cold_stress - 1).grid)  # холод — подключаем сеть
 
+    def test_no_forecast_offline_does_not_force_saving(self):
+        p = self.plan(soc=70, forecast=[])
+        self.assertEqual("normal", p.mode)
+        self.assertTrue(any("Прогноза погоды нет" in r["ru"] for r in p.reasons))
+
+    def test_measured_history_forecast_is_used(self):
+        hist = [{"hour_offset": i, "pv_w": 200.0 if 8 <= i <= 16 else 0.0, "wind_w": 0.0, "ghi": 0, "wind_ms": 0,
+                 "temp": 15} for i in range(24)]
+        p = self.plan(soc=70, forecast=hist)
+        self.assertAlmostEqual(9 * 200.0, p.forecast_gen_wh, delta=1)
+
     def test_every_decision_is_explained(self):
         for soc in (10, 30, 70, 97):
             self.assertTrue(self.plan(soc=soc, pv=200).reasons)

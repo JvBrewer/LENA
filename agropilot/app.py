@@ -11,8 +11,8 @@ from collections import deque
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-import yaml
 
+from .config import load_config
 from .profile import load_all
 from .hardware import Commands, VisionResult
 from .engine import GrowEngine, local
@@ -34,10 +34,11 @@ class Greenhouse:
         self.lock = threading.RLock()
         self.profiles = load_all(os.path.join(ROOT, "profiles"))
         os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
-        self.mode = cfg.get("mode", "sim")
-        if self.mode == "wirenboard":
-            from .wirenboard import WirenBoardHardware
-            self.hw = WirenBoardHardware(cfg)
+        self.mode = "field" if cfg.get("mode") in ("field", "wirenboard") else "sim"
+        if self.mode == "field":
+            # реальное железо любого производителя — по описанию из hardware_file
+            from .field import FieldHardware
+            self.hw = FieldHardware(cfg)
             state_path = os.path.join(ROOT, "data", "state.json")
         else:
             from .sim import SimHardware
@@ -87,7 +88,8 @@ class Greenhouse:
             self.vision = hw.vision()
             self._vis_t = now
         if now - self._fc_t >= 3600:
-            self.forecast = hw.forecast(24)
+            # прогноз погоды из интернета; без сети — «завтра как вчера» по своим замерам
+            self.forecast = hw.forecast(24) or self.persistence_forecast(now)
             self._fc_t = now
         sp = eng.setpoints(now) if eng.active else None
         lt = local(now)
@@ -105,6 +107,11 @@ class Greenhouse:
             # теплица пустая: только защита от перегрева
             cmd = Commands(window=100 if r.air_temp > 30 else 0, fan=r.air_temp > 35)
             self.ctrl.notes = []
+        # датчик молчит — не управляем вслепую по последнему известному значению
+        if "air_temp" in r.stale:
+            cmd.heater, cmd.fan, cmd.window = False, False, 0.0
+        if "soil_moisture" in r.stale:
+            cmd.pump = False
         # ручное управление поверх автоматики
         for dev, (val, until) in list(self.overrides.items()):
             if now > until:
@@ -138,6 +145,25 @@ class Greenhouse:
         if self.mode != "sim" and time.time() - self._save_t > 60:
             eng.save()
             self._save_t = time.time()
+
+    def persistence_forecast(self, now: float) -> list:
+        """Прогноз без интернета: каждый час следующих суток ≈ тот же час вчера (по своей истории)."""
+        if not self.history or self.history[-1]["t"] - self.history[0]["t"] < 20 * 3600:
+            return []
+        g = self.cfg["greenhouse"]
+        k_pv = self.cfg["energy"]["pv_wp"] * 1.15 * 0.85 / 1000
+        out, last_out = [], next((h["out"] for h in reversed(self.history) if h.get("out") is not None), None)
+        for i in range(24):
+            t0 = now + i * 3600 - 86400
+            pts = [h for h in self.history if t0 <= h["t"] < t0 + 3600]
+            if not pts:
+                continue
+            pv = sum(h["pv"] for h in pts) / len(pts)
+            outs = [h["out"] for h in pts if h.get("out") is not None]
+            temp = sum(outs) / len(outs) if outs else (last_out if last_out is not None else pts[0]["air"] - 5)
+            out.append({"hour_offset": i, "pv_w": pv, "wind_w": sum(h["wind"] for h in pts) / len(pts),
+                        "ghi": pv / k_pv if k_pv else 0.0, "wind_ms": 0.0, "temp": temp, "source": "history"})
+        return out
 
     def ai_workload(self, now: float):
         """Работа для AI-сервера: (срочные задачи, возраст самой старой, нужен ли отчёт, вся очередь).
@@ -380,6 +406,9 @@ class Greenhouse:
             pol = self.energy.policy
             d = {
                 "mode": self.mode,
+                "hardware_name": getattr(self.hw, "title", None),
+                "safety": self.safety_status(),
+                "io": self.hw.status() if hasattr(self.hw, "status") else None,
                 "time": now,
                 "readings": r.to_dict(),
                 "setpoints": self.sp.to_dict() if self.sp else None,
@@ -415,6 +444,18 @@ class Greenhouse:
                                 "yield_kg": round(self.hw.plant.yield_kg, 2), "emerged": self.hw.plant.emerged,
                                 "fruits": self.hw.plant.fruits}}
             return d
+
+    def safety_status(self):
+        """Состояние независимого защитного слоя (agropilot-safety), если он запущен."""
+        if self.mode != "field":
+            return None
+        try:
+            with open(os.path.join(ROOT, "data", "safety_state.json"), encoding="utf-8") as f:
+                s = json.load(f)
+            s["online"] = time.time() - s.get("t", 0) < 60
+            return s
+        except (OSError, ValueError):
+            return {"online": False}
 
     def history_since(self, hours: float) -> list:
         with self.lock:
@@ -527,13 +568,13 @@ def make_handler(gh: Greenhouse):
 def main():
     ap = argparse.ArgumentParser(description="AgroPilot — автономная AI-теплица")
     ap.add_argument("--config", default=os.path.join(ROOT, "config.yaml"))
-    ap.add_argument("--mode", choices=["sim", "wirenboard"])
+    ap.add_argument("--mode", choices=["sim", "field", "wirenboard"])
+    ap.add_argument("--hardware", help="файл описания железа, например hardware/raspberrypi-modbus.yaml")
     ap.add_argument("--port", type=int)
     a = ap.parse_args()
-    with open(a.config, encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)
+    cfg = load_config(a.config, a.hardware)
     if a.mode:
-        cfg["mode"] = a.mode
+        cfg["mode"] = "field" if a.mode == "wirenboard" else a.mode
     gh = Greenhouse(cfg)
     threading.Thread(target=gh.run_forever, daemon=True).start()
     threading.Thread(target=gh.worker_loop, daemon=True).start()

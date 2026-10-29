@@ -1,0 +1,45 @@
+# Любой Linux-компьютер (Raspberry Pi, Orange Pi, мини-ПК, промышленный ПК) + USB-RS485
+# + недорогие Modbus RTU модули. Производителя можно менять, меняя только адреса регистров.
+#
+# Ниже — типичные распространённые устройства. АДРЕСА РЕГИСТРОВ ПРОВЕРЬТЕ
+# по документации ваших модулей: у разных производителей они отличаются.
+name: Raspberry Pi + Modbus RTU
+
+drivers:
+  rs485:
+    type: modbus
+    transport: rtu
+    serial: /dev/ttyUSB0
+    baudrate: 9600
+    parity: N
+    timeout_s: 0.5
+    poll_s: 5
+  w1:
+    type: onewire               # DS18B20 на GPIO4 (dtoverlay=w1-gpio в /boot/config.txt)
+    poll_s: 15
+
+sensors:
+  # датчик температуры и влажности RS485 (класс SHT20/XY-MD02): input-регистры ×0.1
+  air_temp:      {driver: rs485, unit: 1, table: input, address: 1, dtype: s16, scale: 0.1, max_age_s: 120}
+  air_rh:        {driver: rs485, unit: 1, table: input, address: 2, scale: 0.1}
+  # ёмкостный датчик почвы RS485: holding-регистры ×0.1
+  soil_moisture: {driver: rs485, unit: 2, table: holding, address: 0, scale: 0.1}
+  soil_temp:     {driver: w1, sensor_id: 28-000000000000}
+  # контроллер заряда MPPT с Modbus (класс EPEVER): мощность панелей 32 бита ×0.01, заряд АКБ в %
+  pv_w:          {driver: rs485, unit: 4, table: input, address: 0x3102, dtype: u32, word_order: little, scale: 0.01}
+  battery_soc:   {driver: rs485, unit: 4, table: input, address: 0x311A}
+
+actuators:
+  # 8-канальный релейный модуль Modbus RTU (или ОВЕН МУ110-8Р и аналоги): катушки 0..7
+  window_open:   {driver: rs485, unit: 3, table: coil, address: 0}
+  window_close:  {driver: rs485, unit: 3, table: coil, address: 1}
+  fan:           {driver: rs485, unit: 3, table: coil, address: 2}
+  heater:        {driver: rs485, unit: 3, table: coil, address: 3}
+  pump:          {driver: rs485, unit: 3, table: coil, address: 4}
+  screen:        {driver: rs485, unit: 3, table: coil, address: 5}
+  led:           {driver: rs485, unit: 3, table: coil, address: 6, binary: true}   # без диммера: вкл/выкл
+
+window: {type: two_relays, travel_s: 20}
+camera: {device: /dev/video0, every_s: 1800}
+weather: {enabled: true, latitude: 55.75, longitude: 37.62}
+heartbeat: {file: data/heartbeat}

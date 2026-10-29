@@ -419,7 +419,7 @@ function vpd(t,rh){ const es=0.6108*Math.exp(17.27*t/(t+237.3)); return es*(1-rh
 
 function render(){
   const s=S, g=s.grow, r=s.readings, sp=s.setpoints;
-  $("modePill").innerHTML = `<span class="sw" style="background:var(--accent);border-radius:50%"></span>${s.mode==="sim"?T("sim"):T("wb")}`;
+  $("modePill").innerHTML = `<span class="sw" style="background:var(--accent);border-radius:50%"></span>${s.mode==="sim"?T("sim"):esc(s.hardware_name||"field")}`;
   $("clock").textContent = dt(s.time);
   $("simCtl").classList.toggle("hidden", s.mode!=="sim");
   if(s.sim){
@@ -463,8 +463,11 @@ function render(){
   // AI сейчас
   const al = s.ai.alerts||[];
   const ic={alert:["!","alert-c"],warn:["!","warn-c"],info:["i","info-c"]};
-  $("alerts").innerHTML = al.length? al.map(a=>`<div class="alert"><span class="dot ${ic[a.sev][1]}">${ic[a.sev][0]}</span><span>${esc(L(a))}</span></div>`).join("")
-    : `<div class="alert"><span class="dot ok-c">✓</span><span>${T("allGood")}</span></div>`;
+  const sf=s.safety; let sfHtml="";
+  if(sf){ if(!sf.online) sfHtml=`<div class="alert"><span class="dot warn-c">!</span><span>${lang==="ru"?"Защитный слой agropilot-safety не запущен":"Safety layer agropilot-safety is not running"}</span></div>`;
+    else if(sf.alarm||sf.fallback) sfHtml=`<div class="alert"><span class="dot alert-c">!</span><span>${lang==="ru"?"Защитный слой":"Safety layer"}: ${esc(sf.alarm||"")} ${sf.fallback?(lang==="ru"?"(резервный режим)":"(fallback mode)"):""}</span></div>`; }
+  $("alerts").innerHTML = sfHtml + (al.length? al.map(a=>`<div class="alert"><span class="dot ${ic[a.sev][1]}">${ic[a.sev][0]}</span><span>${esc(L(a))}</span></div>`).join("")
+    : `<div class="alert"><span class="dot ok-c">✓</span><span>${T("allGood")}</span></div>`);
   $("decisions").innerHTML = (s.decisions||[]).map(d=>`<div class="dec">→ ${esc(L(d))}</div>`).join("");
 
   // энергия
