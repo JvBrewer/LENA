@@ -171,6 +171,10 @@ class FieldHardware(Hardware):
         self.window_pos = target
 
     def apply(self, cmd: Commands) -> None:
+        if self.window_type == "none" and cmd.window > 0 and not cmd.fan:
+            # форточки нет: проветривает вытяжной вентилятор — включаем его вместо открытия форточки
+            from dataclasses import replace
+            cmd = replace(cmd, fan=True)
         last = self.last_cmd
         self._move_window(cmd.window)
         for key in ("fan", "heater", "pump", "grid", "screen", "humidifier"):

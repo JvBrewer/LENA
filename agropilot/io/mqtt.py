@@ -16,6 +16,7 @@
 """
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 from typing import Dict, List
@@ -54,6 +55,7 @@ class MqttDriver(Driver):
         super().__init__(name, cfg)
         self.preset = dict(PRESETS.get(cfg.get("preset", "generic"), PRESETS["generic"]))
         self.by_topic: Dict[str, List[Point]] = {}
+        self.resolved: Dict[str, str] = {}   # шаблон «/devices/wb-msw-v4_*/…» → настоящий топик найденного устройства
         self.client = None
 
     def _make_client(self):
@@ -83,10 +85,20 @@ class MqttDriver(Driver):
 
     def _on_connect(self, client, userdata, flags, rc):
         for topic in self.by_topic:
-            client.subscribe(topic)
+            # «*» в имени устройства: адрес Modbus не нужно знать заранее — подпишемся на все и возьмём первое
+            client.subscribe("/".join("+" if "*" in part else part for part in topic.split("/")))
+
+    def _match(self, topic: str) -> List[Point]:
+        pts = list(self.by_topic.get(topic, []))
+        for pattern, points in self.by_topic.items():
+            if "*" not in pattern or not fnmatch.fnmatchcase(topic, pattern):
+                continue
+            if self.resolved.setdefault(pattern, topic) == topic:
+                pts.extend(points)
+        return pts
 
     def _on_message(self, client, userdata, msg):
-        for p in self.by_topic.get(msg.topic, []):
+        for p in self._match(msg.topic):
             try:
                 self._store(p, parse_payload(msg.payload, p.spec.get("json")))
             except (ValueError, KeyError, TypeError) as e:
@@ -96,7 +108,12 @@ class MqttDriver(Driver):
         if p.spec.get("command_topic"):
             return p.spec["command_topic"]
         if self.preset["command_suffix"] and p.spec.get("topic"):
-            return p.spec["topic"] + self.preset["command_suffix"]
+            topic = p.spec["topic"]
+            if "*" in topic:
+                if topic not in self.resolved:
+                    raise ValueError("устройство для %s ещё не найдено в MQTT" % p.name)
+                topic = self.resolved[topic]
+            return topic + self.preset["command_suffix"]
         raise ValueError("у точки %s нет command_topic" % p.name)
 
     def encode(self, p: Point, value) -> str:

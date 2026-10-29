@@ -1,0 +1,48 @@
+# Стартовый набор: Wiren Board 8 + реле WB-MR6C + датчик WB-MSW v4 + датчик почвы RS-485, всё от 24 В.
+# Форточки нет — проветривает вытяжной вентилятор. Энергия — от сети через блок питания
+# (в «Настройках» AgroPilot: Энергия → Питание теплицы → «от сети»).
+#
+# Адреса Modbus модулей Wiren Board знать не нужно: «*» в имени устройства — AgroPilot сам найдёт
+# первый WB-MR6C и первый WB-MSW v4 в MQTT. Если модулей одного типа два — впишите адрес вместо «*».
+name: Wiren Board 8 — стартовый набор
+
+drivers:
+  wb:
+    type: mqtt
+    host: 127.0.0.1
+    port: 1883
+    preset: wirenboard
+  soil:                         # датчик почвы на второй линии RS-485 — AgroPilot читает его сам
+    type: modbus
+    transport: rtu
+    serial: /dev/ttyRS485-2
+    baudrate: 4800              # у многих дешёвых датчиков 4800; если не отвечает — попробуйте 9600
+    parity: N
+    timeout_s: 0.5
+    poll_s: 10
+
+sensors:
+  air_temp:      {driver: wb, topic: /devices/wb-msw-v4_*/controls/Temperature, max_age_s: 120}
+  air_rh:        {driver: wb, topic: /devices/wb-msw-v4_*/controls/Humidity}
+  co2:           {driver: wb, topic: /devices/wb-msw-v4_*/controls/CO2}
+  lux:           {driver: wb, topic: /devices/wb-msw-v4_*/controls/Illuminance}
+  # датчик почвы (класс «RS485 soil moisture temperature»): адрес 1, holding-регистры 0 и 1, ×0,1
+  soil_moisture: {driver: soil, unit: 1, table: holding, address: 0, scale: 0.1, max_age_s: 300}
+  soil_temp:     {driver: soil, unit: 1, table: holding, address: 1, dtype: s16, scale: 0.1}
+  # поплавок бака на входе 1 реле: замкнут (1) = вода есть → 100 %, разомкнут или обрыв (0) → бак пуст
+  tank_level:    {driver: wb, topic: /devices/wb-mr6c_*/controls/Input 1, scale: 100}
+
+actuators:
+  fan:           {driver: wb, topic: /devices/wb-mr6c_*/controls/K1}
+  pump:          {driver: wb, topic: /devices/wb-mr6c_*/controls/K2}
+  humidifier:    {driver: wb, topic: /devices/wb-mr6c_*/controls/K3}
+  heater:        {driver: wb, topic: /devices/wb-mr6c_*/controls/K4}
+  led:           {driver: wb, topic: /devices/wb-mr6c_*/controls/K5, binary: true}   # без диммера: вкл/выкл
+  # K6 — резерв (шторка или второй вентилятор)
+
+window: {type: none}            # форточки нет: при перегреве и сырости включается вентилятор
+camera: {device: /dev/video0, every_s: 1800}
+weather: {enabled: true, latitude: 55.75, longitude: 37.62}
+heartbeat:
+  file: data/heartbeat
+  mqtt_topic: /devices/agropilot/controls/heartbeat/on

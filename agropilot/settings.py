@@ -38,6 +38,9 @@ SCHEMA: List[dict] = [
         {"key": "greenhouse.humidifier", "type": "bool", "ru": "Увлажнитель", "en": "Humidifier"},
     ]},
     {"id": "energy", "ru": "Энергия", "en": "Energy", "icon": "🔋", "fields": [
+        {"key": "energy.source", "type": "select", "ru": "Питание теплицы", "en": "Power source",
+         "options": [["mains", "от сети (блок питания)", "mains (power supply)"],
+                     ["renewables", "солнце, ветер, аккумулятор", "solar, wind, battery"]]},
         {"key": "energy.pv_wp", "type": "number", "min": 0, "max": 20000, "step": 10, "unit": "Вт",
          "ru": "Солнечные панели (пиковая мощность)", "en": "Solar panels (peak)"},
         {"key": "energy.pv_tracking", "type": "select", "ru": "Панели", "en": "Panels",

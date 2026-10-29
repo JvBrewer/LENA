@@ -62,8 +62,18 @@ class EnergyManager:
         # ожидаемый расход AI-сервера за сутки: ~1 сеанс × 30 мин × 200 Вт
         self.ai_wh_day = float(a.get("expected_wh_day", 120)) if a.get("enabled") else 0.0
 
+    def _mains(self, sp) -> EnergyPolicy:
+        """Питание от сети через блок питания (первый этап макета): энергии всегда хватает, экономить нечего."""
+        pol = EnergyPolicy(mode="normal", led_max=100, dli_target=sp.dli if sp else 0.0, heat_mode="full", grid=True)
+        pol.reasons = [{"ru": "Питание от сети через блок питания: энергии хватает на всё",
+                        "en": "Mains power via the power supply: energy for everything"}]
+        self.policy = pol
+        return pol
+
     def plan(self, readings, sp, forecast: list, dli_so_far: float, hour_now: float) -> EnergyPolicy:
         e, g = self.e, self.g
+        if e.get("source") == "mains":
+            return self._mains(sp)
         pol = EnergyPolicy()
         cap = e["battery_wh"]
         soc = readings.battery_soc
