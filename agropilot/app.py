@@ -32,6 +32,10 @@ class Greenhouse:
     def __init__(self, cfg: dict):
         self.cfg = cfg
         self.lock = threading.RLock()
+        from .settings import Settings
+        self.settings = Settings(cfg)        # страница «Настройки»; значения уже наложены в main()
+        self.bot = None                      # Telegram-бот (создаётся в main)
+        self.restart_pending: list = []
         self.profiles = load_all(os.path.join(ROOT, "profiles"))
         os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
         self.mode = "field" if cfg.get("mode") in ("field", "wirenboard") else "sim"
@@ -446,6 +450,33 @@ class Greenhouse:
                                 "fruits": self.hw.plant.fruits}}
             return d
 
+    # ---------- настройки из веб-интерфейса ----------
+    def update_settings(self, changes: dict) -> dict:
+        res = self.settings.update(changes)
+        if not res.get("ok"):
+            return res
+        with self.lock:
+            self.ctrl.refresh(self.cfg)                       # жалюзи, координаты
+        if any(k.startswith("telegram.") for k in res["changed"]):
+            self.restart_bot()
+        self.restart_pending = sorted(set(self.restart_pending) | set(res["restart_needed"]))
+        res["restart_pending"] = self.restart_pending
+        return res
+
+    def restart_bot(self) -> None:
+        from .notify.telegram import TelegramBot
+        if self.bot is not None:
+            self.bot.stop_ev.set()
+        self.bot = TelegramBot(self.cfg, self)
+        self.bot.start()
+
+    def settings_page(self) -> dict:
+        tg = self.bot
+        return {"schema": self.settings.schema(), "values": self.settings.values(),
+                "restart_pending": self.restart_pending,
+                "telegram": {"running": bool(tg and tg.enabled), "owners": len(tg.chat_ids) if tg else 0,
+                             "last_error": getattr(tg, "last_error", None)}}
+
     def safety_status(self):
         """Состояние независимого защитного слоя (agropilot-safety), если он запущен."""
         if self.mode != "field":
@@ -523,6 +554,8 @@ def make_handler(gh: Greenhouse):
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+            elif u.path == "/api/settings":
+                self._json(gh.settings_page())
             elif u.path == "/api/state":
                 self._json(gh.state())
             elif u.path == "/api/profiles":
@@ -555,6 +588,15 @@ def make_handler(gh: Greenhouse):
                 elif u.path == "/api/energy":
                     gh.set_energy(b.get("grid_only_for_survival"))
                     self._json({"ok": True})
+                elif u.path == "/api/settings":
+                    self._json(gh.update_settings(b.get("changes") or {}))
+                elif u.path == "/api/settings/reset":
+                    gh.settings.reset()
+                    gh.restart_pending = ["*"]
+                    self._json({"ok": True, "restart_pending": gh.restart_pending})
+                elif u.path.startswith("/api/telegram/"):
+                    from .notify import telegram as tgm
+                    self._json(tgm.wizard(gh, u.path.rsplit("/", 1)[-1], b))
                 elif u.path == "/api/override":
                     gh.override(b["device"], b.get("value"), float(b.get("minutes", 30)))
                     self._json({"ok": True})
@@ -576,14 +618,14 @@ def main():
     cfg = load_config(a.config, a.hardware)
     if a.mode:
         cfg["mode"] = "field" if a.mode == "wirenboard" else a.mode
+    from .settings import Settings
+    Settings(cfg).apply_saved()          # изменения со страницы «Настройки» — поверх config.yaml
     gh = Greenhouse(cfg)
     threading.Thread(target=gh.run_forever, daemon=True).start()
     threading.Thread(target=gh.worker_loop, daemon=True).start()
-    from .notify.telegram import TelegramBot
-    bot = TelegramBot(cfg, gh)
-    bot.start()
-    if bot.enabled:
-        print("Telegram-бот включён: чатов-хозяев %d" % len(bot.chat_ids))
+    gh.restart_bot()
+    if gh.bot.enabled:
+        print("Telegram-бот включён: чатов-хозяев %d" % len(gh.bot.chat_ids))
     host = cfg["http"].get("host", "0.0.0.0")
     port = a.port or cfg["http"].get("port", 8090)
     srv = ThreadingHTTPServer((host, port), make_handler(gh))

@@ -213,6 +213,14 @@ class ClimateController:
         self.notes = notes
         return c
 
+    def refresh(self, cfg: dict) -> None:
+        """Подхватить изменённые настройки без перезапуска (страница «Настройки»)."""
+        self.g = cfg["greenhouse"]
+        self.lv = dict(louv.DEFAULTS, **(cfg.get("louvers") or {}))
+        site = cfg.get("site") or {}
+        self.lat = site.get("latitude", self.lat)
+        self.lon = site.get("longitude", self.lon)
+
     SHADE_STEP = 25.0          # шторка ходит ступенями по 25 %, чтобы мотор не дёргался
     SHADE_MIN_INTERVAL = 600   # и не чаще раза в 10 минут
 

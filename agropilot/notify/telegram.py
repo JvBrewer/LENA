@@ -71,13 +71,21 @@ class TelegramBot:
         self.safety_alarm = None
         self.first = True
         self.stop_ev = threading.Event()
+        self.seen_chats: Dict[int, dict] = {}            # кто писал боту — для мастера подключения
+        self.last_error: Optional[str] = None
 
     # ---------- Telegram API ----------
     def call(self, method: str, payload: dict, timeout: float = 15):
         url = "%s/bot%s/%s" % (self.api, self.token, method)
         req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            res = json.loads(resp.read().decode())
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                res = json.loads(resp.read().decode())
+        except urllib.error.HTTPError as e:          # Telegram ответил ошибкой (неверный токен и т. п.)
+            try:
+                res = json.loads(e.read().decode())
+            except ValueError:
+                raise RuntimeError("HTTP %d" % e.code)
         if not res.get("ok"):
             raise RuntimeError(res.get("description", "telegram error"))
         return res.get("result")
@@ -261,6 +269,8 @@ class TelegramBot:
         text = (msg.get("text") or "").strip()
         if cid is None or not text:
             return
+        self.seen_chats[cid] = {"id": cid, "name": _chat_name(msg.get("chat", {})), "owner": cid in self.chat_ids,
+                                "t": time.time()}
         if cid not in self.chat_ids:
             # незнакомцам — ни слова о теплице, только номер чата для настройки
             self.send(self.t("Это частный бот теплицы. Номер вашего чата: %d. Чтобы получать сообщения, "
@@ -321,7 +331,9 @@ class TelegramBot:
             try:
                 self.poll_once()
                 delay = 5
-            except Exception:
+                self.last_error = None
+            except Exception as e:
+                self.last_error = str(e)[:200]
                 self.stop_ev.wait(delay)                # нет интернета — ждём и пробуем снова
                 delay = min(300, delay * 2)
 
@@ -332,3 +344,54 @@ class TelegramBot:
             except Exception:
                 pass
             self.stop_ev.wait(30)
+
+
+def _chat_name(chat: dict) -> str:
+    name = " ".join(x for x in (chat.get("first_name"), chat.get("last_name")) if x)
+    return chat.get("title") or name or ("@" + chat["username"] if chat.get("username") else str(chat.get("id")))
+
+
+def wizard(gh, step: str, body: dict) -> dict:
+    """Мастер подключения Telegram на странице «Настройки».
+
+    check — проверить токен (getMe); chats — кто писал боту; test — отправить пробное сообщение хозяевам.
+    Токен можно передать в body (ещё не сохранён) — иначе берётся сохранённый.
+    """
+    cfg = gh.cfg
+    tg = dict(cfg.get("telegram") or {})
+    if body.get("token"):
+        tg["token"] = str(body["token"]).strip()
+        tg["token_env"] = "__none__"
+    probe = TelegramBot({"telegram": dict(tg, enabled=True)}, gh)
+    if not probe.token:
+        return {"ok": False, "error": "Сначала вставьте токен бота от @BotFather"}
+    try:
+        if step == "check":
+            me = probe.call("getMe", {})
+            return {"ok": True, "username": me.get("username"), "name": me.get("first_name")}
+        if step == "chats":
+            bot = gh.bot
+            if bot is not None and bot.enabled and bot.token == probe.token:
+                chats = list(bot.seen_chats.values())     # бот уже работает и сам видит, кто ему пишет
+            else:
+                chats = {}
+                for u in probe.call("getUpdates", {"timeout": 0, "allowed_updates": ["message"]}) or []:
+                    ch = (u.get("message") or {}).get("chat") or {}
+                    if ch.get("id") is not None:
+                        chats[ch["id"]] = {"id": ch["id"], "name": _chat_name(ch), "owner": ch["id"] in probe.chat_ids}
+                chats = list(chats.values())
+            return {"ok": True, "chats": chats}
+        if step == "test":
+            if not probe.chat_ids:
+                return {"ok": False, "error": "Добавьте хотя бы один номер чата"}
+            for cid in sorted(probe.chat_ids):
+                probe.call("sendMessage", {"chat_id": cid, "text": "✅ AgroPilot на связи. Сюда будут приходить задачи и тревоги теплицы."})
+            return {"ok": True, "sent": len(probe.chat_ids)}
+    except (urllib.error.URLError, OSError) as e:
+        return {"ok": False, "error": "Нет связи с Telegram: %s" % getattr(e, "reason", e)}
+    except RuntimeError as e:
+        msg = str(e)
+        if "Unauthorized" in msg:
+            msg = "Токен не подошёл — скопируйте его из @BotFather ещё раз целиком"
+        return {"ok": False, "error": msg}
+    return {"ok": False, "error": "неизвестный шаг"}

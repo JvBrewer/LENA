@@ -160,6 +160,29 @@ select{background:var(--surface);border:0;box-shadow:0 0 0 1px var(--ring);borde
 .hidden{display:none!important}
 .banner{padding:10px 14px;border-radius:12px;background:var(--accent-soft);font-size:13px}
 footer{color:var(--muted);font-size:12px;text-align:center;margin:20px 0 8px}
+/* страница настроек */
+.set-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px}
+.set-head h2{margin:0;font-size:22px}
+.set-grid{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--grid)}
+.frow:first-of-type{border-top:0}
+.frow .lbl{min-width:0;flex:1 1 auto}.frow .lbl small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.frow .ctl{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.frow input[type=number],.frow input[type=text],.frow input[type=password],.wiz input{background:var(--surface);color:var(--ink);border:0;box-shadow:0 0 0 1px var(--ring);border-radius:8px;padding:6px 8px;font-size:14px}
+.frow input[type=number]{width:96px;text-align:right}.frow input.h2{width:56px}
+.frow input[type=text],.frow input[type=password]{width:190px}
+.frow .unit{color:var(--muted);font-size:13px;min-width:26px}
+.frow .err{color:var(--crit);font-size:12px;display:block}
+.tag{font-size:11px;color:var(--ink-2);background:var(--surface-2);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.sw{position:relative;width:42px;height:24px;flex:0 0 auto}.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;border-radius:999px;background:var(--axis);transition:.15s;cursor:pointer}
+.sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+span{background:var(--accent)}.sw input:checked+span:before{transform:translateX(18px)}
+.sw input:focus-visible+span{outline:2px solid var(--s1);outline-offset:2px}
+.wiz{margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-2);font-size:14px}
+.wiz ol{margin:6px 0 0;padding-left:20px}.wiz li{margin:8px 0}.wiz .res{display:block;margin-top:4px;font-size:13px}
+.set-actions{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;background:var(--page);margin-top:6px}
+@media (max-width:520px){.frow{flex-wrap:wrap}.frow .ctl{width:100%;justify-content:flex-end}.frow input[type=text],.frow input[type=password]{width:100%}}
 </style>
 </head>
 <body>
@@ -176,9 +199,23 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin:20px 0 8px}
       <select id="scenario"></select>
       <span class="seg" id="speeds"></span>
     </span>
+    <button class="btn ghost sm" id="setBtn" type="button">⚙️ <span data-i18n="settings"></span></button>
     <span class="seg" id="lang"><button data-l="ru">RU</button><button data-l="en">EN</button></span>
   </div>
 </header>
+
+<!-- настройки -->
+<section id="settings" class="hidden">
+  <div class="set-head"><h2 data-i18n="settings"></h2><button class="btn ghost sm" id="setBack" type="button" data-i18n="back"></button></div>
+  <p class="ink2" style="margin:-6px 0 14px" data-i18n="setSub"></p>
+  <div class="banner hidden" id="setBanner" style="margin-bottom:14px"></div>
+  <div class="grid set-grid" id="setGroups"></div>
+  <div class="set-actions">
+    <button class="btn" id="setSave" type="button" data-i18n="save"></button>
+    <button class="btn ghost" id="setReset" type="button" data-i18n="factory"></button>
+    <span id="setMsg" class="ink2" role="status"></span>
+  </div>
+</section>
 
 <!-- выбор культуры -->
 <section id="pick" class="hidden">
@@ -266,6 +303,15 @@ const I18N = {
     charts:"Графики", chTemp:"Температура, °C", chSoil:"Влажность почвы, %", chEnergy:"Энергия, Вт", outdoor:"снаружи", inside:"в теплице", soc:"АКБ",
     tasks:"Ваши задачи", noTasks:"Сейчас от вас ничего не нужно", upcoming:"Скоро", srcProfile:"профиль", srcAi:"AI", high:"важно",
     camera:"Камера и зрение", cover:"покрытие", green:"зелень", yellow:"пожелтение", spots:"пятна", fruits:"плодов", emerged:"всходы", notYet:"ещё нет", yes:"есть",
+    settings:"Настройки", back:"← К теплице", save:"Сохранить", factory:"Заводские настройки", saved:"Сохранено ✓",
+    setSub:"Изменения сохраняются отдельно от заводского файла config.yaml и применяются сразу.", afterRestart:"после перезапуска",
+    restartNote:"Часть изменений вступит в силу после перезапуска AgroPilot", fixErrors:"Исправьте поля, отмеченные красным",
+    secretSet:"задан ✓ (вставьте новый, чтобы заменить)", secretEnv:"задан в настройках сервиса", secretNone:"не задан",
+    from_:"с", to_:"до", factoryAsk:"Вернуть заводские настройки? Ваши изменения будут удалены после перезапуска.", nothing:"Нечего сохранять",
+    wizTitle:"Подключить за 3 шага", wiz1:"В Telegram найдите @BotFather, отправьте /newbot, придумайте имя. Скопируйте токен в поле выше.",
+    wizCheck:"Проверить токен", wiz2:"Напишите своему боту любое сообщение, затем нажмите", wizFind:"Найти мой чат", wizAdd:"Добавить",
+    wiz3:"Сохраните настройки и проверьте:", wizTest:"Пробное сообщение", wizNoChats:"Сообщений пока нет — напишите боту и нажмите ещё раз",
+    wizBot:"Бот найден:", wizOwner:"уже добавлен", wizRunning:"Бот работает", wizOff:"Бот выключен", wizSent:"Отправлено — проверьте Telegram",
     devices:"Оборудование", window:"Форточка", fan:"Вентилятор", heater:"Обогрев", pump:"Полив", ledDev:"Фитосвет", screen:"Термоэкран", humid:"Увлажнитель", mass:"Теплоаккумулятор", louver:"Солнечные жалюзи", shade:"Шторка от солнца", tracker:"Трекер панелей", trk0:"следит за солнцем", trk1:"ночь, ждёт восхода", trk2:"солнце низко", trk3:"ветер: флюгер", trk4:"флюгер", trk5:"снег", trk6:"парковка", trk7:"вручную", trk8:"нет времени", trk9:"облачно: горизонтально", offline:"нет связи", w:"Вт",
     on:"вкл", off:"выкл", manual:"ручн.", auto:"Авто", force:"Вкл 30 мин", chat:"AI-агроном", send:"Спросить", askPh:"Спросите о растениях, урожае или энергии…",
     llmOn:"сейчас отвечает", llmOff:"сейчас отвечает встроенный эксперт (без сети)", journal:"Журнал",
@@ -292,6 +338,15 @@ const I18N = {
     charts:"Charts", chTemp:"Temperature, °C", chSoil:"Soil moisture, %", chEnergy:"Energy, W", outdoor:"outside", inside:"inside", soc:"Battery",
     tasks:"Your tasks", noTasks:"Nothing needed from you right now", upcoming:"Coming up", srcProfile:"profile", srcAi:"AI", high:"important",
     camera:"Camera & vision", cover:"cover", green:"greenness", yellow:"yellowing", spots:"spots", fruits:"fruits", emerged:"seedlings", notYet:"not yet", yes:"yes",
+    settings:"Settings", back:"← Back to greenhouse", save:"Save", factory:"Factory settings", saved:"Saved ✓",
+    setSub:"Changes are stored separately from the factory config.yaml and apply immediately.", afterRestart:"after restart",
+    restartNote:"Some changes take effect after AgroPilot restarts", fixErrors:"Fix the fields marked in red",
+    secretSet:"set ✓ (paste a new one to replace)", secretEnv:"set in the service file", secretNone:"not set",
+    from_:"from", to_:"to", factoryAsk:"Restore factory settings? Your changes will be removed after restart.", nothing:"Nothing to save",
+    wizTitle:"Connect in 3 steps", wiz1:"In Telegram open @BotFather, send /newbot, pick a name. Paste the token into the field above.",
+    wizCheck:"Check token", wiz2:"Send any message to your bot, then press", wizFind:"Find my chat", wizAdd:"Add",
+    wiz3:"Save settings and test:", wizTest:"Test message", wizNoChats:"No messages yet — write to the bot and press again",
+    wizBot:"Bot found:", wizOwner:"already added", wizRunning:"Bot is running", wizOff:"Bot is off", wizSent:"Sent — check Telegram",
     devices:"Equipment", window:"Window", fan:"Fan", heater:"Heater", pump:"Irrigation", ledDev:"Grow light", screen:"Night screen", humid:"Humidifier", mass:"Thermal store", louver:"Solar louvers", shade:"Sun shade", tracker:"Panel tracker", trk0:"tracking the sun", trk1:"night, waiting for sunrise", trk2:"sun too low", trk3:"wind: stowed", trk4:"stowed", trk5:"snow", trk6:"parked", trk7:"manual", trk8:"no time", trk9:"overcast: flat", offline:"offline", w:"W",
     on:"on", off:"off", manual:"manual", auto:"Auto", force:"On 30 min", chat:"AI agronomist", send:"Ask", askPh:"Ask about plants, harvest or energy…",
     llmOn:"answering now", llmOff:"the built-in expert answers now (offline)", journal:"Log",
@@ -333,7 +388,7 @@ function applyI18n(){
   document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l===lang));
   $("chips").innerHTML = T("q").map(q => `<button class="chip" type="button">${esc(q)}</button>`).join("");
   $("chips").querySelectorAll(".chip").forEach(c => c.onclick = () => ask(c.textContent));
-  renderPick(); if(S) render();
+  renderPick(); if(S) render(); if(settingsOpen && !Object.keys(dirty).length) renderSettings();
 }
 $("lang").onclick = e => { const l=e.target.dataset.l; if(!l) return; lang=l; try{localStorage.setItem("ap-lang",l)}catch(_){}
   if($("msgs").children.length<=1){ $("msgs").innerHTML=""; chatInit=false; } applyI18n(); };
@@ -430,6 +485,7 @@ function render(){
     $("speeds").innerHTML=sp_.map(([l,v])=>`<button data-v="${v}" class="${(v===0&&s.sim.paused)||(!s.sim.paused&&v===s.sim.speed)?'on':''}">${l}</button>`).join("");
   }
   const active = g.active || g.finished;
+  if(settingsOpen){ $("pick").classList.add("hidden"); $("run").classList.add("hidden"); return; }
   $("pick").classList.toggle("hidden", active); $("run").classList.toggle("hidden", !active);
   if(!active) return;
 
@@ -591,6 +647,74 @@ $("askForm").onsubmit = e => { e.preventDefault(); const v=$("askInput").value; 
 $("stopBtn").onclick = async () => { if(S.grow.finished || confirm(T("stopConfirm"))){ await api("/api/stop",{}); hist=[]; poll(); } };
 $("scenario").onchange = async e => { await api("/api/sim",{scenario:e.target.value}); hist=[]; poll(); loadHist(); };
 $("speeds").onclick = async e => { const v=e.target.dataset.v; if(v===undefined) return; await api("/api/sim", +v===0? {paused:true} : {speed:+v, paused:false}); poll(); };
+
+// ---------- страница «Настройки» ----------
+let settingsOpen=false, SET=null, dirty={};
+const LL = o => lang==="ru" ? o.ru : (o.en||o.ru);
+async function openSettings(on){
+  settingsOpen=on; $("settings").classList.toggle("hidden",!on); $("setBtn").classList.toggle("on",on);
+  if(on){ $("pick").classList.add("hidden"); $("run").classList.add("hidden"); $("setMsg").textContent="";
+    SET=await api("/api/settings"); dirty={}; renderSettings(); window.scrollTo(0,0); }
+  else if(S) render();
+}
+$("setBtn").onclick=()=>openSettings(!settingsOpen);
+$("setBack").onclick=()=>openSettings(false);
+function fieldHtml(f, v){
+  const id="f_"+f.key.replace(/\./g,"_"), k=`data-k="${f.key}"`;
+  let ctl="";
+  if(f.type==="bool") ctl=`<label class="sw"><input type="checkbox" id="${id}" ${k} ${v?"checked":""} aria-label="${esc(LL(f))}"><span></span></label>`;
+  else if(f.type==="number") ctl=`<input type="number" id="${id}" ${k} value="${v??""}" min="${f.min}" max="${f.max}" step="${f.step||1}"><span class="unit">${esc(f.unit||"")}</span>`;
+  else if(f.type==="select") ctl=`<select id="${id}" ${k}>${f.options.map(o=>`<option value="${o[0]}" ${o[0]===v?"selected":""}>${esc(lang==="ru"?o[1]:o[2])}</option>`).join("")}</select>`;
+  else if(f.type==="secret") ctl=`<input type="password" id="${id}" ${k} autocomplete="off" placeholder="${esc(v&&v.from_env?T("secretEnv"):v&&v.set?T("secretSet"):T("secretNone"))}">`;
+  else if(f.type==="intlist") ctl=`<input type="text" id="${id}" ${k} value="${esc((v||[]).join(", "))}" inputmode="numeric">`;
+  else if(f.type==="hours") ctl=`${T("from_")} <input type="number" class="h2" data-h="0" ${k} min="0" max="23" value="${(v||[23,7])[0]}"> ${T("to_")} <input type="number" class="h2" data-h="1" ${k} min="0" max="23" value="${(v||[23,7])[1]}"><span class="unit">${lang==="ru"?"ч":"h"}</span>`;
+  else ctl=`<input type="text" id="${id}" ${k} value="${esc(v??"")}" placeholder="${esc(f.placeholder||"")}">`;
+  const hint = lang==="ru"? f.hint_ru : f.hint_en;
+  return `<div class="frow"><label class="lbl" for="${id}">${esc(LL(f))}${hint||f.live===false?`<small>${hint?esc(hint):""}${f.live===false?`<span class="tag" style="margin-left:${hint?6:0}px">${T("afterRestart")}</span>`:""}</small>`:""}<span class="err" data-err="${f.key}"></span></label><div class="ctl">${ctl}</div></div>`;
+}
+function wizardHtml(){
+  const t=SET.telegram||{};
+  return `<div class="wiz"><b>${T("wizTitle")}</b> · <span class="ink2">${t.running?T("wizRunning"):T("wizOff")}${t.last_error?" · "+esc(t.last_error):""}</span><ol>
+    <li>${T("wiz1")} <button class="btn ghost sm" type="button" id="wzCheck">${T("wizCheck")}</button><span class="res" id="wzCheckRes"></span></li>
+    <li>${T("wiz2")} <button class="btn ghost sm" type="button" id="wzFind">${T("wizFind")}</button><span class="res" id="wzChats"></span></li>
+    <li>${T("wiz3")} <button class="btn ghost sm" type="button" id="wzTest">${T("wizTest")}</button><span class="res" id="wzTestRes"></span></li></ol></div>`;
+}
+function renderSettings(){
+  if(!SET) return;
+  $("setGroups").innerHTML = SET.schema.map(g=>`<div class="card"><h3>${g.icon} ${esc(LL(g))}</h3>${g.fields.map(f=>fieldHtml(f, SET.values[f.key])).join("")}${g.id==="telegram"?wizardHtml():""}</div>`).join("");
+  const rp=SET.restart_pending||[]; $("setBanner").classList.toggle("hidden", !rp.length); $("setBanner").textContent=T("restartNote");
+  $("setGroups").querySelectorAll("[data-k]").forEach(el=>{
+    const ev = el.type==="checkbox"||el.tagName==="SELECT" ? "change" : "input";
+    el.addEventListener(ev, ()=>{
+      const f=SET.schema.flatMap(g=>g.fields).find(x=>x.key===el.dataset.k);
+      if(f.type==="bool") dirty[f.key]=el.checked;
+      else if(f.type==="hours"){ const hs=[...$("setGroups").querySelectorAll(`[data-k="${f.key}"]`)].map(x=>x.value); dirty[f.key]=hs; }
+      else if(f.type==="secret"){ if(el.value.trim()) dirty[f.key]=el.value.trim(); else delete dirty[f.key]; }
+      else dirty[f.key]=el.value;
+      $("setMsg").textContent="";
+    });
+  });
+  const tokenVal=()=>{ const el=$("setGroups").querySelector('[data-k="telegram.token"]'); return el&&el.value.trim()||undefined; };
+  const res=(id,ok,txt)=>{ $(id).innerHTML=`<span style="color:${ok?"var(--good-ink)":"var(--crit)"}">${esc(txt)}</span>`; };
+  $("wzCheck").onclick=async()=>{ const r=await api("/api/telegram/check",{token:tokenVal()}); res("wzCheckRes",r.ok, r.ok? `${T("wizBot")} @${r.username}` : r.error); };
+  $("wzFind").onclick=async()=>{ const r=await api("/api/telegram/chats",{token:tokenVal()});
+    if(!r.ok){ res("wzChats",false,r.error); return; }
+    if(!r.chats.length){ res("wzChats",false,T("wizNoChats")); return; }
+    $("wzChats").innerHTML=r.chats.map(c=>`${esc(c.name)} (${c.id}) ${c.owner?`<span class="tag">${T("wizOwner")}</span>`:`<button class="btn sm" type="button" data-add="${c.id}">${T("wizAdd")}</button>`}`).join("<br>");
+    $("wzChats").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{ const inp=$("setGroups").querySelector('[data-k="telegram.chat_ids"]');
+      const ids=new Set(inp.value.split(/[ ,;]+/).filter(Boolean)); ids.add(b.dataset.add); inp.value=[...ids].join(", "); dirty["telegram.chat_ids"]=inp.value;
+      const en=$("setGroups").querySelector('[data-k="telegram.enabled"]'); if(en&&!en.checked){ en.checked=true; dirty["telegram.enabled"]=true; }
+      b.replaceWith(Object.assign(document.createElement("span"),{className:"tag",textContent:"✓"})); $("setMsg").textContent=""; }); };
+  $("wzTest").onclick=async()=>{ const r=await api("/api/telegram/test",{}); res("wzTestRes",r.ok, r.ok?T("wizSent"):r.error); };
+}
+$("setSave").onclick=async()=>{
+  document.querySelectorAll("[data-err]").forEach(e=>e.textContent="");
+  if(!Object.keys(dirty).length){ $("setMsg").textContent=T("nothing"); return; }
+  const r=await api("/api/settings",{changes:dirty});
+  if(!r.ok){ Object.entries(r.errors||{}).forEach(([k,v])=>{ const e=document.querySelector(`[data-err="${k}"]`); if(e) e.textContent=v; }); $("setMsg").textContent=T("fixErrors"); return; }
+  SET=await api("/api/settings"); dirty={}; renderSettings(); $("setMsg").textContent=T("saved");
+};
+$("setReset").onclick=async()=>{ if(!confirm(T("factoryAsk"))) return; await api("/api/settings/reset",{}); SET=await api("/api/settings"); dirty={}; renderSettings(); };
 
 async function poll(){ try{ S = await api("/api/state"); render(); }catch(e){ console.error(e); } }
 async function loadHist(){ try{ hist = await api("/api/history?hours="+rangeH); renderCharts(); }catch(e){ console.error(e); } }

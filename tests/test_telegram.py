@@ -31,6 +31,8 @@ class FakeTelegram:
                 result = True
                 if method == "getUpdates":
                     result, outer.updates = outer.updates, []
+                elif method == "getMe":
+                    result = {"id": 1, "is_bot": True, "first_name": "Теплица", "username": "my_greenhouse_bot"}
                 out = json.dumps({"ok": True, "result": result}).encode()
                 self.send_response(200); self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(out))); self.end_headers(); self.wfile.write(out)
@@ -136,6 +138,19 @@ class TelegramBotTest(unittest.TestCase):
         self.assertIn("срочное", texts)
         self.assertNotIn("несрочное", texts)
         self.assertEqual(len(self.bot.outbox), 1)
+
+    def test_setup_wizard(self):
+        from agropilot.notify.telegram import wizard
+        self.gh.cfg["telegram"] = {"api_base": self.tg.url, "chat_ids": [], "token_env": "NO_SUCH_VAR"}
+        self.assertFalse(wizard(self.gh, "check", {})["ok"])                     # токена ещё нет
+        self.assertTrue(wizard(self.gh, "check", {"token": "NEW"})["ok"])
+        self.tg.updates = [{"update_id": 50, "message": {"chat": {"id": 777, "first_name": "Иван"}, "text": "привет"}}]
+        r = wizard(self.gh, "chats", {"token": "NEW"})
+        self.assertEqual([{"id": 777, "name": "Иван", "owner": False}], r["chats"])
+        self.assertFalse(wizard(self.gh, "test", {"token": "NEW"})["ok"])        # хозяев ещё нет
+        self.gh.cfg["telegram"]["chat_ids"] = [777]
+        self.assertEqual(1, wizard(self.gh, "test", {"token": "NEW"})["sent"])
+        self.assertTrue(self.tg.sent(777))
 
     def test_disabled_without_token(self):
         cfg = config()
