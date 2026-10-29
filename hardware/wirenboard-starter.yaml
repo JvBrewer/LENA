@@ -20,6 +20,11 @@ drivers:
     parity: N
     timeout_s: 0.5
     poll_s: 10
+  # Второй этап — Victron SmartSolar MPPT 150/45 по кабелю «VE.Direct to USB interface»:
+  # victron:
+  #   type: vedirect
+  #   serial: /dev/ttyUSB0      # у WB8 один USB: камера + кабель Victron → через USB-хаб
+  #   battery: lifepo4          # для оценки заряда по напряжению (точнее — монитор SmartShunt)
 
 sensors:
   air_temp:      {driver: wb, topic: /devices/wb-msw-v4_*/controls/Temperature, max_age_s: 120}
@@ -31,6 +36,9 @@ sensors:
   soil_temp:     {driver: soil, unit: 1, table: holding, address: 1, dtype: s16, scale: 0.1}
   # поплавок бака на входе 1 реле: замкнут (1) = вода есть → 100 %, разомкнут или обрыв (0) → бак пуст
   tank_level:    {driver: wb, topic: /devices/wb-mr6c_*/controls/Input 1, scale: 100}
+  # второй этап (Victron):
+  # pv_w:        {driver: victron, field: PPV, max_age_s: 60}
+  # battery_soc: {driver: victron, field: SOC_EST}
 
 actuators:
   fan:           {driver: wb, topic: /devices/wb-mr6c_*/controls/K1}

@@ -6,5 +6,6 @@
   modbus  — Modbus TCP (стандартная библиотека) и Modbus RTU / RS-485 (нужен pyserial):
             модули ввода-вывода любого производителя, контроллеры заряда, BMS, счётчики
   onewire — датчики DS18B20 напрямую через Linux (Raspberry Pi и любые одноплатники)
+  vedirect — Victron: контроллеры заряда MPPT и мониторы батареи по VE.Direct (кабель VE.Direct–USB)
 """
 from .base import Point, Driver, make_driver, DRIVERS  # noqa: F401

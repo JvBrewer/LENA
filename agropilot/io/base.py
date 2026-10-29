@@ -127,7 +127,7 @@ def make_driver(name: str, cfg: dict) -> Driver:
     t = cfg.get("type")
     if t not in DRIVERS:
         # импорт по требованию: необязательные зависимости (paho, pyserial) грузятся только когда нужны
-        from . import mqtt, modbus, onewire  # noqa: F401
+        from . import mqtt, modbus, onewire, vedirect  # noqa: F401
     if t not in DRIVERS:
         raise ValueError("неизвестный тип драйвера '%s' (есть: %s)" % (t, ", ".join(sorted(DRIVERS))))
     return DRIVERS[t](name, cfg)
