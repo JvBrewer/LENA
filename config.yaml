@@ -75,8 +75,18 @@ wirenboard:
   window_travel_s: 20          # время полного хода форточки
   weather_api: true            # прогноз солнца и ветра с open-meteo.com
 
-# LLM-агроном (необязательно). Без ключа работает встроенный экспертный режим.
+# LLM-агроном. Кто отвечает — по порядку списка, первый доступный:
+#   local  — Qwen на вашем сервере с V100 (llama.cpp llama-server), без интернета
+#   cloud  — Claude API через интернет (выключено по умолчанию)
+#   expert — встроенный эксперт по шаблонам, работает всегда
 llm:
-  provider: anthropic
-  model: claude-sonnet-5-5
-  api_key_env: ANTHROPIC_API_KEY
+  order: [local, cloud, expert]
+  local:
+    base_url: ""                  # например http://192.168.1.50:8080 — адрес llama-server; пусто = не использовать
+    model: qwen3.5-9b
+    vision: true                  # модель понимает фото (нужен mmproj, см. deploy/ai-server/README.md)
+    timeout_s: 120
+  cloud:
+    enabled: false                # true — разрешить запросы в интернет к Claude
+    model: claude-sonnet-5-5
+    api_key_env: ANTHROPIC_API_KEY

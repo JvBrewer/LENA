@@ -1,0 +1,18 @@
+[Unit]
+Description=llama.cpp server — Qwen3.5-9B для AgroPilot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Кеш скачанной модели (чтобы после первого запуска интернет был не нужен)
+Environment=LLAMA_CACHE=/var/cache/llama
+ExecStartPre=/usr/bin/mkdir -p /var/cache/llama
+ExecStart=/opt/llama.cpp/build/bin/llama-server \
+  -hf unsloth/Qwen3.5-9B-GGUF:UD-Q5_K_XL \
+  --host 0.0.0.0 --port 8080 -ngl 99 -c 16384 --jinja
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

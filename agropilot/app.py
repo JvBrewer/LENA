@@ -254,7 +254,7 @@ class Greenhouse:
         ctx = self.state()
         ctx.pop("forecast", None)
         ctx["grow"].pop("events", None)
-        return self.llm.ask(q, ctx, lang)
+        return self.llm.ask(q, ctx, lang, image_path=self.vision.image_path)
 
 
 def make_handler(gh: Greenhouse):
