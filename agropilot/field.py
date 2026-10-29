@@ -99,6 +99,7 @@ class FieldHardware(Hardware):
         self._update_window(now)
         stale = []
         v = {k: self._value(k, now, stale) for k in self.sensors}
+        self._now_values = v
 
         def get(k):
             # свежее значение; если датчик молчит — последнее известное (оно уже помечено как устаревшее)
@@ -180,9 +181,28 @@ class FieldHardware(Hardware):
             self._write("shade", float(cmd.shade))        # мотор рулонной шторки, 0–100 %
         if cmd.louver is not None and (last.louver is None or abs(cmd.louver - last.louver) >= 3):
             self._write("louver", float(cmd.louver))      # сервопривод ламелей, угол 0–180°
+        self._tracker_sync()
         self._initialized = True
         self.last_cmd = cmd
         self.heartbeat()
+
+    def _tracker_sync(self) -> None:
+        """Трекеру панелей раз в минуту: точное время (на случай, если нет интернета) и ожидаемые порывы ветра."""
+        if "tracker" not in self.actuators:
+            return
+        now = time.time()
+        if now - getattr(self, "_tracker_t", 0) < 60:
+            return
+        self._tracker_t = now
+        self._write("tracker", "time %d" % now)
+        ghi = getattr(self, "_now_values", {}).get("ghi")
+        if ghi is None and self._forecast:
+            ghi = self._forecast[0]["ghi"]
+        if ghi is not None:
+            self._write("tracker", "ghi %.0f" % ghi)     # трекер сам решит, не лечь ли горизонтально в облачность
+        if self._forecast:
+            gust = max(f["wind_ms"] for f in self._forecast[:2]) * 1.5     # порыв ≈ 1,5 × средний ветер
+            self._write("tracker", "wind %.1f" % gust)
 
     def heartbeat(self) -> None:
         """Пульс для независимого защитного слоя: «основная программа жива»."""

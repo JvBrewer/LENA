@@ -20,6 +20,7 @@ from typing import Optional
 from .hardware import Hardware, Readings, Commands, VisionResult
 from .sun import sun_position, profile_angle
 from . import louvers as louv
+from .pvgeom import tracking_gain
 
 RHO_CP = 1200.0           # объёмная теплоёмкость воздуха, Дж/(м³·К)
 PPFD_PER_WM2 = 2.02       # мкмоль/м²/с ФАР на 1 Вт/м² глобальной радиации (≈0.45 × 4.5)
@@ -242,7 +243,7 @@ class SimHardware(Hardware):
         self.window_pos = 0.0
         self.cmd = Commands()
         self.last = Readings()
-        self.energy_today = {"pv": 0.0, "wind": 0.0, "grid": 0.0, "load": 0.0, "louver": 0.0}
+        self.energy_today = {"pv": 0.0, "wind": 0.0, "grid": 0.0, "load": 0.0, "louver": 0.0, "pv_avail": 0.0}
         self.brownout = False
         self.extra_load_w = 0.0
 
@@ -321,7 +322,7 @@ class SimHardware(Hardware):
         dk = self.day_key()
         if getattr(self, "_energy_day", dk) != dk:
             self.energy_log = (getattr(self, "energy_log", []) + [dict(self.energy_today, day=self._energy_day)])[-60:]
-            self.energy_today = {"pv": 0.0, "wind": 0.0, "grid": 0.0, "load": 0.0, "louver": 0.0}
+            self.energy_today = {"pv": 0.0, "wind": 0.0, "grid": 0.0, "load": 0.0, "louver": 0.0, "pv_avail": 0.0}
         self._energy_day = dk
 
         # --- погода и генерация ---
@@ -329,6 +330,11 @@ class SimHardware(Hardware):
         t_out = self.weather.temp(lt, dk)
         wind = self.weather.step_wind(dk, dt)
         pv_w = e["pv_wp"] * ghi / 1000 * 1.15 * 0.85 * (1 - 0.004 * max(0, t_out + ghi / 40 - 25))
+        tracking = e.get("pv_tracking", "fixed")
+        if tracking in ("single", "dual") and not self.indoor:
+            stowed = wind * 1.5 > e.get("tracker_stow_ms", 14.0)     # порыв ≈ 1,5 × средний ветер
+            pv_w *= tracking_gain(self.t, ghi, self.lat, self.cfg["sim"].get("longitude", 37.62), tracking,
+                                  e.get("pv_fixed_tilt", 40.0), stowed)
         if wind < e["wind_cutin_ms"]:
             wind_w = 0.0
         else:
@@ -355,7 +361,8 @@ class SimHardware(Hardware):
         load = g["base_load_watts"] + g["led_watts"] * led / 100 + (g["heater_watts"] if heater else 0) \
             + (g["fan_watts"] if fan else 0) + (g["pump_watts"] if pump else 0) \
             + (self.extra_load_w if on else 0.0) \
-            + (g.get("humidifier_watts", 5) if humid else 0.0)
+            + (g.get("humidifier_watts", 5) if humid else 0.0) \
+            + (e.get("tracker_watts", 0.8) if e.get("pv_tracking", "fixed") in ("single", "dual") else 0.0)
 
         # --- АКБ и сеть ---
         # --- солнечные жалюзи: сколько света проходит к растениям и сколько вырабатывают ламели ---
@@ -372,6 +379,7 @@ class SimHardware(Hardware):
             else:
                 louver_inside = 0.0
         gen = pv_w + wind_w + louver_pv
+        pv_avail = pv_w          # сколько панели могли бы дать, даже если АКБ полная и энергию некуда деть
         net = gen - load
         grid_w = 0.0
         cap = e["battery_wh"]
@@ -397,6 +405,7 @@ class SimHardware(Hardware):
             self.brownout = False
         h = dt / 3600
         self.energy_today["pv"] += pv_w * h
+        self.energy_today["pv_avail"] += pv_avail * h
         self.energy_today["louver"] += louver_pv * h
         self.energy_today["wind"] += wind_w * h
         self.energy_today["grid"] += grid_w * h

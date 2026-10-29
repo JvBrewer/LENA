@@ -100,6 +100,8 @@ class MqttDriver(Driver):
         raise ValueError("у точки %s нет command_topic" % p.name)
 
     def encode(self, p: Point, value) -> str:
+        if isinstance(value, str):
+            return value                      # текстовая команда (например, трекеру: «stow», «wind 12.5»)
         if isinstance(value, bool):
             return str(p.spec.get("payload_on" if value else "payload_off",
                                   self.preset["payload_on" if value else "payload_off"]))

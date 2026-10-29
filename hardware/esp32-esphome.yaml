@@ -27,6 +27,7 @@ actuators:
   led:     {driver: broker, command_topic: greenhouse/number/grow_light/command}       # ШИМ 0–100 %
   humidifier: {driver: broker, command_topic: greenhouse/switch/humidifier/command}
   shade:   {driver: broker, command_topic: greenhouse/cover/sun_shade/position/command}   # рулонная шторка 0–100 %
+  tracker: {driver: broker, command_topic: agropilot/tracker/cmd}   # трекер панелей (firmware/esp32-tracker)
 
 window: {type: position}
 camera: {device: /dev/video0, every_s: 1800}

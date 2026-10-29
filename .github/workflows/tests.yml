@@ -23,3 +23,17 @@ jobs:
         run: python -m compileall -q agropilot deploy scripts tests
       - name: Автотесты
         run: python -m unittest discover -s tests -t . -v
+
+  firmware:
+    # прошивка трекера для ESP32 собирается настоящим компилятором Espressif
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Ядро ESP32 и библиотека MQTT
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.0.7 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install PubSubClient@2.8
+      - name: Сборка прошивки трекера
+        run: arduino-cli compile --fqbn esp32:esp32:esp32 --warnings default firmware/esp32-tracker

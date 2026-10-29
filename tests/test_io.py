@@ -87,6 +87,10 @@ class MqttTest(unittest.TestCase):
             self.assertEqual(("gh/switch/pump/command", "OFF"), broker.published[-1])
             broker.send("gh/sensor/t/state", "24.25")
             self.assertEqual(24.25, ha.read(s)[0])
+            # текстовые команды — трекеру панелей
+            tr = Point.from_cfg("tracker", "actuator", {"driver": "ha", "command_topic": "agropilot/tracker/cmd"})
+            ha.write(tr, "wind 12.5")
+            self.assertEqual(("agropilot/tracker/cmd", "wind 12.5"), broker.published[-1])
         finally:
             broker.uninstall()
 

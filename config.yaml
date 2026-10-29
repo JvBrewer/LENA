@@ -48,6 +48,10 @@ energy:
   wind_rated_w: 400           # ветрогенератор, номинал
   wind_rated_ms: 12
   wind_cutin_ms: 3
+  pv_tracking: fixed          # fixed — неподвижные панели; single / dual — на трекере (прошивка firmware/esp32-tracker)
+  pv_fixed_tilt: 40           # наклон неподвижных панелей
+  tracker_watts: 0.8          # потребление трекера: ESP32 + моторы в среднем
+  tracker_stow_ms: 14         # порыв, при котором трекер уходит во «флюгер»
   battery_wh: 1200            # АКБ 12 В 100 А·ч
   battery_min_soc: 15         # ниже — только защита растений
   grid_backup: true           # резервный ввод от сети

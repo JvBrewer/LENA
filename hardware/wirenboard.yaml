@@ -34,6 +34,8 @@ actuators:
   # humidifier:  {driver: wb, topic: /devices/wb-mr6c_2/controls/K1}
   # рулонная шторка с мотором и позиционером 0–100 % (напр. трубчатый мотор + модуль WB-MAO4 0–10 В):
   # shade:      {driver: wb, topic: /devices/wb-mao4_1/controls/Channel 1}
+  # трекер панелей (firmware/esp32-tracker) — через MQTT-брокер Wiren Board:
+  # tracker:    {driver: wb, command_topic: agropilot/tracker/cmd}
 
 window: {type: two_relays, travel_s: 20}     # линейный актуатор на двух реле
 camera: {device: /dev/video0, every_s: 1800}
