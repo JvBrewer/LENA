@@ -1,0 +1,88 @@
+# Профиль выращивания: базилик, грунт
+# Теплолюбивая культура: ниже 10–12 °C повреждается, лучше всего растёт при 22–27 °C.
+id: basil
+name: {ru: "Базилик", en: "Basil"}
+icon: "🌿"
+description:
+  ru: "Базилик зелёный или фиолетовый (Генуэзский, Ереванский). В макете 1×1 м: 16–25 растений. После первой срезки отрастает, сбор многократный."
+  en: "Green or purple basil (Genovese). In a 1×1 m box: 16–25 plants. Regrows after cutting, multiple harvests."
+substrate: soil
+plants_per_m2: 20
+base_temp: 10
+opt_temp: 25
+max_temp: 34
+expected_yield_kg: 1.5
+
+stages:
+  - id: germination
+    name: {ru: "Прорастание", en: "Germination"}
+    days: 6
+    temp_day: 25
+    temp_night: 23
+    rh: [70, 85]
+    soil: [65, 80]
+    photoperiod: 0
+    dli: 0
+    vision_check: emergence
+    tasks:
+      - {day: 0, ru: "Посейте семена на глубину 0,5–1 см рядами через 20 см. Полейте и не давайте почве пересыхать.", en: "Sow 0.5–1 cm deep in rows 20 cm apart. Water and keep the soil moist."}
+
+  - id: seedling
+    name: {ru: "Сеянцы", en: "Seedlings"}
+    days: 14
+    temp_day: 24
+    temp_night: 20
+    rh: [60, 75]
+    soil: [55, 75]
+    photoperiod: 16
+    dli: 12
+    dli_min: 8
+    tasks:
+      - {day: 7, ru: "Проредите посевы: оставьте растения через 15–20 см.", en: "Thin to 15–20 cm spacing."}
+
+  - id: vegetative
+    name: {ru: "Наращивание куста", en: "Bush growth"}
+    days: 21
+    temp_day: 25
+    temp_night: 20
+    rh: [55, 70]
+    soil: [55, 75]
+    photoperiod: 16
+    dli: 15
+    dli_min: 10
+    tasks:
+      - {day: 3, ru: "Подкормка комплексным удобрением в половинной дозе.", en: "Feed with a balanced fertilizer at half dose."}
+      - {day: 10, ru: "Прищипните верхушки над 3–4 парой листьев — куст станет пышнее.", en: "Pinch tops above the 3rd–4th leaf pair for a bushier plant."}
+
+  - id: harvesting
+    name: {ru: "Срезки", en: "Cutting"}
+    days: 28
+    temp_day: 25
+    temp_night: 20
+    rh: [55, 70]
+    soil: [55, 75]
+    photoperiod: 16
+    dli: 17
+    dli_min: 11
+    harvest: true
+    tasks:
+      - {day: 0, ru: "Первая срезка: срежьте верхушки над второй парой листьев снизу.", en: "First cut: trim tops above the second leaf pair from the bottom."}
+      - {day: 7, ru: "Удаляйте цветоносы сразу при появлении — иначе листья грубеют.", en: "Remove flower spikes as soon as they appear, or leaves turn tough."}
+      - {day: 14, ru: "Повторная срезка и подкормка.", en: "Second cut and feeding."}
+
+  - id: finish
+    name: {ru: "Завершение", en: "Finish"}
+    days: 0
+    temp_day: 22
+    temp_night: 18
+    rh: [55, 70]
+    soil: [50, 70]
+    photoperiod: 12
+    dli: 8
+    tasks:
+      - {day: 0, ru: "Цикл завершён. Последний сбор целиком, грунт освежите.", en: "Cycle complete. Final full harvest, refresh the soil."}
+
+risks:
+  heat_stress_above: 32
+  cold_stress_below: 12      # базилик чернеет от холода
+  disease_rh_hours: 6        # фузариоз и серая гниль при сырости

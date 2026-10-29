@@ -1,0 +1,90 @@
+# Профиль выращивания: рассада томатов и перцев для огорода, кассеты и стаканчики
+# Классика агротехники: после всходов 5–7 дней прохлады, чтобы рассада не вытянулась,
+# затем ровный рост и закалка перед высадкой.
+id: seedlings
+name: {ru: "Рассада томатов и перцев", en: "Tomato & pepper seedlings"}
+icon: "🍅"
+description:
+  ru: "Рассада для огорода: томаты и перцы в кассетах, затем в стаканчиках. В макете 1×1 м: 60–80 растений. Готова к высадке через ~7 недель."
+  en: "Garden transplants: tomatoes and peppers in plug trays, then cups. In a 1×1 m box: 60–80 plants. Ready to transplant in ~7 weeks."
+substrate: soil
+plants_per_m2: 70
+base_temp: 10
+opt_temp: 24
+max_temp: 32
+expected_yield_kg: 0
+yield_text: {ru: "≈ 60–80 растений рассады", en: "≈ 60–80 transplants"}
+
+stages:
+  - id: germination
+    name: {ru: "Прорастание", en: "Germination"}
+    days: 6                    # перцы прорастают дольше — AI дождётся всходов по камере
+    temp_day: 26
+    temp_night: 24
+    rh: [75, 90]
+    soil: [70, 85]
+    photoperiod: 0
+    dli: 0
+    vision_check: emergence
+    tasks:
+      - {day: 0, ru: "Посейте семена в кассеты на глубину 0,5–1 см, по одному в ячейку. Подпишите сорта.", en: "Sow 0.5–1 cm deep into plug trays, one seed per cell. Label varieties."}
+
+  - id: cool_start
+    name: {ru: "Прохладный старт", en: "Cool start"}
+    days: 6
+    temp_day: 18               # прохлада сразу после всходов — главное средство против вытягивания
+    temp_night: 14
+    rh: [60, 75]
+    soil: [55, 75]
+    photoperiod: 16
+    dli: 12
+    dli_min: 9                 # мало света + тепло = вытянутая рассада, поэтому минимум высокий
+    tasks:
+      - {day: 0, ru: "Всходы появились: если видите вытягивание, сообщите — AI снизит температуру.", en: "Seedlings are up: if they stretch, tell the AI and it will lower the temperature."}
+
+  - id: growth
+    name: {ru: "Рост рассады", en: "Seedling growth"}
+    days: 26
+    temp_day: 22
+    temp_night: 17
+    rh: [55, 70]
+    soil: [55, 75]
+    photoperiod: 16
+    dli: 14
+    dli_min: 10
+    tasks:
+      - {day: 4, ru: "Пикировка: при 1–2 настоящих листьях пересадите в стаканчики 0,3–0,5 л, томаты заглубляя до семядолей.", en: "Prick out at 1–2 true leaves into 0.3–0.5 L cups; bury tomatoes up to the cotyledons."}
+      - {day: 12, ru: "Первая подкормка удобрением для рассады.", en: "First feeding with a seedling fertilizer."}
+      - {day: 20, ru: "Раздвиньте стаканчики, чтобы листья не касались соседей.", en: "Space the cups so leaves don't touch."}
+
+  - id: hardening
+    name: {ru: "Закалка", en: "Hardening off"}
+    days: 7
+    temp_day: 19
+    temp_night: 12             # постепенно приучаем к уличным условиям
+    rh: [50, 65]
+    soil: [45, 65]             # чуть суше — крепче корни и стебель
+    photoperiod: 15
+    dli: 16
+    dli_min: 10
+    harvest: true
+    tasks:
+      - {day: 0, ru: "Начало закалки: в тёплые дни выносите рассаду на улицу на 1–2 часа, каждый день дольше.", en: "Start hardening: take plants outside for 1–2 h on warm days, longer each day."}
+      - {day: 6, ru: "Рассада готова к высадке. Высаживайте после окончания заморозков.", en: "Transplants are ready. Plant out after the last frost."}
+
+  - id: done
+    name: {ru: "Готово к высадке", en: "Ready to plant"}
+    days: 0
+    temp_day: 18
+    temp_night: 12
+    rh: [50, 65]
+    soil: [45, 65]
+    photoperiod: 14
+    dli: 10
+    tasks:
+      - {day: 0, ru: "Цикл завершён. Отберите крепкие растения с толстым стеблем и тёмными листьями.", en: "Cycle complete. Pick sturdy plants with thick stems and dark leaves."}
+
+risks:
+  heat_stress_above: 30
+  cold_stress_below: 10
+  disease_rh_hours: 6        # «чёрная ножка» при сырости и холоде

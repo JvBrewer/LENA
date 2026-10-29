@@ -54,6 +54,8 @@ class Setpoints:
     is_day: bool
     heat_stress: float
     cold_stress: float
+    co2_max: Optional[float] = None
+    kind: str = "plant"
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -268,6 +270,7 @@ class GrowEngine:
             dli=st.dli, dli_min=st.dli_min, is_day=is_day,
             heat_stress=p.risks.get("heat_stress_above", p.max_temp),
             cold_stress=p.risks.get("cold_stress_below", p.base_temp + 4),
+            co2_max=st.co2_max, kind=p.kind,
         )
 
     # ---------- прогноз и сводка ----------

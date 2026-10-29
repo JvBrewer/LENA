@@ -38,6 +38,7 @@ actuators:
   pump:          {driver: rs485, unit: 3, table: coil, address: 4}
   screen:        {driver: rs485, unit: 3, table: coil, address: 5}
   led:           {driver: rs485, unit: 3, table: coil, address: 6, binary: true}   # без диммера: вкл/выкл
+  humidifier:    {driver: rs485, unit: 3, table: coil, address: 7}   # ультразвуковой увлажнитель
 
 window: {type: two_relays, travel_s: 20}
 camera: {device: /dev/video0, every_s: 1800}

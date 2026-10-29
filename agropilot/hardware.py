@@ -30,6 +30,7 @@ class Readings:
     led: float = 0.0
     grid: bool = False
     screen: bool = False
+    humidifier: bool = False
     mass_temp: Optional[float] = None   # температура теплового аккумулятора
     stale: List[str] = field(default_factory=list)   # датчики, от которых давно нет данных
 
@@ -46,6 +47,7 @@ class Commands:
     led: float = 0.0        # 0–100 %
     grid: bool = False      # подключить резервный ввод от сети
     screen: bool = False    # закрыть ночной термоэкран
+    humidifier: bool = False   # увлажнитель (туманообразователь)
 
     def to_dict(self) -> dict:
         return asdict(self)

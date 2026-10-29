@@ -10,7 +10,7 @@
   air_temp air_rh co2 lux ppfd soil_moisture soil_temp tank_level outdoor_temp
   pv_w wind_w battery_soc load_w grid_w mass_temp
 Исполнительные устройства:
-  fan heater pump grid screen  — включено/выключено
+  fan heater pump grid screen humidifier — включено/выключено
   led                          — яркость 0–100 (или вкл/выкл, если binary: true)
   window_open window_close     — форточка на двух реле (window.type: two_relays)
   window                       — форточка с позиционером 0–100 (window.type: position)
@@ -125,7 +125,7 @@ class FieldHardware(Hardware):
             outdoor_temp=outdoor, pv_w=get("pv_w"), wind_w=get("wind_w"), battery_soc=get("battery_soc"),
             load_w=round(load, 1), grid_w=get("grid_w"),
             window=round(self.window_pos), fan=c.fan, heater=c.heater, pump=c.pump, led=c.led,
-            grid=c.grid, screen=c.screen, mass_temp=v.get("mass_temp"), stale=stale,
+            grid=c.grid, screen=c.screen, humidifier=c.humidifier, mass_temp=v.get("mass_temp"), stale=stale,
         )
 
     # ---------- запись ----------
@@ -166,7 +166,7 @@ class FieldHardware(Hardware):
     def apply(self, cmd: Commands) -> None:
         last = self.last_cmd
         self._move_window(cmd.window)
-        for key in ("fan", "heater", "pump", "grid", "screen"):
+        for key in ("fan", "heater", "pump", "grid", "screen", "humidifier"):
             if getattr(cmd, key) != getattr(last, key) or not getattr(self, "_initialized", False):
                 self._write(key, getattr(cmd, key))
         if abs(cmd.led - last.led) >= 1 or not getattr(self, "_initialized", False):

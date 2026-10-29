@@ -102,8 +102,20 @@ class Agronomist:
         if r.air_temp < sp.cold_stress:
             add("alert", "cold", "Холод %.1f°C: ниже порога %.0f°C" % (r.air_temp, sp.cold_stress),
                 "Cold %.1f°C: below threshold %.0f°C" % (r.air_temp, sp.cold_stress))
+        # цель ниже, чем воздух снаружи, — охладить нечем (нужен кондиционер или место попрохладнее)
+        if r.outdoor_temp is not None and sp.temp_target < r.outdoor_temp - 2 and r.air_temp > sp.temp_target + 3:
+            self._nocool_h = getattr(self, "_nocool_h", 0.0) + dt / 3600
+        else:
+            self._nocool_h = 0.0
+        if self._nocool_h > 3:
+            add("warn", "no_cooling",
+                "Цель %.0f°C ниже температуры снаружи (%.0f°C): охладить проветриванием невозможно" % (sp.temp_target, r.outdoor_temp),
+                "Target %.0f°C is below outside air (%.0f°C): venting cannot cool" % (sp.temp_target, r.outdoor_temp),
+                "Нужно охлаждение: перенесите теплицу в прохладное место или добавьте охладитель (кондиционер, элемент Пельтье).",
+                "Cooling needed: move the greenhouse somewhere cooler or add a cooler (AC, Peltier).")
+
         vpd = vpd_kpa(r.air_temp, r.air_rh)
-        if engine.stage and engine.stage.photoperiod > 0 and vpd < 0.25 and r.air_rh > 88:
+        if engine.stage and engine.stage.photoperiod > 0 and sp.kind != "fungus" and vpd < 0.25 and r.air_rh > 88:
             add("warn", "vpd_low", "Слишком сыро (VPD %.2f кПа): растения плохо испаряют воду, риск болезней" % vpd,
                 "Too humid (VPD %.2f kPa): poor transpiration, disease risk" % vpd)
         if vpd > 1.8:
@@ -165,7 +177,8 @@ class Agronomist:
                     "Camera: leaf yellowing %.0f%%" % (vision.yellowing * 100),
                     "Осмотрите нижние листья. Если желтеют снизу — нужна подкормка азотом.",
                     "Inspect lower leaves; yellowing from below means nitrogen is needed.")
-        if engine.stage and engine.stage.dli > 0 and r.ppfd < 40 and sp.light_on and pol.mode in ("saving", "critical"):
+        if engine.stage and engine.stage.dli > 1 and sp.kind != "fungus" and r.ppfd < 40 and sp.light_on \
+                and pol.mode in ("saving", "critical"):
             add("info", "low_light_energy", "Мало света из-за экономии энергии — рост замедлится, AI сдвинул прогноз урожая",
                 "Low light due to energy saving — growth will slow; harvest forecast adjusted")
 

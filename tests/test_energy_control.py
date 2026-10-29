@@ -121,3 +121,43 @@ class ControllerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HumidityCo2Test(unittest.TestCase):
+    """Увлажнитель и проветривание по CO2 (нужны грибам, микрозелени, проращиванию)."""
+
+    def setUp(self):
+        from agropilot.engine import GrowEngine
+        self.c = ClimateController(config())
+        eng = GrowEngine(profiles(), state_path=None)
+        eng.start("oyster_mushroom", ts(hour=6))
+        eng._enter_stage(2, ts(hour=6))               # плодоношение: влажность 85–92 %, CO2 ≤ 1000
+        self.sp = eng.setpoints(ts(hour=12))
+        self.pol = EnergyPolicy(mode="normal", led_max=100, dli_target=self.sp.dli, heat_mode="full")
+
+    def r(self, **kw):
+        base = dict(time=ts(), air_temp=self.sp.temp_target, air_rh=88, soil_moisture=50, tank_level=80,
+                    outdoor_temp=5, co2=600)
+        base.update(kw)
+        return Readings(**base)
+
+    def test_humidifier_hysteresis(self):
+        self.assertTrue(self.c.compute(ts(), self.r(air_rh=80), self.sp, self.pol, 0).humidifier)
+        self.assertTrue(self.c.compute(ts(), self.r(air_rh=86), self.sp, self.pol, 0).humidifier)   # ещё ниже середины
+        self.assertFalse(self.c.compute(ts(), self.r(air_rh=90), self.sp, self.pol, 0).humidifier)
+
+    def test_no_humidifier_without_water_or_energy(self):
+        self.assertFalse(self.c.compute(ts(), self.r(air_rh=60, tank_level=2), self.sp, self.pol, 0).humidifier)
+        crit = EnergyPolicy(mode="critical", led_max=0, dli_target=0, heat_mode="frost")
+        self.assertFalse(self.c.compute(ts(), self.r(air_rh=60), self.sp, crit, 0).humidifier)
+
+    def test_co2_venting(self):
+        cmd = self.c.compute(ts(), self.r(co2=1500), self.sp, self.pol, 0)
+        self.assertTrue(cmd.fan)
+        self.assertGreaterEqual(cmd.window, 15)
+
+    def test_no_cooling_by_venting_warm_air(self):
+        # в комнате 22 °C, цель 16 °C: открывать форточку бесполезно — только высушит воздух
+        cmd = self.c.compute(ts(), self.r(air_temp=21, outdoor_temp=22), self.sp, self.pol, 0)
+        self.assertEqual(0, cmd.window)
+        self.assertFalse(cmd.fan)

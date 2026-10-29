@@ -133,8 +133,9 @@ class Plant:
              in_harvest: bool, risks: dict, soil_range, ctx_light=(0, 0)) -> None:
         h = dt_s / 3600.0
         self.thermal_days += self.dev_rate(t) * dt_s / 86400.0
+        fungus = self.crop.get("kind") == "fungus"
         if not self.emerged:
-            if self.thermal_days >= self.emerge_at and 25 < soil < 98:
+            if self.thermal_days >= self.emerge_at and (fungus or 25 < soil < 98):
                 self.emerged = True
                 self.cover = 0.02
             return
@@ -142,12 +143,16 @@ class Plant:
         light_f = min(1.0, ppfd / 250.0)
         lo, hi = soil_range
         water_f = 1.0 if soil >= lo - 5 else max(0.0, (soil - 15) / max(1, lo - 20))
+        if fungus:
+            # грибам свет для роста не нужен, а вода берётся из воздуха: решает влажность
+            light_f = 1.0
+            water_f = max(0.15, min(1.0, (rh - 70) / 15))
         temp_f = self.dev_rate(t)
         growth = 0.55 * light_f * temp_f * water_f * self.health
         self.cover += growth * self.cover * (1 - self.cover / 0.95) * h / 24 * 3.2
         self.cover = max(0.0, min(0.95, self.cover))
         # вытягивание при нехватке света и тепле
-        if ppfd < 60 and t > self.crop["opt_temp"] - 2 and self.cover < 0.6:
+        if not fungus and ppfd < 60 and t > self.crop["opt_temp"] - 2 and self.cover < 0.6:
             self.etiolation = min(1.0, self.etiolation + 0.02 * h)
         else:
             self.etiolation = max(0.0, self.etiolation - 0.01 * h)
@@ -161,11 +166,13 @@ class Plant:
             stress += _s("heat", 0.02 * (t - risks["heat_stress_above"]))
         if t < risks.get("cold_stress_below", 10):
             stress += _s("cold", 0.015 * (risks["cold_stress_below"] - t))
-        if soil < lo - 15:
+        if fungus and rh < 70:
+            stress += _s("drought", 0.01 * (70 - rh) / 10)     # грибы пересыхают в сухом воздухе
+        elif not fungus and soil < lo - 15:
             stress += _s("drought", 0.02 * (lo - 15 - soil) / 10)
         if soil > 97:
             stress += _s("waterlog", 0.01)
-        if rh > 90:
+        if rh > 90 and not fungus:
             self.wet_hours += h
         else:
             self.wet_hours = max(0.0, self.wet_hours - 2 * h)
@@ -180,7 +187,7 @@ class Plant:
             # урожай за сутки ∝ полученной доле целевого DLI (свет выше 1,5× среднего не помогает)
             rate = self.crop["yield_kg"] / max(1.0, self.crop["harvest_days"])  # кг/сутки при идеале
             dli, ph = ctx_light
-            if dli > 0 and ph > 0:
+            if dli > 0 and ph > 0 and not fungus:
                 avg = dli * 1e6 / (ph * 3600)
                 light_term = min(ppfd, 1.5 * avg) * dt_s / 1e6 / dli
             else:
@@ -250,7 +257,7 @@ class SimHardware(Hardware):
         harvest_days = sum(s.days for s in profile.stages if s.harvest) or 1
         self.plant = Plant({
             "id": profile.id, "base_temp": profile.base_temp, "opt_temp": profile.opt_temp,
-            "max_temp": profile.max_temp, "emerge_days": profile.stages[0].days * 0.9,
+            "max_temp": profile.max_temp, "emerge_days": profile.stages[0].days * 0.9, "kind": profile.kind,
             "yield_kg": profile.expected_yield_kg, "harvest_days": harvest_days,
         })
         self.soil = max(self.soil, 78.0)
@@ -335,6 +342,7 @@ class SimHardware(Hardware):
         heater = cmd.heater and on
         fan = cmd.fan and on
         pump = cmd.pump and on and self.tank_l > 0.1
+        humid = bool(getattr(cmd, "humidifier", False)) and on and self.tank_l > 0.1 and g.get("humidifier", False)
         target_w = max(0.0, min(100.0, cmd.window))
         move = 100.0 / 20.0 * dt
         if abs(target_w - self.window_pos) <= move:
@@ -344,7 +352,8 @@ class SimHardware(Hardware):
 
         load = g["base_load_watts"] + g["led_watts"] * led / 100 + (g["heater_watts"] if heater else 0) \
             + (g["fan_watts"] if fan else 0) + (g["pump_watts"] if pump else 0) \
-            + (self.extra_load_w if on else 0.0)      # AI-сервер и прочие внешние нагрузки
+            + (self.extra_load_w if on else 0.0) \
+            + (g.get("humidifier_watts", 5) if humid else 0.0)
 
         # --- АКБ и сеть ---
         gen = pv_w + wind_w
@@ -425,7 +434,10 @@ class SimHardware(Hardware):
 
         # --- влажность ---
         vol = g["volume_m3"]
-        self.abs_h += (et_gs - vent_m3s * (self.abs_h - amb_abs)) * dt / vol
+        mist_gs = g.get("humidifier_ml_h", 45) / 3600.0 if humid else 0.0   # мл/ч → г/с
+        if humid:
+            self.tank_l = max(0.0, self.tank_l - mist_gs * dt / 1000)
+        self.abs_h += (et_gs + mist_gs - vent_m3s * (self.abs_h - amb_abs)) * dt / vol
         # конденсация на холодном поликарбонате (стекает в почву)
         cover_t = 0.4 * self.air_t + 0.6 * amb_t
         sat_c = sat_vapor_g_m3(cover_t)
@@ -443,6 +455,8 @@ class SimHardware(Hardware):
         if self.plant and self.plant.emerged:
             uptake = 0.6 * min(1.0, ppfd / 400) * cover * (self.co2 / 600)
         resp = 0.05 + 0.08 * cover
+        if self.plant and self.plant.crop.get("kind") == "fungus" and self.plant.emerged:
+            resp = 0.05 + 0.9 * max(cover, 0.3)    # мицелий и плодовые тела активно дышат
         self.co2 += (resp - uptake) * dt / vol * 0.2 - vent_m3s * (self.co2 - 420) * dt / vol
         self.co2 = max(150.0, self.co2)
 
@@ -473,11 +487,11 @@ class SimHardware(Hardware):
             soil_moisture=round(self.soil + noise(0, 0.2), 1),
             soil_temp=round(self.soil_t, 2),
             tank_level=round(100 * self.tank_l / g["tank_liters"], 1),
-            outdoor_temp=round(t_out, 1),
+            outdoor_temp=round(amb_t, 1),   # воздух, который приходит при проветривании
             pv_w=round(pv_w, 1), wind_w=round(wind_w, 1),
             battery_soc=round(self.soc, 1), load_w=round(load, 1), grid_w=round(grid_w, 1),
             window=round(self.window_pos, 0), fan=fan, heater=heater, pump=pump,
-            led=round(led, 0), grid=bool(cmd.grid), screen=bool(cmd.screen) and g.get("night_screen", False),
+            led=round(led, 0), grid=bool(cmd.grid), humidifier=humid, screen=bool(cmd.screen) and g.get("night_screen", False),
             mass_temp=round(self.mass_t, 2) if g.get("thermal_mass_liters", 0) else None,
         )
         self.wind_ms = wind

@@ -383,13 +383,13 @@ class Greenhouse:
                 self.cfg["energy"]["grid_only_for_survival"] = bool(grid_only_for_survival)
 
     def override(self, device: str, value, minutes: float) -> None:
-        if device not in ("window", "fan", "heater", "pump", "led", "screen"):
+        if device not in ("window", "fan", "heater", "pump", "led", "screen", "humidifier"):
             raise ValueError(device)
         with self.lock:
             if value is None:
                 self.overrides.pop(device, None)
             else:
-                if device in ("fan", "heater", "pump", "screen"):
+                if device in ("fan", "heater", "pump", "screen", "humidifier"):
                     value = bool(value)
                 else:
                     value = float(value)
@@ -431,7 +431,8 @@ class Greenhouse:
                 "energy_cfg": {k: self.cfg["energy"][k] for k in ("pv_wp", "wind_rated_w", "battery_wh",
                                                                   "battery_min_soc", "grid_backup", "grid_only_for_survival")},
                 "greenhouse_cfg": {k: self.cfg["greenhouse"].get(k) for k in ("led_watts", "heater_watts",
-                                                                             "thermal_mass_liters", "night_screen", "tank_liters")},
+                                                                             "thermal_mass_liters", "night_screen", "tank_liters",
+                                                                             "humidifier")},
                 "forecast": [{"h": f["hour_offset"], "ghi": round(f["ghi"]), "wind": round(f["wind_ms"], 1),
                               "temp": round(f["temp"], 1)} for f in self.forecast[:24]],
             }

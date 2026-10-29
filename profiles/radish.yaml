@@ -1,0 +1,73 @@
+# Профиль выращивания: редис, грунт
+# Растение длинного дня: при дне длиннее 12–13 ч и в жару уходит в стрелку вместо корнеплода.
+# Поэтому профиль держит КОРОТКИЙ день и прохладу — хорошая демонстрация управления фотопериодом.
+id: radish
+name: {ru: "Редис", en: "Radish"}
+icon: "🔴"
+description:
+  ru: "Редис ранний (Жара, Французский завтрак, 18 дней). В макете 1×1 м: ~150 растений. Короткий день и прохлада — иначе стрелкуется."
+  en: "Early radish. In a 1×1 m box: ~150 plants. Short days and cool air, or it bolts."
+substrate: soil
+plants_per_m2: 150
+base_temp: 4
+opt_temp: 17
+max_temp: 26
+expected_yield_kg: 2.0
+
+stages:
+  - id: germination
+    name: {ru: "Прорастание", en: "Germination"}
+    days: 4
+    temp_day: 18
+    temp_night: 15
+    rh: [70, 85]
+    soil: [70, 85]
+    photoperiod: 0
+    dli: 0
+    vision_check: emergence
+    tasks:
+      - {day: 0, ru: "Посейте семена на глубину 1 см по схеме 5×8 см (или проредите потом). Полейте.", en: "Sow 1 cm deep at 5×8 cm spacing (or thin later). Water."}
+
+  - id: seedling
+    name: {ru: "Сеянцы", en: "Seedlings"}
+    days: 7
+    temp_day: 16              # прохлада после всходов: подсемядольное колено не вытягивается
+    temp_night: 10
+    rh: [60, 75]
+    soil: [60, 80]
+    photoperiod: 12
+    dli: 11
+    dli_min: 8
+    tasks:
+      - {day: 2, ru: "Проредите: между растениями 5 см, иначе корнеплоды будут мелкие.", en: "Thin to 5 cm spacing, or roots stay small."}
+
+  - id: rooting
+    name: {ru: "Налив корнеплода", en: "Root bulking"}
+    days: 18
+    temp_day: 17
+    temp_night: 11
+    rh: [60, 75]
+    soil: [65, 80]            # равномерная влажность — иначе корнеплод растрескается или будет дряблым
+    photoperiod: 11           # короткий день: энергия идёт в корень, а не в цветонос
+    dli: 12
+    dli_min: 8
+    harvest: true
+    tasks:
+      - {day: 10, ru: "Выборочный сбор: вытягивайте корнеплоды диаметром от 2,5 см.", en: "Selective harvest: pull roots 2.5 cm and up."}
+
+  - id: harvest
+    name: {ru: "Сбор", en: "Harvest"}
+    days: 0
+    temp_day: 15
+    temp_night: 10
+    rh: [60, 75]
+    soil: [55, 75]
+    photoperiod: 10
+    dli: 8
+    tasks:
+      - {day: 0, ru: "Соберите оставшийся редис. Перерастая, он становится ватным и горьким.", en: "Harvest the rest: overgrown radish turns woody and bitter."}
+
+risks:
+  heat_stress_above: 24      # жара → стрелкование и пустоты в корнеплоде
+  cold_stress_below: 4
+  disease_rh_hours: 8

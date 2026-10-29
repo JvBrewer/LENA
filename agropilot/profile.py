@@ -30,6 +30,7 @@ class Stage:
     harvest: bool = False
     vision_check: Optional[str] = None
     tasks: List[Task] = field(default_factory=list)
+    co2_max: Optional[float] = None       # выше — проветривать (грибы выделяют много CO2)
 
 
 @dataclass
@@ -45,6 +46,8 @@ class CropProfile:
     stages: List[Stage]
     risks: Dict[str, float]
     expected_yield_kg: float = 0.0
+    kind: str = "plant"                   # plant | fungus (грибам свет не нужен для роста)
+    yield_text: Optional[Dict[str, str]] = None   # если результат не в кг (например, рассада в штуках)
 
     @property
     def total_days(self) -> float:
@@ -64,6 +67,8 @@ class CropProfile:
             "description": self.description,
             "total_days": self.total_days,
             "expected_yield_kg": self.expected_yield_kg,
+            "yield_text": self.yield_text,
+            "kind": self.kind,
             "stages": [
                 {"id": s.id, "name": s.name, "days": s.days, "temp_day": s.temp_day,
                  "temp_night": s.temp_night, "rh": s.rh, "soil": s.soil,
@@ -94,6 +99,7 @@ def _stage_from_dict(d: dict) -> Stage:
         harvest=bool(d.get("harvest", False)),
         vision_check=d.get("vision_check"),
         tasks=[Task(float(t["day"]), t["ru"], t["en"]) for t in d.get("tasks", [])],
+        co2_max=float(d["co2_max"]) if d.get("co2_max") is not None else None,
     )
 
 
@@ -112,6 +118,8 @@ def load_profile(path: str) -> CropProfile:
             max_temp=float(d["max_temp"]), stages=stages,
             risks=d.get("risks", {}),
             expected_yield_kg=float(d.get("expected_yield_kg", 0)),
+            kind=d.get("kind", "plant"),
+            yield_text=d.get("yield_text"),
         )
     except KeyError as e:
         raise ProfileError("%s: нет поля %s" % (path, e))

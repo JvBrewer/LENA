@@ -20,6 +20,7 @@ class ClimateController:
         self.day = None
         self.led_level = 0.0
         self.fan_on = False
+        self.humid_on = False
         self.notes = []        # пояснения последних решений (для интерфейса и LLM)
 
     def compute(self, now: float, r: Readings, sp: Setpoints, pol: EnergyPolicy, dli_today: float) -> Commands:
@@ -54,6 +55,13 @@ class ClimateController:
         vent_from = sp.temp_target + 1.5 + bank
         excess = r.air_temp - vent_from
         window = max(0.0, min(100.0, excess / 4.0 * 100))
+        # охлаждать проветриванием можно, только если снаружи заметно холоднее — иначе лишь сушим воздух
+        can_cool = r.outdoor_temp is None or r.outdoor_temp < r.air_temp - 1.0
+        if not can_cool and r.air_temp < sp.heat_stress - 1:
+            if window > 0:
+                notes.append({"ru": "Охладить проветриванием нельзя: снаружи %.1f°C, не холоднее, чем внутри" % r.outdoor_temp,
+                              "en": "Cannot cool by venting: outside %.1f°C is not colder" % r.outdoor_temp})
+            window = 0.0
         # по влажности: открываем, если наружный воздух не холоднее порога стресса
         too_humid = r.air_rh > sp.rh_max
         outdoor_ok = r.outdoor_temp is None or r.outdoor_temp > sp.cold_stress - 2
@@ -77,13 +85,32 @@ class ClimateController:
                           "en": "Window %.0f%%: %.1f°C above target" % (window, r.air_temp - sp.temp_target)})
 
         # вентилятор: сильный перегрев или сырость при уже открытой форточке
-        if r.air_temp > sp.temp_target + 4 or r.air_temp > sp.heat_stress - 1:
+        if (r.air_temp > sp.temp_target + 4 and can_cool) or r.air_temp > sp.heat_stress - 1:
             self.fan_on = True
-        elif r.air_temp < sp.temp_target + 2.5 and not (too_humid and window >= 25 and r.air_rh > sp.rh_max + 5):
-            self.fan_on = False
+        elif (r.air_temp < sp.temp_target + 2.5 or not can_cool) \
+                and not (too_humid and window >= 25 and r.air_rh > sp.rh_max + 5):
+            self.fan_on = False      # охлаждать нечем — вентилятор только сушил бы воздух
         if too_humid and r.air_rh > sp.rh_max + 5 and not c.heater:
             self.fan_on = True
         c.fan = self.fan_on and pol.mode != "critical" or (r.air_temp > sp.heat_stress)
+
+        # ---------- CO2: грибы «задыхаются» в своём углекислом газе — нужен приток свежего воздуха ----------
+        if sp.co2_max and r.co2 > sp.co2_max and pol.mode != "critical":
+            c.fan = True
+            c.window = max(c.window, 15.0)
+            notes.append({"ru": "Проветривание по CO₂: %.0f ppm выше %.0f" % (r.co2, sp.co2_max),
+                          "en": "CO₂ venting: %.0f ppm above %.0f" % (r.co2, sp.co2_max)})
+
+        # ---------- увлажнитель: держим влажность не ниже нижней границы стадии ----------
+        rh_mid = (sp.rh_min + sp.rh_max) / 2
+        if r.air_rh < sp.rh_min:
+            self.humid_on = True
+        elif r.air_rh >= rh_mid:
+            self.humid_on = False
+        c.humidifier = self.humid_on and pol.mode != "critical" and r.tank_level > 5 and c.window < 50
+        if c.humidifier:
+            notes.append({"ru": "Увлажнение: влажность %.0f%% ниже %.0f%%" % (r.air_rh, sp.rh_min),
+                          "en": "Humidifying: RH %.0f%% below %.0f%%" % (r.air_rh, sp.rh_min)})
 
         # ---------- полив ----------
         soil_mid = (sp.soil_min + sp.soil_max) / 2

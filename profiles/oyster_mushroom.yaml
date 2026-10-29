@@ -1,0 +1,80 @@
+# Профиль выращивания: вешенка на готовых субстратных блоках
+# Свет грибам для роста не нужен (только слабый «сигнал» для правильной формы шляпок),
+# зато нужны высокая влажность и свежий воздух: грибы выделяют много CO2.
+# Это «зимний режим» автономной теплицы: в тёмные месяцы досветка не тратит энергию.
+# Требуется увлажнитель (greenhouse.humidifier: true).
+id: oyster_mushroom
+name: {ru: "Вешенка", en: "Oyster mushroom"}
+icon: "🍄"
+kind: fungus
+description:
+  ru: "Вешенка на 2–4 готовых блоках с мицелием (5–10 кг каждый). Почти не тратит энергию на свет — культура для зимы. Нужен увлажнитель."
+  en: "Oyster mushrooms on 2–4 ready spawn blocks (5–10 kg each). Almost no lighting energy — a winter crop. Needs a humidifier."
+substrate: blocks
+base_temp: 8
+opt_temp: 20
+max_temp: 28
+expected_yield_kg: 4.0
+
+stages:
+  - id: incubation
+    name: {ru: "Обрастание мицелием", en: "Incubation"}
+    days: 16
+    temp_day: 22
+    temp_night: 21
+    rh: [70, 85]
+    soil: [0, 100]             # полива нет: блоки в плёнке
+    photoperiod: 0
+    dli: 0
+    co2_max: 5000              # в инкубации высокий CO2 не мешает
+    tasks:
+      - {day: 0, ru: "Поставьте блоки, сделайте в плёнке 4–6 крестообразных надрезов 3×3 см. Свет не нужен.", en: "Place the blocks and cut 4–6 crosses (3×3 cm) in the plastic. No light needed."}
+      - {day: 12, ru: "Проверьте блоки: они должны стать плотными и белыми. Зелёные или чёрные пятна — плесень, такой блок уберите.", en: "Check blocks: they should be firm and white. Green/black patches mean mould — remove that block."}
+
+  - id: pinning
+    name: {ru: "Завязь грибов", en: "Pinning"}
+    days: 5
+    temp_day: 15               # «холодный шок» запускает плодоношение
+    temp_night: 13
+    rh: [88, 95]
+    soil: [0, 100]
+    photoperiod: 10
+    dli: 0.2                   # слабый свет (100–200 лк) только как сигнал для формирования шляпок
+    dli_min: 0.1
+    co2_max: 1000              # иначе ножки вытянутся, шляпки не раскроются
+    tasks:
+      - {day: 0, ru: "Холодный шок: AI снизил температуру до 15 °C и поднял влажность. Ничего не трогайте.", en: "Cold shock: the AI lowered temperature to 15 °C and raised humidity. Hands off."}
+
+  - id: fruiting
+    name: {ru: "Плодоношение", en: "Fruiting"}
+    days: 20
+    temp_day: 16
+    temp_night: 14
+    rh: [85, 92]
+    soil: [0, 100]
+    photoperiod: 10
+    dli: 0.2
+    dli_min: 0.1
+    co2_max: 1000
+    harvest: true
+    tasks:
+      - {day: 6, ru: "Первая волна: срезайте грибы целым пучком, пока края шляпок слегка загнуты вниз.", en: "First flush: cut whole clusters while cap edges still curl down."}
+      - {day: 8, ru: "После сбора уберите остатки ножек — они загнивают.", en: "After cutting, remove stem stubs — they rot."}
+      - {day: 18, ru: "Вторая волна обычно меньше первой. После неё блоки можно отправить в компост.", en: "The second flush is usually smaller. Afterwards compost the blocks."}
+
+  - id: done
+    name: {ru: "Завершение", en: "Finish"}
+    days: 0
+    temp_day: 18
+    temp_night: 16
+    rh: [60, 80]
+    soil: [0, 100]
+    photoperiod: 0
+    dli: 0
+    tasks:
+      - {day: 0, ru: "Цикл завершён. Отработанные блоки — отличное удобрение для грядок.", en: "Cycle complete. Spent blocks make great garden compost."}
+
+risks:
+  heat_stress_above: 26       # выше — мицелий «запаривается»
+  cold_stress_below: 8
+  disease_rh_hours: 999       # высокая влажность для грибов — норма

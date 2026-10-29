@@ -42,3 +42,21 @@ class SimulationSmokeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FungusSimulationTest(unittest.TestCase):
+    def test_oyster_mushrooms_indoors(self):
+        """Вешенка в помещении: свет почти не нужен, растёт за счёт влажности; полный цикл."""
+        cfg = config()
+        cfg["mode"] = "sim"
+        cfg["sim"]["scenario"] = "indoor_lab"
+        gh = Greenhouse(cfg)
+        gh.start("oyster_mushroom")
+        while not gh.engine.s.finished and gh.hw.now() - gh.engine.s.started_at < 60 * 86400:
+            gh.step(gh.SUBSTEP)            # шаг как у настоящего регулятора: на крупном шаге увлажнитель «раскачивается»
+            for t in gh.engine.tasks:
+                if not t.done and gh.hw.now() - t.due > 6 * 3600:
+                    gh.complete_task(t.id)
+        self.assertTrue(gh.engine.s.finished)
+        self.assertGreater(gh.hw.plant.yield_kg, 1.0)
+        self.assertGreater(gh.hw.plant.health, 0.8)
