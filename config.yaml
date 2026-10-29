@@ -107,3 +107,16 @@ llm:
     enabled: false                # true — разрешить запросы в интернет к Claude
     model: claude-sonnet-5-5
     api_key_env: ANTHROPIC_API_KEY
+
+# Telegram: теплица пишет хозяину (задачи с кнопкой «Готово», тревоги, утренняя сводка) и отвечает на вопросы.
+# 1. В Telegram откройте @BotFather → /newbot → получите токен.
+# 2. Положите токен в переменную окружения AGROPILOT_TG_TOKEN (в файле сервиса) — не в этот файл.
+# 3. Включите enabled, перезапустите AgroPilot и напишите боту что угодно: он ответит номером чата.
+# 4. Впишите номер в chat_ids и перезапустите ещё раз. Команды принимаются только из этих чатов.
+telegram:
+  enabled: false
+  token_env: AGROPILOT_TG_TOKEN
+  chat_ids: []
+  lang: ru
+  morning_hour: 8             # утренняя сводка
+  quiet_hours: [23, 7]        # ночью — только срочные тревоги, остальное утром

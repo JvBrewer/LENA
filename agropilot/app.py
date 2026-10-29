@@ -579,6 +579,11 @@ def main():
     gh = Greenhouse(cfg)
     threading.Thread(target=gh.run_forever, daemon=True).start()
     threading.Thread(target=gh.worker_loop, daemon=True).start()
+    from .notify.telegram import TelegramBot
+    bot = TelegramBot(cfg, gh)
+    bot.start()
+    if bot.enabled:
+        print("Telegram-бот включён: чатов-хозяев %d" % len(bot.chat_ids))
     host = cfg["http"].get("host", "0.0.0.0")
     port = a.port or cfg["http"].get("port", 8090)
     srv = ThreadingHTTPServer((host, port), make_handler(gh))
