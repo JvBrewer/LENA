@@ -243,6 +243,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin:20px 0 8px}
     </div>
     <div class="grid" style="align-content:start">
       <div class="card"><h3 data-i18n="aiServer"></h3><div id="aisrv"></div></div>
+      <div class="card"><h3 data-i18n="report"></h3><div id="report"></div></div>
       <div class="card"><h3 data-i18n="journal"></h3><div class="events" id="events"></div></div>
     </div>
   </div>
@@ -271,7 +272,10 @@ const I18N = {
     aiServer:"AI-сервер (Qwen на V100)", wake:"Разбудить AI", srvNow:"Отвечает в чате", srvToday:"Энергия за сегодня", srvSessions:"сеансов",
     srvPower:"Мощность сейчас", srvOff:"Сервер выключен — экономит энергию. Проснётся сам при избытке солнца или когда накопятся задачи.",
     srvDisabled:"AI-сервер не настроен (config.yaml → ai_server).", srvSim:"виртуальный сервер симулятора", gpu:"GPU",
-    prov:{local:"Qwen на вашем сервере",cloud:"Claude (облако)",expert:"встроенный эксперт",none:"—"}, sim:"Симулятор", wb:"Wiren Board 8",
+    prov:{local:"Qwen на вашем сервере",cloud:"Claude (облако)",expert:"встроенный эксперт",sim:"виртуальная Qwen (симуляция)",none:"—"},
+    report:"Отчёт агронома за сутки", noReport:"Отчёт появится после 13:00, когда проснётся AI-сервер.",
+    cond:{healthy:"растения здоровы",stress:"стресс",disease:"подозрение на болезнь",pest:"подозрение на вредителей",unknown:"неясно"},
+    queue:"В очереди", qQ:"вопросов", qP:"фото", qR:"отчёт", deferred:"Подробный ответ на «%s»:", vlm:"Последний разбор фото", sim:"Симулятор", wb:"Wiren Board 8",
     finished:"Цикл завершён", harvestTotal:"Собрано", newCycle:"Новый цикл",
     footer:"профили культур · энергоменеджмент ВИЭ · компьютерное зрение · LLM-агроном",
     q:["Как дела у растений?","Когда урожай?","Что мне нужно сделать?","Хватает ли энергии?","Когда следующий полив?"],
@@ -294,7 +298,10 @@ const I18N = {
     aiServer:"AI server (Qwen on V100)", wake:"Wake AI", srvNow:"Chat answered by", srvToday:"Energy today", srvSessions:"sessions",
     srvPower:"Power now", srvOff:"Server is off to save energy. It wakes by itself on solar surplus or when jobs pile up.",
     srvDisabled:"AI server not configured (config.yaml → ai_server).", srvSim:"simulated server", gpu:"GPU",
-    prov:{local:"Qwen on your server",cloud:"Claude (cloud)",expert:"built-in expert",none:"—"}, sim:"Simulator", wb:"Wiren Board 8",
+    prov:{local:"Qwen on your server",cloud:"Claude (cloud)",expert:"built-in expert",sim:"virtual Qwen (simulation)",none:"—"},
+    report:"Agronomist's daily report", noReport:"The report appears after 13:00, when the AI server wakes.",
+    cond:{healthy:"plants healthy",stress:"stress",disease:"suspected disease",pest:"suspected pests",unknown:"unclear"},
+    queue:"Queued", qQ:"questions", qP:"photos", qR:"report", deferred:"Detailed answer to “%s”:", vlm:"Latest photo check", sim:"Simulator", wb:"Wiren Board 8",
     finished:"Cycle finished", harvestTotal:"Harvested", newCycle:"New cycle",
     footer:"crop profiles · renewable energy management · computer vision · LLM agronomist",
     q:["How are the plants?","When is harvest?","What should I do?","Is there enough energy?","When is the next watering?"],
@@ -555,13 +562,22 @@ function renderAI(s){
       <div class="flow"><small>${T("srvToday")}</small><b>${fmt(a.energy_wh_today,0)}</b><small>${lang==="ru"?"Вт·ч":"Wh"} · ${a.sessions_today} ${T("srvSessions")}</small></div>
       <div class="flow"><small>${T("srvNow")}</small><b style="font-size:14px">${esc(T("prov")[(s.llm||{}).provider]||"—")}</b></div>
     </div>
+    <div class="ink2" style="font-size:13px;margin-bottom:6px">${T("queue")}: ${s.jobs.question} ${T("qQ")} · ${s.jobs.photo} ${T("qP")}${s.jobs.report?` · ${T("qR")}`:""}</div>
+    ${s.vlm?`<div class="dec"><b>${T("vlm")}:</b> ${esc(T("cond")[s.vlm.condition]||s.vlm.condition)}${s.vlm.suspected?" — "+esc(s.vlm.suspected):""} (${Math.round(s.vlm.confidence*100)}%)</div>`:""}
     ${(a.events||[]).slice(0,4).map(e=>`<div class="dec"><span class="muted">${dt(e.t)}</span> · ${esc(L(e))}</div>`).join("")}`;
   const b=$("wakeBtn"); if(b) b.onclick=async()=>{ b.disabled=true; await api("/api/ai/wake",{}); setTimeout(poll,600); };
+  const rp=(s.reports||[])[0];
+  $("report").innerHTML = rp? `<div class="muted" style="font-size:12px;margin-bottom:6px">${dt(rp.t)} · ${esc(T("prov")[rp.source]||rp.source)}</div><div style="font-size:13px;white-space:pre-wrap">${esc(rp.text)}</div>`
+    : `<div class="muted" style="font-size:13px">${T("noReport")}</div>`;
+  // отложенные ответы на вопросы, заданные в этой вкладке
+  (s.chat_answers||[]).forEach(x=>{ if(myQueued.has(x.id) && !shownAnswers.has(x.id)){ shownAnswers.add(x.id);
+    addMsg("ai", T("deferred").replace("%s", x.q) + "\n" + x.a + "\n— " + (T("prov")[x.source]||x.source)); }});
 }
+const myQueued=new Set(), shownAnswers=new Set();
 
 /* ---------- чат ---------- */
 function addMsg(who, text){ const d=document.createElement("div"); d.className="msg "+who; d.textContent=text; $("msgs").appendChild(d); $("msgs").scrollTop=1e9; return d; }
-async function ask(q){ if(!q.trim()) return; addMsg("me",q); const w=addMsg("ai","…"); try{ const r=await api("/api/chat",{q,lang}); w.textContent=r.answer + "\n— " + (T("prov")[r.source]||r.source); }catch(e){ w.textContent="Ошибка: "+e; } $("msgs").scrollTop=1e9; }
+async function ask(q){ if(!q.trim()) return; addMsg("me",q); const w=addMsg("ai","…"); try{ const r=await api("/api/chat",{q,lang}); w.textContent=r.answer + "\n— " + (T("prov")[r.source]||r.source); if(r.queued) myQueued.add(r.queued); }catch(e){ w.textContent="Ошибка: "+e; } $("msgs").scrollTop=1e9; }
 $("askForm").onsubmit = e => { e.preventDefault(); const v=$("askInput").value; $("askInput").value=""; ask(v); };
 
 /* ---------- управление ---------- */

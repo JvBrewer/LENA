@@ -38,6 +38,8 @@ class Agronomist:
         self._last_adapt = 0.0
         self._pump_check = None
         self._heater_check = None
+        self.vlm_finding: Optional[dict] = None    # последняя находка модели по фото (Qwen)
+        self.vlm_t = -1e18
 
     # ---------- обучение модели высыхания (онлайн-регрессия, стохастический градиент) ----------
     def _learn_drying(self, r, dt: float) -> None:
@@ -168,6 +170,17 @@ class Agronomist:
                            "AI lowered humidity limit by 5%: disease signs")
                 self._last_adapt = now
 
+        # --- находка модели по фото (действует сутки) ---
+        f = self.vlm_finding
+        if f and now - self.vlm_t < 86400 and f["condition"] not in ("healthy", "unknown") \
+                and f["confidence"] >= self.VLM_MIN_CONF:
+            what = {"disease": ("болезнь", "disease"), "pest": ("вредители", "pests"),
+                    "stress": ("стресс", "stress")}[f["condition"]]
+            sus = (": " + f["suspected"]) if f.get("suspected") else ""
+            alerts.append({"sev": "alert" if f["condition"] in ("disease", "pest") else "warn", "code": "vlm",
+                           "ru": "Qwen по фото: %s%s (уверенность %.0f%%)" % (what[0], sus, f["confidence"] * 100),
+                           "en": "Qwen on photo: %s%s (confidence %.0f%%)" % (what[1], sus, f["confidence"] * 100)})
+
         # --- индекс здоровья ---
         score = 100.0
         score -= 25 * vision.yellowing + 40 * vision.spots
@@ -178,6 +191,38 @@ class Agronomist:
         alerts.sort(key=lambda a: -SEV_ORDER[a["sev"]])
         self.alerts = alerts
         return alerts
+
+    VLM_MIN_CONF = 0.6     # ниже этой уверенности находки модели только записываются в журнал
+
+    def apply_finding(self, f: dict, engine: GrowEngine, now: float) -> str:
+        """Превращает находку языковой модели по фото в безопасные действия.
+
+        Модель ничего не включает сама. Здесь — жёсткие правила, что можно сделать на основе её мнения:
+        задача человеку, тревога на сутки и не больше одной небольшой поправки уставки.
+        Возвращает краткое описание сделанного.
+        """
+        self.vlm_finding, self.vlm_t = f, now
+        cond, conf = f["condition"], f["confidence"]
+        label = {"healthy": "здоровы", "stress": "стресс", "disease": "подозрение на болезнь",
+                 "pest": "подозрение на вредителей", "unknown": "неясно"}[cond]
+        if cond in ("healthy", "unknown") or conf < self.VLM_MIN_CONF:
+            engine.log(now, "vlm", "Qwen посмотрела фото: %s (уверенность %.0f%%)" % (label, conf * 100),
+                       "Qwen checked the photo: %s (confidence %.0f%%)" % (cond, conf * 100))
+            return "logged"
+        advice_ru = f.get("advice_ru") or "Осмотрите растения."
+        advice_en = f.get("advice_en") or "Inspect the plants."
+        engine.add_task(now, "По фото Qwen: %s. %s" % (label, advice_ru),
+                        "Qwen photo check: %s. %s" % (cond, advice_en),
+                        source="ai", priority="high" if cond in ("disease", "pest") else "normal")
+        done = "task"
+        if cond == "disease":
+            adj = engine.s.adjust
+            if adj.get("rh_max", 0.0) > -10:            # не больше −10% в сумме
+                adj["rh_max"] = adj.get("rh_max", 0.0) - 5
+                done = "task+rh"
+                engine.log(now, "adapt", "По фото Qwen подозрение на болезнь: порог влажности снижен на 5%",
+                           "Qwen suspects disease on photo: humidity limit lowered by 5%")
+        return done
 
     def growth_rate(self) -> Optional[float]:
         """Прирост покрытия листьями, п.п. в сутки (по камере)."""

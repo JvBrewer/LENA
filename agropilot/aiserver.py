@@ -78,8 +78,16 @@ def day_key(t: float) -> int:
 
 
 def decide(now: float, st: ServerStatus, c: dict, mode: str, soc: float,
-           pending: int, oldest_pending_age_s: float, report_due: bool, manual: bool) -> Decision:
-    """Чистое решение «будить / выключать / ничего» с объяснением."""
+           pending: int, oldest_pending_age_s: float, report_due: bool, manual: bool,
+           backlog: Optional[int] = None) -> Decision:
+    """Чистое решение «будить / выключать / ничего» с объяснением.
+
+    pending — срочная работа, ради которой стоит будить (вопросы людей);
+    backlog — вся работа в очереди, включая «попутную» (фото): она не будит сервер сама,
+              но не даёт выключить его, пока не разобрана.
+    """
+    if backlog is None:
+        backlog = pending
     hour = datetime.fromtimestamp(now, MSK).hour
     state = st.state
 
@@ -101,7 +109,7 @@ def decide(now: float, st: ServerStatus, c: dict, mode: str, soc: float,
         if report_due and hour >= c["report_hour"] and mode in ("normal", "surplus") and soc >= c["min_soc_wake"]:
             return Decision("wake", "Время ежедневного отчёта, АКБ %.0f%%: бужу AI" % soc,
                             "Daily report time, battery %.0f%%: waking AI" % soc)
-        if pending > 0 and oldest_pending_age_s > c["max_wait_h"] * 3600 and mode == "normal" \
+        if backlog > 0 and oldest_pending_age_s > c["max_wait_h"] * 3600 and mode == "normal" \
                 and soc >= c["min_soc_wake"]:
             return Decision("wake", "Задачи ждут больше %d ч: бужу AI" % c["max_wait_h"],
                             "Jobs waiting over %d h: waking AI" % c["max_wait_h"])
@@ -115,7 +123,7 @@ def decide(now: float, st: ServerStatus, c: dict, mode: str, soc: float,
         if st.session_start is not None and now - st.session_start > c["max_session_min"] * 60:
             return Decision("shutdown", "Сеанс AI длится дольше %d мин: выключаю" % c["max_session_min"],
                             "AI session over %d min: shutting down" % c["max_session_min"])
-        idle = state == "online" and pending == 0 and not report_due
+        idle = state == "online" and backlog == 0 and not report_due
         if idle and now >= st.manual_until and now - max(st.last_job_t, st.since) > c["idle_grace_s"]:
             return Decision("shutdown", "Все задачи выполнены: выключаю AI для экономии энергии",
                             "All jobs done: shutting AI down to save energy")
@@ -203,7 +211,7 @@ class AIServerManager:
 
     # ---------- главный шаг ----------
     def tick(self, now: float, dt: float, mode: str, soc: float, pending: int,
-             oldest_pending_age_s: float, report_due: bool) -> None:
+             oldest_pending_age_s: float, report_due: bool, backlog: Optional[int] = None) -> None:
         if not self.enabled:
             return
         dk = day_key(now)
@@ -232,7 +240,7 @@ class AIServerManager:
 
         manual = self.manual_request
         self.manual_request = False
-        d = decide(now, self.st, self.c, mode, soc, pending, oldest_pending_age_s, report_due, manual)
+        d = decide(now, self.st, self.c, mode, soc, pending, oldest_pending_age_s, report_due, manual, backlog)
         if d.action == "wake":
             self.wake(now, d, manual)
         elif d.action == "shutdown":

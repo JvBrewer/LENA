@@ -21,6 +21,7 @@ from .controller import ClimateController
 from .ai.agronomist import Agronomist
 from .ai.llm import LLMAgronomist
 from .aiserver import AIServerManager
+from .jobs import JobQueue, PhotoArchive
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -50,6 +51,14 @@ class Greenhouse:
         self.ai = AIServerManager(cfg, sim=self.mode == "sim")
         # спрашивать локальную модель имеет смысл, только когда сервер не спит
         self.llm.local_allowed = lambda: self.ai.ready or not self.ai.enabled
+        # очередь работы для AI-сервера и архив фото живут на контроллере
+        data = os.path.join(ROOT, "data")
+        real = self.mode != "sim"
+        self.jobs = JobQueue(os.path.join(data, "queue.json") if real else None)
+        self.photos = PhotoArchive(os.path.join(data, "photos")) if real else None
+        # в симуляторе без настоящего llama-server вместо Qwen отвечает её имитация
+        self.sim_llm = not real and not self.llm.local.configured
+        self._last_photo_job = -1e18
         self.speed = float(cfg.get("sim", {}).get("speed", 120))
         self.paused = False
         self.history = deque(maxlen=6000)    # точка раз в 10 мин модельного времени ≈ 40 суток
@@ -85,8 +94,9 @@ class Greenhouse:
         dli_today = eng.s.dli_sun + eng.s.dli_led
         pol = self.energy.plan(r, sp, self.forecast, dli_today, lt.hour + lt.minute / 60)
         # AI-сервер — отложенная нагрузка: будим и выключаем по энергии и наличию работы
-        pending, oldest_age, report_due = self.ai_workload(now)
-        self.ai.tick(now, dt, pol.mode, r.battery_soc, pending, oldest_age, report_due)
+        self.schedule_jobs(now)
+        pending, oldest_age, report_due, backlog = self.ai_workload(now)
+        self.ai.tick(now, dt, pol.mode, r.battery_soc, pending, oldest_age, report_due, backlog)
         if self.mode == "sim":
             hw.extra_load_w = self.ai.power_w()
         if sp is not None:
@@ -130,8 +140,145 @@ class Greenhouse:
             self._save_t = time.time()
 
     def ai_workload(self, now: float):
-        """Сколько работы ждёт AI-сервер: (число задач, возраст самой старой, нужен ли отчёт)."""
-        return 0, 0.0, False
+        """Работа для AI-сервера: (срочные задачи, возраст самой старой, нужен ли отчёт, вся очередь).
+
+        Будят сервер только вопросы людей и отчёт. Фото — «попутная» работа: копятся и разбираются,
+        когда сервер всё равно проснулся, поэтому обычно хватает одного сеанса в сутки.
+        """
+        c = self.jobs.counts()
+        return c["question"], self.jobs.oldest_age(now), c["report"] > 0, sum(c.values())
+
+    # ---------- очередь задач для AI-сервера ----------
+    PHOTO_EVERY_S = 3 * 3600
+
+    def schedule_jobs(self, now: float) -> None:
+        """Ставит в очередь фото на разбор (раз в 3 часа днём) и ежедневный отчёт."""
+        if not self.ai.enabled:
+            return
+        eng = self.engine
+        if self.photos is not None and self.vision.image_path:
+            self.photos.add_if_new(self.vision.image_path, now)
+        if not eng.active:
+            return
+        lt = local(now)
+        if 9 <= lt.hour < 18 and now - self._last_photo_job >= self.PHOTO_EVERY_S:
+            path = self.photos.latest() if self.photos is not None else None
+            if path or self.sim_llm:
+                self.jobs.add("photo", {"path": path}, now)
+                self._last_photo_job = now
+        if lt.hour >= self.ai.c["report_hour"]:
+            dk = int((now + 3 * 3600) // 86400)
+            self.jobs.add("report", {"day": dk}, now, dedupe_key="report-%d" % dk)
+
+    def worker_loop(self) -> None:
+        """Отдельный поток: пока AI-сервер не спит, отдаёт ему задачи по одной."""
+        while True:
+            time.sleep(0.3 if self.mode == "sim" else 2)
+            if self.sim_llm:
+                continue        # в симуляторе задачи обрабатываются в такте модели (см. run_forever)
+            try:
+                self.work_once()
+            except Exception:
+                traceback.print_exc()
+
+    def work_once(self) -> bool:
+        with self.lock:
+            if not self.ai.ready:
+                return False
+            job = self.jobs.take()
+            if not job:
+                return False
+            self.ai.job_started(self.hw.now())
+        # обращение к модели — без блокировки: управление теплицей не ждёт ответа
+        state = self.state()
+        ok, result = self.process_job(job, state)
+        with self.lock:
+            now = self.hw.now()
+            self.jobs.finish(job, result, ok, now)
+            if ok and job["kind"] == "photo" and result:
+                result["applied"] = self.agro.apply_finding(result, self.engine, now)
+            self.ai.job_finished(now)
+        return True
+
+    def process_job(self, job: dict, state: dict):
+        kind, p = job["kind"], job["payload"]
+        lang = p.get("lang", "ru")
+        sim_note = ("\n\n(симуляция: на реальном сервере здесь ответит Qwen)" if lang == "ru"
+                    else "\n\n(simulation: on the real server Qwen answers here)")
+        if kind == "question":
+            if self.sim_llm:
+                return True, {"q": p["q"], "a": self.llm._expert(p["q"], state, lang) + sim_note, "source": "sim"}
+            res = self.llm.ask(p["q"], state, lang, image_path=self.latest_photo(), prefer="local")
+            return res["source"] != "expert", {"q": p["q"], "a": res["answer"], "source": res["source"]}
+        if kind == "photo":
+            if self.sim_llm:
+                return True, self.sim_photo_finding(state)
+            f = self.llm.analyze_photo(p.get("path"), state) if p.get("path") else None
+            return f is not None, f
+        if kind == "report":
+            summary = self.day_summary()
+            if self.sim_llm:
+                return True, {"text": self.sim_report(summary, state), "source": "sim", "summary": summary}
+            text = self.llm.daily_report(state, summary)
+            return text is not None, {"text": text, "source": self.llm.provider_now(), "summary": summary}
+        return False, None
+
+    def latest_photo(self):
+        return (self.photos.latest() if self.photos is not None else None) or self.vision.image_path
+
+    def sim_photo_finding(self, state: dict) -> dict:
+        """Имитация разбора фото в симуляторе: «видит» то же, что модель камеры симулятора."""
+        v = state.get("vision") or {}
+        if v.get("spots", 0) > 0.15:
+            return {"plant_visible": True, "condition": "disease", "symptoms": ["бурые пятна на листьях"],
+                    "suspected": "грибковая болезнь (симуляция)", "confidence": 0.75,
+                    "advice_ru": "Удалите поражённые листья и проветрите теплицу.",
+                    "advice_en": "Remove affected leaves and ventilate.", "source": "sim"}
+        if v.get("yellowing", 0) > 0.3:
+            return {"plant_visible": True, "condition": "stress", "symptoms": ["пожелтение листьев"],
+                    "suspected": "нехватка азота или света (симуляция)", "confidence": 0.65,
+                    "advice_ru": "Проверьте подкормку и досветку.", "advice_en": "Check feeding and lighting.",
+                    "source": "sim"}
+        return {"plant_visible": bool(v.get("emerged")), "condition": "healthy", "symptoms": [],
+                "suspected": None, "confidence": 0.8, "advice_ru": "", "advice_en": "", "source": "sim"}
+
+    def day_summary(self) -> dict:
+        """Сводка последних суток из истории — основа ежедневного отчёта."""
+        with self.lock:
+            if not self.history:
+                return {}
+            t_end = self.history[-1]["t"]
+            pts = [h for h in self.history if h["t"] >= t_end - 86400]
+            events = [e["ru"] for e in self.engine.s.events if e["t"] >= t_end - 86400]
+            dli = self.engine.s.dli_history[-1] if self.engine.s.dli_history else None
+
+        def stat(key):
+            v = [h[key] for h in pts if h.get(key) is not None]
+            return {"min": round(min(v), 1), "max": round(max(v), 1), "avg": round(sum(v) / len(v), 1)} if v else None
+        kwh = {k: round(sum(h.get(k, 0) for h in pts) / 6 / 1000, 2) for k in ("pv", "wind", "load", "grid")}
+        modes = {}
+        for h in pts:
+            modes[h["mode"]] = modes.get(h["mode"], 0) + 1
+        return {"температура": stat("air"), "влажность": stat("rh"), "почва": stat("soil"),
+                "снаружи": stat("out"), "кВт·ч": kwh,
+                "режимы_энергии_%": {k: round(100 * v / len(pts)) for k, v in modes.items()},
+                "свет_вчера_DLI": dli, "события": events[-15:]}
+
+    def sim_report(self, s: dict, state: dict) -> str:
+        if not s:
+            return "Данных за сутки пока мало."
+        g = state.get("grow") or {}
+        t, soil, k = s["температура"], s["почва"], s["кВт·ч"]
+        tasks = [x["ru"].rstrip(".") for x in g.get("tasks", []) if not x.get("done")][:3]
+        alerts = [a["ru"].rstrip(".") for a in (state.get("ai") or {}).get("alerts", [])][:3]
+        return ("%s, стадия «%s», день %.0f. За сутки воздух %.1f–%.1f°C (в среднем %.1f), почва %.0f–%.0f%%. "
+                "Энергия: солнце %.2f кВт·ч, ветер %.2f, потребление %.2f, сеть %.2f. %s %s"
+                "\n\n(симуляция: на реальном сервере отчёт пишет Qwen)") % (
+            g["crop"]["name"]["ru"], g["stage"]["name"]["ru"], g.get("day", 0),
+            t["min"], t["max"], t["avg"], soil["min"], soil["max"],
+            k["pv"], k["wind"], k["load"], k["grid"],
+            ("Внимание: " + "; ".join(alerts) + ".") if alerts else "Отклонений нет.",
+            ("Задачи на завтра: " + "; ".join(tasks)) if tasks else "Задач для вас нет.")
 
     def run_forever(self) -> None:
         last = time.time()
@@ -148,6 +295,10 @@ class Greenhouse:
                         n = 0
                         while self._acc >= self.SUBSTEP and n < 400:
                             self.step(self.SUBSTEP)
+                            # виртуальная Qwen отвечает мгновенно — обрабатываем в такте модели,
+                            # чтобы при ускорении времени очередь не отставала
+                            while self.sim_llm and self.work_once():
+                                pass
                             self._acc -= self.SUBSTEP
                             n += 1
                         if n >= 400:
@@ -221,6 +372,8 @@ class Greenhouse:
     # ---------- состояние для интерфейса ----------
     def state(self) -> dict:
         llm_status = self.llm.status()       # может сходить в сеть — делаем это без блокировки
+        if self.sim_llm and self.ai.ready:
+            llm_status["provider"] = "sim"
         with self.lock:
             r = self.hw.read()
             now = r.time
@@ -240,6 +393,12 @@ class Greenhouse:
                 "llm_online": llm_status["provider"] in ("local", "cloud"),
                 "llm": llm_status,
                 "ai_server": self.ai.summary(),
+                "jobs": self.jobs.counts(),
+                "reports": [{"t": j["finished"], "text": j["result"]["text"], "source": j["result"]["source"]}
+                            for j in self.jobs.done("report", 3)][::-1],
+                "chat_answers": [{"id": j["id"], "t": j["finished"], **j["result"]}
+                                 for j in self.jobs.done("question", 10)],
+                "vlm": self.agro.vlm_finding,
                 "energy_cfg": {k: self.cfg["energy"][k] for k in ("pv_wp", "wind_rated_w", "battery_wh",
                                                                   "battery_min_soc", "grid_backup", "grid_only_for_survival")},
                 "greenhouse_cfg": {k: self.cfg["greenhouse"].get(k) for k in ("led_watts", "heater_watts",
@@ -267,10 +426,28 @@ class Greenhouse:
         return pts[::step]
 
     def chat(self, q: str, lang: str) -> dict:
+        """Вопрос из чата. Сервер не спит — отвечает модель; спит — эксперт сразу, а вопрос в очередь."""
         ctx = self.state()
         ctx.pop("forecast", None)
         ctx["grow"].pop("events", None)
-        return self.llm.ask(q, ctx, lang, image_path=self.vision.image_path)
+        if self.llm.provider_now() in ("local", "cloud"):
+            res = self.llm.ask(q, ctx, lang, image_path=self.latest_photo())
+            if res["source"] != "expert":
+                return res
+        if self.sim_llm and self.ai.ready:
+            note = ("\n\n(симуляция: на реальном сервере здесь ответит Qwen)" if lang == "ru"
+                    else "\n\n(simulation: on the real server Qwen answers here)")
+            return {"answer": self.llm._expert(q, ctx, lang) + note, "source": "sim"}
+        res = {"answer": self.llm._expert(q, ctx, lang), "source": "expert"}
+        if self.ai.enabled:
+            with self.lock:
+                j = self.jobs.add("question", {"q": q, "lang": lang}, self.hw.now())
+            res["queued"] = j["id"]
+            res["answer"] += ("\n\nAI-сервер сейчас спит, вопрос поставлен в очередь: подробный ответ Qwen "
+                              "появится здесь, когда сервер проснётся." if lang == "ru" else
+                              "\n\nThe AI server is asleep; your question is queued and Qwen's detailed answer "
+                              "will appear here when it wakes.")
+        return res
 
 
 def make_handler(gh: Greenhouse):
@@ -359,6 +536,7 @@ def main():
         cfg["mode"] = a.mode
     gh = Greenhouse(cfg)
     threading.Thread(target=gh.run_forever, daemon=True).start()
+    threading.Thread(target=gh.worker_loop, daemon=True).start()
     host = cfg["http"].get("host", "0.0.0.0")
     port = a.port or cfg["http"].get("port", 8090)
     srv = ThreadingHTTPServer((host, port), make_handler(gh))
