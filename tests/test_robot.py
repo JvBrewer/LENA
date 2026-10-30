@@ -124,6 +124,38 @@ class RobotTest(unittest.TestCase):
         self.assertEqual([0, 0], rb.state(now)["pos"])
 
 
+class ManualControlTest(unittest.TestCase):
+    def test_human_first_cancel_and_safe_defaults(self):
+        eng, sp = setpoints("strawberry", stage=2)
+        rb = robot()
+        ctx = {"setpoints": sp, "soil": 50, "tank": 80, "energy_mode": "normal"}
+        now = ts(hour=20)
+        rb.sync(eng)
+        planned = rb.add("survey", now, ctx)                              # плановый обход
+        mine = rb.add("photo", now, ctx, plants=[5], source="human")
+        self.assertEqual("queued", mine["status"])                        # снимок и «подъехать» — без разрешения
+        self.assertEqual("queued", rb.add("goto", now, ctx, plants=[1], source="human")["status"])
+        self.assertEqual(mine["id"], rb.queue[0]["id"])                    # задание человека — раньше планового
+        self.assertEqual("waiting_approval", rb.add("water", now, ctx, plants=[2], ml=100, source="human")["status"])
+        self.assertTrue(rb.cancel(planned["id"]))
+        self.assertFalse(rb.cancel(planned["id"]))
+        self.assertTrue(any(x["reason"] == "отменено человеком" for x in rb.log))
+        for i in range(60):
+            rb.tick(now + i * 30, 30, 20.0, ctx, eng)
+        self.assertEqual([5], rb.last_photo["plants"])
+        # «подъехать» к кусту 1 — робот стоит над ним
+        p1 = next(p for p in rb.plants if p["n"] == 1)
+        self.assertEqual([p1["x"], p1["y"]], rb.state(now)["pos"])
+
+    def test_water_limit_per_plant_counts_selection(self):
+        eng, sp = setpoints("strawberry", stage=2)
+        rb = robot(approved=["water"])
+        ctx = {"setpoints": sp, "soil": 50, "tank": 80, "energy_mode": "normal"}
+        rb.sync(eng)
+        self.assertEqual("queued", rb.add("water", ts(), ctx, plants=[1, 2, 3], ml=900)["status"])   # 3 × 300
+        self.assertEqual("rejected", rb.add("water", ts(), ctx, plants=[1], ml=400)["status"])
+
+
 class GreenhouseRobotTest(unittest.TestCase):
     def make(self, **robot_over):
         from agropilot.app import Greenhouse
@@ -158,6 +190,9 @@ class GreenhouseRobotTest(unittest.TestCase):
         self.assertTrue(r["ok"])
         r = gh.robot_cmd({"action": "task", "kind": "water", "ml": 200})
         self.assertIn(r["task"]["status"], ("waiting_approval", "rejected"))
+        q = gh.robot_cmd({"action": "task", "kind": "photo", "plants": [3]})
+        self.assertTrue(q["ok"])
+        self.assertTrue(gh.robot_cmd({"action": "cancel", "id": q["task"]["id"]})["ok"])
         self.assertTrue(gh.robot_cmd({"action": "stop"})["ok"])
         with self.assertRaises(ValueError):
             gh.robot_cmd({"action": "dance"})

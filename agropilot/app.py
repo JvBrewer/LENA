@@ -161,7 +161,7 @@ class Greenhouse:
         return {"energy_mode": pol.mode, "setpoints": sp, "soil": r.soil_moisture, "tank": r.tank_level}
 
     def robot_cmd(self, b: dict) -> dict:
-        """Команды роботу из интерфейса: approve <вид> | task <вид> [кусты, мл] | stop | enable."""
+        """Команды роботу из интерфейса: approve <вид> | task <вид> [кусты, мл] | cancel <id> | stop | enable."""
         with self.lock:
             r, now = self.hw.read(), self.hw.read().time
             ctx = self.robot_ctx(r, self.sp, self.energy.policy)
@@ -172,6 +172,8 @@ class Greenhouse:
             if act == "stop":
                 self.robot.stop(now, ctx)
                 return {"ok": True}
+            if act == "cancel":
+                return {"ok": self.robot.cancel(int(b["id"]))}
             if act == "enable":
                 self.robot.enabled = bool(b.get("value", True))
                 return {"ok": True}

@@ -123,7 +123,7 @@ robot:                      # робот над грядкой (agropilot/robot.
   water_ml_per_plant_max: 300   # за один подход к кусту
   water_ml_day_max: 6000        # в сутки на грядку; если робот не успевает, страхует насос
   approve_new_actions: true # новое действие — сначала подтверждение человека
-  approved: [survey, park]
+  approved: [survey, photo, goto, park]   # смотреть и ездить можно сразу; поливу и опылению — «Разрешить»
 
 telegram:
   enabled: false

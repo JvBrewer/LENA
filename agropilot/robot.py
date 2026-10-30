@@ -16,10 +16,12 @@ import itertools
 import math
 from typing import Dict, List, Optional, Tuple
 
-KINDS = ("survey", "water", "pollinate", "park")
+KINDS = ("survey", "photo", "goto", "water", "pollinate", "park")
 NAMES = {"survey": {"ru": "обход с камерой", "en": "camera survey"},
          "water": {"ru": "точечный полив", "en": "spot watering"},
          "pollinate": {"ru": "опыление кисточкой", "en": "brush pollination"},
+         "photo": {"ru": "снимок куста", "en": "plant photo"},
+         "goto": {"ru": "подъехать", "en": "move to"},
          "park": {"ru": "парковка", "en": "park"}}
 
 DEFAULTS = {
@@ -44,7 +46,7 @@ DEFAULTS = {
     "power_move_w": 18,
     "power_idle_w": 2,
     "approve_new_actions": True,
-    "approved": ["survey", "park"],
+    "approved": ["survey", "photo", "goto", "park"],   # только смотреть и ездить — безопасно сразу
     "max_plants": 25,              # больше растений (микрозелень, редис) — робот работает по зонам
 }
 
@@ -126,10 +128,10 @@ class SimBackend:
         for (px, py) in t["points"]:
             total += max(abs(px - x), abs(py - y)) / c["speed_mm_s"]   # X и Y едут одновременно
             x, y = px, py
-            if t["kind"] == "park":
+            if t["kind"] in ("park", "goto"):
                 continue
             total += 2 * c["z_mm"] * 0.6 / c["z_speed_mm_s"]          # опуститься к растению и подняться
-            if t["kind"] == "survey":
+            if t["kind"] in ("survey", "photo"):
                 total += c["photo_s"]
             elif t["kind"] == "pollinate":
                 total += c["brush_s"]
@@ -142,7 +144,7 @@ class SimBackend:
         res = {}
         if t["kind"] == "water" and self.hw is not None and hasattr(self.hw, "robot_water"):
             res["ml"] = round(self.hw.robot_water(t["ml"] / 1000.0) * 1000)
-        if t["kind"] == "survey" and self.hw is not None:
+        if t["kind"] in ("survey", "photo") and self.hw is not None:
             v = self.hw.vision()
             res["photos"] = len(t["points"])
             res["cover"] = round(v.canopy_cover, 2)
@@ -174,6 +176,7 @@ class Robot:
         self.stats = {"survey": 0, "water": 0, "pollinate": 0, "water_ml": 0.0, "busy_s": 0.0, "wh": 0.0,
                       "rejected": 0, "photos": 0, "rescue_s": 0.0}
         self.last_survey: Optional[dict] = None
+        self.last_photo: Optional[dict] = None
         self.rescue = False                # робот не успевает: почва ниже нормы на 10 % — поливает насос
 
     # ---------- задания ----------
@@ -198,8 +201,24 @@ class Robot:
             self.stats["rejected"] += 1
             self._log(t)
         else:
-            self.queue.append(t)
+            if source == "human":
+                # задание человека — сразу после текущего, раньше плановых
+                i = next((k for k, q in enumerate(self.queue) if q["status"] != "running" and q["source"] != "human"),
+                         len(self.queue))
+                self.queue.insert(i, t)
+            else:
+                self.queue.append(t)
         return t
+
+    def cancel(self, task_id: int) -> bool:
+        """Убрать задание из очереди (то, что уже едет, останавливается кнопкой «Стоп»)."""
+        for t in self.queue:
+            if t["id"] == task_id and t["status"] != "running":
+                t["status"], t["reason"] = "rejected", "отменено человеком"
+                self.queue.remove(t)
+                self._log(t)
+                return True
+        return False
 
     def approve(self, kind: str) -> int:
         """Человек разрешил этот вид действий: ждущие задания уходят в работу."""
@@ -326,9 +345,12 @@ class Robot:
             ml = (t["result"] or {}).get("ml", t["ml"])
             self.water_today_ml += ml
             self.stats["water_ml"] += ml
-        if k == "survey":
+        if k in ("survey", "photo"):
             self.stats["photos"] += (t["result"] or {}).get("photos", 0)
+        if k == "survey":
             self.last_survey = dict(t["result"] or {}, t=now)
+        if k == "photo":
+            self.last_photo = dict(t["result"] or {}, t=now, plants=t["plants"])
         if k == "pollinate" and eng is not None:
             # задача человеку «опылите кисточкой» выполнена роботом
             for task in eng.tasks:
@@ -355,12 +377,14 @@ class Robot:
             "field_mm": self.cfg["field_mm"],
             "plants": self.plants,
             "current": {"id": cur["id"], "kind": cur["kind"], "left_s": round(max(0.0, self.done_at - now))} if cur else None,
-            "queue": [{k: t[k] for k in ("id", "kind", "status", "reason", "ml", "plants")} for t in self.queue],
+            "queue": [{k: t[k] for k in ("id", "kind", "status", "reason", "ml", "plants", "source")} for t in self.queue],
+            "limits": {"water_ml_per_plant_max": self.cfg["water_ml_per_plant_max"]},
             "log": self.log[-12:],
             "approved": sorted(self.rules.approved),
             "water_today_ml": round(self.water_today_ml),
             "rescue": self.rescue,
             "last_survey": self.last_survey,
+            "last_photo": self.last_photo,
             "stats": {k: round(v, 1) if isinstance(v, float) else v for k, v in self.stats.items()},
             "names": NAMES,
         }

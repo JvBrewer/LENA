@@ -384,6 +384,9 @@ const I18N = {
     robot:"Робот", robIdle:"стоит, ждёт задания", robNow:"сейчас", robLeft:"ещё", robApprove:"Разрешить", robSurveyNow:"Обход сейчас", robStop:"Стоп и парковка",
     robWait:"ждёт вашего разрешения", robSurveys:"обходов", robPoll:"опылений", robWaterL:"полито, л", robRescue:"робот не успевает — страхует насос",
     robLast:"последний обход", robPhotos:"снимков", robCover:"покрытие", robSpots:"пятна", robRej:"отклонено",
+    robPlant:"Куст", robPlantsShort:"кусты", robPick:"Нажмите на кусты на схеме, чтобы выбрать", robSelected:"Выбраны", robAllBtn:"Все", robNone:"Снять выбор",
+    robGoto:"Подъехать", robPhoto:"Снять", robPollBtn:"Опылить", robWaterBtn:"Полить", robMlPer:"мл на куст", robQueue:"В очереди:", robCancel:"Отменить",
+    robQueued:"в очереди", robLastPhoto:"снимок кустов",
     on:"вкл", off:"выкл", manual:"ручн.", auto:"Авто", force:"Вкл 30 мин", chat:"AI-агроном", send:"Спросить", askPh:"Спросите о растениях, урожае или энергии…",
     llmOn:"сейчас отвечает", llmOff:"сейчас отвечает встроенный эксперт (без сети)", journal:"Журнал",
     aiServer:"AI-сервер (Qwen на V100)", wake:"Разбудить AI", srvNow:"Отвечает в чате", srvToday:"Энергия за сегодня", srvSessions:"сеансов",
@@ -422,6 +425,9 @@ const I18N = {
     robot:"Robot", robIdle:"idle, waiting for a task", robNow:"now", robLeft:"left", robApprove:"Allow", robSurveyNow:"Survey now", robStop:"Stop and park",
     robWait:"waiting for your approval", robSurveys:"surveys", robPoll:"pollinations", robWaterL:"watered, L", robRescue:"robot can't keep up — the pump is covering",
     robLast:"last survey", robPhotos:"photos", robCover:"cover", robSpots:"spots", robRej:"rejected",
+    robPlant:"Plant", robPlantsShort:"plants", robPick:"Tap plants on the map to select them", robSelected:"Selected", robAllBtn:"All", robNone:"Clear",
+    robGoto:"Move to", robPhoto:"Photo", robPollBtn:"Pollinate", robWaterBtn:"Water", robMlPer:"ml per plant", robQueue:"Queued:", robCancel:"Cancel",
+    robQueued:"queued", robLastPhoto:"photo of plants",
     on:"on", off:"off", manual:"manual", auto:"Auto", force:"On 30 min", chat:"AI agronomist", send:"Ask", askPh:"Ask about plants, harvest or energy…",
     llmOn:"answering now", llmOff:"the built-in expert answers now (offline)", journal:"Log",
     aiServer:"AI server (Qwen on V100)", wake:"Wake AI", srvNow:"Chat answered by", srvToday:"Energy today", srvSessions:"sessions",
@@ -677,32 +683,72 @@ function render(){
   if(!chatInit){ chatInit=true; addMsg("ai", (lang==="ru"?"Я AI-агроном этой теплицы. ":"I'm this greenhouse's AI agronomist. ")+(s.llm_online? T("llmOn")+": "+T("prov")[s.llm.provider] : T("llmOff"))+"."); }
 }
 
+let robSel=new Set(), robMl=100, robCtlKey="", robMsg="";
 function renderRobot(s){
   const rb=s.robot||{}; const card=$("robotCard");
   card.classList.toggle("hidden", !rb.enabled);
   if(!rb.enabled) return;
+  if(!$("robMap")) $("robot").innerHTML=`<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap"><div id="robMap" style="flex:none"></div><div id="robStatus" style="flex:1;min-width:180px;display:grid;gap:8px"></div></div><div id="robCtl" style="margin-top:12px"></div>`;
   const nm=k=>L((rb.names||{})[k]||{ru:k,en:k});
+  const plants=rb.plants||[];
+  [...robSel].forEach(n=>{ if(!plants.some(p=>p.n===n)) robSel.delete(n); });
+  // схема: кусты нажимаются
   const W=rb.field_mm[0], H=rb.field_mm[1], sc=160/Math.max(W,H);
-  const dots=(rb.plants||[]).map(p=>`<circle cx="${p.x*sc}" cy="${p.y*sc}" r="${p.zone?15:13}" fill="var(--k-leaf)" stroke="var(--accent)" stroke-width="1.5"/><text x="${p.x*sc}" y="${p.y*sc+4.5}" font-size="12" font-weight="800" text-anchor="middle" fill="var(--k-leaf-ink)">${p.n}</text>`).join("");
-  const map=`<svg viewBox="-10 -10 180 180" width="170" height="170" role="img" aria-label="${T("robot")}" style="flex:none">
+  const dots=plants.map(p=>{const on=robSel.has(p.n);
+    return `<g class="rplant" data-n="${p.n}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${T("robPlant")} ${p.n}" style="cursor:pointer">
+      <circle cx="${p.x*sc}" cy="${p.y*sc}" r="${p.zone?15:13}" fill="${on?"var(--accent)":"var(--k-leaf)"}" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="${p.x*sc}" y="${p.y*sc+4.5}" font-size="12" font-weight="800" text-anchor="middle" fill="${on?"var(--accent-ink)":"var(--k-leaf-ink)"}">${p.n}</text></g>`}).join("");
+  $("robMap").innerHTML=`<svg viewBox="-22 -22 204 204" width="180" height="180" role="group" aria-label="${T("robot")}">
     <rect x="0" y="0" width="${W*sc}" height="${H*sc}" rx="10" fill="var(--surface-2)" stroke="var(--axis)"/>${dots}
-    <rect x="${rb.pos[0]*sc-19}" y="${rb.pos[1]*sc-19}" width="38" height="38" rx="9" fill="none" stroke="var(--accent)" stroke-width="3.5"/></svg>`;
+    <rect x="${rb.pos[0]*sc-19}" y="${rb.pos[1]*sc-19}" width="38" height="38" rx="9" fill="none" stroke="var(--accent)" stroke-width="3.5" pointer-events="none"/></svg>`;
+  const toggle=n=>{ robSel.has(n)?robSel.delete(n):robSel.add(n); renderRobot(S); };
+  $("robMap").querySelectorAll(".rplant").forEach(g=>{ const n=+g.dataset.n;
+    g.onclick=()=>toggle(n); g.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(n); } }; });
+  // состояние
   const cur=rb.current;
-  const now = cur? `<b>${T("robNow")}: ${esc(nm(cur.kind))}</b> · ${T("robLeft")} ${Math.ceil(cur.left_s/60)} ${lang==="ru"?"мин":"min"}` : esc(T("robIdle"));
+  const now = cur? `<b>${T("robNow")}: ${esc(nm(cur.kind))}</b> · ${T("robLeft")} ${Math.max(1,Math.ceil(cur.left_s/60))} ${lang==="ru"?"мин":"min"}` : esc(T("robIdle"));
   const waits=(rb.queue||[]).filter(t=>t.status==="waiting_approval");
   const kinds=[...new Set(waits.map(t=>t.kind))];
   const ask=kinds.map(k=>`<div class="dev"><span class="ink2">${esc(nm(k))} — ${T("robWait")}</span><button class="btn sm" data-rapprove="${k}">${T("robApprove")}</button></div>`).join("");
-  const st=rb.stats||{}, ls=rb.last_survey;
-  const last = ls? `<div class="ink2" style="font-size:13px">${T("robLast")} ${dt(ls.t)}: ${ls.photos} ${T("robPhotos")}, ${T("robCover")} ${Math.round((ls.cover||0)*100)}%, ${T("robSpots")} ${Math.round((ls.spots||0)*100)}%</div>`:"";
-  const rej=(rb.log||[]).filter(t=>t.status==="rejected").slice(-2).map(t=>`<div class="ink2" style="font-size:13px">${T("robRej")}: ${esc(nm(t.kind))} — ${esc(t.reason)}</div>`).join("");
-  $("robot").innerHTML=`<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">${map}<div style="flex:1;min-width:180px;display:grid;gap:8px">
-    <div>${now}</div>${rb.rescue?`<div style="color:var(--k-heat-ink)">${T("robRescue")}</div>`:""}${ask}
-    <div class="ink2" style="font-size:13px">${T("robSurveys")} <b>${st.survey||0}</b> · ${T("robPoll")} <b>${st.pollinate||0}</b> · ${T("robWaterL")} <b>${fmt((st.water_ml||0)/1000,1)}</b></div>
-    ${last}${rej}
-    <div><button class="btn ghost sm" id="robSurvey">${T("robSurveyNow")}</button> <button class="btn ghost sm" id="robStop">${T("robStop")}</button></div></div></div>`;
-  $("robot").querySelectorAll("[data-rapprove]").forEach(b=>b.onclick=async()=>{await api("/api/robot",{action:"approve",kind:b.dataset.rapprove}); poll();});
-  $("robSurvey").onclick=async()=>{await api("/api/robot",{action:"task",kind:"survey"}); poll();};
-  $("robStop").onclick=async()=>{await api("/api/robot",{action:"stop"}); poll();};
+  const st=rb.stats||{}, ls=rb.last_survey, lp=rb.last_photo;
+  const small=t=>`<div class="ink2" style="font-size:13px">${t}</div>`;
+  const last = ls? small(`${T("robLast")} ${dt(ls.t)}: ${ls.photos} ${T("robPhotos")}, ${T("robCover")} ${Math.round((ls.cover||0)*100)}%, ${T("robSpots")} ${Math.round((ls.spots||0)*100)}%`):"";
+  const lastp = lp? small(`${T("robLastPhoto")} ${(lp.plants||[]).join(", ")} · ${dt(lp.t)}: ${T("robCover")} ${Math.round((lp.cover||0)*100)}%, ${T("robSpots")} ${Math.round((lp.spots||0)*100)}%`):"";
+  const queued=(rb.queue||[]).filter(t=>t.status==="queued");
+  const q=queued.map(t=>`<div class="dev"><span class="ink2">${esc(nm(t.kind))}${t.plants?` · ${T("robPlantsShort")} ${t.plants.join(", ")}`:""}${t.ml?` · ${Math.round(t.ml)} ${lang==="ru"?"мл":"ml"}`:""}</span><button class="btn ghost sm" data-rcancel="${t.id}" aria-label="${T("robCancel")}">✕</button></div>`).join("");
+  $("robStatus").innerHTML=`<div>${now}</div>${rb.rescue?`<div style="color:var(--k-heat-ink)">${T("robRescue")}</div>`:""}${ask}${q?small(T("robQueue"))+q:""}
+    ${small(`${T("robSurveys")} <b>${st.survey||0}</b> · ${T("robPoll")} <b>${st.pollinate||0}</b> · ${T("robWaterL")} <b>${fmt((st.water_ml||0)/1000,1)}</b>`)}
+    ${last}${lastp}${robMsg?`<div role="status" style="font-size:13px;color:var(--k-sun-ink)">${esc(robMsg)}</div>`:""}`;
+  $("robStatus").querySelectorAll("[data-rapprove]").forEach(b=>b.onclick=async()=>{await api("/api/robot",{action:"approve",kind:b.dataset.rapprove}); poll();});
+  $("robStatus").querySelectorAll("[data-rcancel]").forEach(b=>b.onclick=async()=>{await api("/api/robot",{action:"cancel",id:+b.dataset.rcancel}); poll();});
+  // управление: перестраиваем, только когда сменился выбор (иначе сбросится ввод)
+  const key=[...robSel].sort((a,b)=>a-b).join(",")+"|"+lang+"|"+plants.length;
+  if(key===robCtlKey) return;
+  robCtlKey=key;
+  const sel=[...robSel].sort((a,b)=>a-b), has=sel.length>0, max=(rb.limits||{}).water_ml_per_plant_max||300;
+  const dis=has?"":"disabled";
+  $("robCtl").innerHTML=`<div class="ink2" style="font-size:13px;margin-bottom:8px">${has? `${T("robSelected")}: <b>${sel.join(", ")}</b>` : T("robPick")}
+      <button class="btn ghost sm" id="robAll" style="margin-left:6px">${has?T("robNone"):T("robAllBtn")}</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <button class="btn sm" data-rk="goto" ${sel.length===1?"":"disabled"}>${T("robGoto")}</button>
+      <button class="btn sm" data-rk="photo" ${dis}>${T("robPhoto")}</button>
+      <button class="btn sm" data-rk="pollinate" ${dis}>${T("robPollBtn")}</button>
+      <span style="display:inline-flex;gap:6px;align-items:center"><button class="btn sm" data-rk="water" ${dis}>${T("robWaterBtn")}</button>
+        <label class="ink2" style="font-size:13px"><input id="robMl" type="number" min="10" max="${max}" step="10" value="${robMl}" style="width:72px" ${dis}> ${T("robMlPer")}</label></span>
+    </div>
+    <div style="margin-top:10px"><button class="btn ghost sm" id="robSurvey">${T("robSurveyNow")}</button> <button class="btn ghost sm" id="robStop">${T("robStop")}</button></div>`;
+  $("robAll").onclick=()=>{ if(robSel.size) robSel.clear(); else plants.forEach(p=>robSel.add(p.n)); renderRobot(S); };
+  const ml=$("robMl"); ml.oninput=()=>{ robMl=Math.max(10,Math.min(max,+ml.value||100)); };
+  $("robCtl").querySelectorAll("[data-rk]").forEach(b=>b.onclick=async()=>{
+    const kind=b.dataset.rk, pl=[...robSel].sort((a,c)=>a-c);
+    const body={action:"task",kind,plants:pl}; if(kind==="water") body.ml=robMl*pl.length;
+    const r=await api("/api/robot",body);
+    const t=(r&&r.task)||{};
+    clearTimeout(window._robMsgT); window._robMsgT=setTimeout(()=>{ robMsg=""; },10000);
+    robMsg = t.status==="rejected"? `${nm(kind)}: ${t.reason}` : t.status==="waiting_approval"? `${nm(kind)} — ${T("robWait")}` : `${nm(kind)} — ${T("robQueued")}`;
+    poll(); });
+  $("robSurvey").onclick=async()=>{await api("/api/robot",{action:"task",kind:"survey"}); robMsg=""; poll();};
+  $("robStop").onclick=async()=>{await api("/api/robot",{action:"stop"}); robMsg=""; poll();};
 }
 
 function renderCam(){
