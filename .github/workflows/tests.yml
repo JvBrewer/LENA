@@ -37,8 +37,15 @@ jobs:
           arduino-cli lib install PubSubClient@2.8
       - name: Сборка прошивки трекера
         run: arduino-cli compile --fqbn esp32:esp32:esp32 --warnings default --output-dir build firmware/esp32-tracker
+      - name: Сборка прошивки головы робота (сервоприводы LX-16A)
+        run: arduino-cli compile --fqbn esp32:esp32:esp32 --warnings default --output-dir build-head firmware/esp32-robot-head
       - name: Готовый файл прошивки (скачивается со страницы запуска в Actions)
         uses: actions/upload-artifact@v4
         with:
           name: agropilot-tracker-esp32
           path: build/esp32-tracker.ino.merged.bin
+      - name: Готовый файл прошивки головы робота
+        uses: actions/upload-artifact@v4
+        with:
+          name: agropilot-robot-head-esp32
+          path: build-head/esp32-robot-head.ino.merged.bin
