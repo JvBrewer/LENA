@@ -41,7 +41,7 @@ sensors:
   # датчик почвы и датчик ФАР живут на одной линии 4800 с разными адресами, например почва 1, ФАР 2):
   # ppfd:        {driver: soil, unit: 2, table: holding, address: 0, max_age_s: 120}
   # Проверить, правдоподобны ли цифры: python3 -m agropilot.parcheck <показание> [--lux <WB-MS>] [--inside]
-  # CO₂ — с датчика WB-MSW (v3/v4). Выше этого предела AgroPilot проветривает вентилятором или крышкой.
+  # CO₂ — с датчика WB-MSW (v3/v4). Выше предела для культуры AgroPilot проветривает вентилятором или крышкой.
   co2:           {driver: wb, topic: /devices/wb-msw*/controls/CO2}
   # soil_moisture: {driver: soil, unit: 1, table: holding, address: 0, scale: 0.1, max_age_s: 300}
   # soil_temp:     {driver: soil, unit: 1, table: holding, address: 1, dtype: s16, scale: 0.1}
