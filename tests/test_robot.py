@@ -274,3 +274,53 @@ class GreenhouseRobotTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CameraProxyTest(unittest.TestCase):
+    """Видео камеры робота идёт через AgroPilot, а пульт знает, когда кадры перестали приходить."""
+    def test_stream_proxied_and_age_tracked(self):
+        import threading
+        import time as _t
+        import urllib.request
+        from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+        from agropilot.app import Greenhouse, make_handler
+
+        class Cam(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+                self.end_headers()
+                for i in range(5):
+                    body = b"\xff\xd8fake-jpeg-%d\xff\xd9" % i
+                    self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + body + b"\r\n")
+                    self.wfile.flush()
+                    _t.sleep(0.05)
+
+        cam = ThreadingHTTPServer(("127.0.0.1", 0), Cam)
+        threading.Thread(target=cam.serve_forever, daemon=True).start()
+        cfg = copy.deepcopy(config())
+        cfg["mode"] = "sim"
+        cfg["robot"] = dict(cfg.get("robot") or {}, enabled=True,
+                            camera_url="http://127.0.0.1:%d/stream" % cam.server_address[1])
+        gh = Greenhouse(cfg)
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(gh))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            base = "http://127.0.0.1:%d" % srv.server_address[1]
+            r = urllib.request.urlopen(base + "/api/robot/stream/head", timeout=5)
+            self.assertIn("multipart/x-mixed-replace", r.headers["Content-Type"])
+            data = r.read()
+            self.assertIn(b"fake-jpeg-4", data)                           # все кадры дошли через AgroPilot
+            age = gh.robot.live_state()["video_age"]["camera_url"]
+            self.assertLess(age, 2.0)
+            _t.sleep(0.3)
+            self.assertGreater(gh.robot.live_state()["video_age"]["camera_url"], age)   # кадров нет — возраст растёт
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(base + "/api/robot/stream/overview", timeout=5)      # обзорная не настроена
+            self.assertEqual(404, e.exception.code)
+        finally:
+            srv.shutdown()
+            cam.shutdown()

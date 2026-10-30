@@ -250,6 +250,9 @@ body.panel .cb{width:40px;height:40px}
 .teleop .views{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
 .teleop .view{background:var(--surface);border-radius:18px;box-shadow:var(--sunk);padding:8px;position:relative}
 .teleop .view img{width:100%;border-radius:12px;display:block}
+.teleop .views.big-head .view,.teleop .views.big-overview .view{width:100%;max-width:calc(62vh * 4 / 3);margin:0 auto;box-sizing:border-box}
+.teleop .views.big-head{grid-template-columns:1fr}.teleop .views.big-head .view:last-child{display:none}
+.teleop .views.big-overview{grid-template-columns:1fr}.teleop .views.big-overview .view:first-child{display:none}
 .teleop .view .cap{font-size:12px;font-weight:800;color:var(--ink-2);margin:2px 4px 6px}
 .teleop .ctl{display:grid;grid-template-columns:auto auto 1fr;gap:16px;align-items:start}
 .dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:6px}
@@ -449,7 +452,7 @@ const I18N = {
     tpKeys:"Клавиатура: стрелки — X/Y, PgUp/PgDn — вверх/вниз, пробел — стоп. Отпустили кнопку — робот встаёт через 0,4 с.",
     tpSide:"Вид сбоку (ряд у головы)", tpTop:"Вид сверху", tpCamHead:"Камера на голове", tpCamOver:"Обзорная камера",
     tpSim:"Симулятор: вместо видео — схема по положению робота и модели растения.", tpNoHw:"Железо робота ещё не подключено: пульт двигает только схему. Видео появится, когда в настройках робота будут адреса камер.",
-    tpBusy:"Робот выполняет задание — нажмите «Стоп и парковка» в карточке, чтобы рулить вручную.", tpPlantN:"Куст", tpBusyShort:"Робот выполняет плановое задание.", tpTake:"Остановить и рулить самому",
+    tpBusy:"Робот выполняет задание — нажмите «Стоп и парковка» в карточке, чтобы рулить вручную.", tpPlantN:"Куст", tpBusyShort:"Робот выполняет плановое задание.", tpNoVideo:"Нет видео с камеры — переподключаюсь…", tpBig:"Крупнее / как было", tpTake:"Остановить и рулить самому",
     on:"вкл", off:"выкл", manual:"ручн.", auto:"Авто", force:"Вкл 30 мин", chat:"AI-агроном", send:"Спросить", askPh:"Спросите о растениях, урожае или энергии…",
     llmOn:"сейчас отвечает", llmOff:"сейчас отвечает встроенный эксперт (без сети)", journal:"Журнал",
     aiServer:"AI-сервер (Qwen на V100)", wake:"Разбудить AI", srvNow:"Отвечает в чате", srvToday:"Энергия за сегодня", srvSessions:"сеансов",
@@ -496,7 +499,7 @@ const I18N = {
     tpKeys:"Keyboard: arrows — X/Y, PgUp/PgDn — up/down, space — stop. Release a button and the robot stops within 0.4 s.",
     tpSide:"Side view (row at the head)", tpTop:"Top view", tpCamHead:"Head camera", tpCamOver:"Overview camera",
     tpSim:"Simulator: a diagram from the robot position and plant model instead of video.", tpNoHw:"Robot hardware not connected yet: the remote moves only the diagram. Video appears once camera URLs are set in robot settings.",
-    tpBusy:"The robot is running a task — press “Stop and park” on the card to drive manually.", tpPlantN:"Plant", tpBusyShort:"The robot is running a planned task.", tpTake:"Stop it and drive myself",
+    tpBusy:"The robot is running a task — press “Stop and park” on the card to drive manually.", tpPlantN:"Plant", tpBusyShort:"The robot is running a planned task.", tpNoVideo:"No camera video — reconnecting…", tpBig:"Bigger / back", tpTake:"Stop it and drive myself",
     on:"on", off:"off", manual:"manual", auto:"Auto", force:"On 30 min", chat:"AI agronomist", send:"Ask", askPh:"Ask about plants, harvest or energy…",
     llmOn:"answering now", llmOff:"the built-in expert answers now (offline)", journal:"Log",
     aiServer:"AI server (Qwen on V100)", wake:"Wake AI", srvNow:"Chat answered by", srvToday:"Energy today", srvSessions:"sessions",
@@ -821,6 +824,40 @@ function renderRobot(s){
   $("robStop").onclick=async()=>{await api("/api/robot",{action:"stop"}); robMsg=""; poll();};
 }
 
+// ---------- пульт: видео камер робота ----------
+function tpVideo(box, which, alt){
+  const el=$(box); if(el.querySelector("img.tpv")) return;
+  el.innerHTML=`<div style="position:relative"><img class="tpv" alt="${esc(alt)}" style="width:100%;border-radius:12px;display:block;background:#2a2118;min-height:120px">
+    <div class="tpov" style="position:absolute;inset:0;pointer-events:none"></div>
+    <div class="tplost hidden" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;background:rgba(0,0,0,.45);border-radius:12px">${T("tpNoVideo")}</div>
+    <button class="btn ghost sm tpbig" style="position:absolute;right:8px;top:8px" aria-label="${T("tpBig")}">⤢</button></div>`;
+  const img=el.querySelector("img.tpv"), lost=el.querySelector(".tplost");
+  const go=()=>{ el.dataset.started=Date.now(); img.src="/api/robot/stream/"+which+"?t="+Date.now(); };
+  el.tpRetry=go;
+  img.onload=()=>lost.classList.add("hidden");
+  img.onerror=()=>{ lost.classList.remove("hidden"); setTimeout(()=>{ if(tpTimer) go(); },3000); };   // камера пропала — повтор через 3 с
+  el.querySelector(".tpbig").onclick=()=>{ $("teleop").querySelector(".views").classList.toggle("big-"+which); };
+  go();
+}
+function tpStale(box,key,t){
+  // кадры не идут дольше 2,5 с — картинка застыла: показываем «нет видео» и переподключаемся раз в 3 с
+  const el=$(box), lost=el.querySelector(".tplost"); if(!lost) return;
+  const age=(t.video_age||{})[key], since=(Date.now()-(+el.dataset.started||0))/1000;
+  const stale = since>3 && (age==null || age>2.5);
+  lost.classList.toggle("hidden", !stale);
+  if(stale && since>6 && el.tpRetry) el.tpRetry();
+}
+function tpOverlay(t){
+  const ov=document.querySelector("#tpSide .tpov"); if(!ov) return;
+  ov.innerHTML=`<svg viewBox="0 0 100 75" preserveAspectRatio="none" style="width:100%;height:100%">
+    <line x1="50" y1="30" x2="50" y2="45" stroke="#fff" stroke-width=".5" opacity=".85"/><line x1="42.5" y1="37.5" x2="57.5" y2="37.5" stroke="#fff" stroke-width=".5" opacity=".85"/>
+    <circle cx="50" cy="37.5" r="4" fill="none" stroke="#fff" stroke-width=".4" opacity=".85"/></svg>
+    <div style="position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.5);color:#fff;font:700 12px var(--sans,system-ui);padding:4px 8px;border-radius:8px">
+      X ${t.pos[0]} · Y ${t.pos[1]} · Z ${t.z} ${t.brush?" · 🖌":""}</div>
+    ${t.warn?`<div style="position:absolute;left:8px;top:8px;background:rgba(184,58,50,.85);color:#fff;font:800 12px system-ui;padding:4px 8px;border-radius:8px">${esc(t.warn)}</div>`:""}`;
+}
+function tpStopVideo(){ document.querySelectorAll("#teleop img.tpv").forEach(i=>{ i.onerror=null; i.removeAttribute("src"); }); $("tpSide").innerHTML=""; $("tpTop").innerHTML=""; }
+
 // ---------- пульт: подруливание в реальном времени ----------
 let TP=null, tpTimer=null, tpHold=null, tpHeadT=null;
 function tpSend(o){ return api("/api/robot",Object.assign({action:"manual"},o)).then(r=>{ if(r&&r.ok===false&&r.error) $("tpWarn").textContent=r.error; return r; }).catch(()=>{}); }
@@ -842,21 +879,21 @@ function teleopOpen(){
 }
 function teleopClose(){
   clearInterval(tpTimer); clearInterval(tpHold); tpTimer=null;
-  tpSend({op:"release"}); $("teleop").classList.add("hidden"); $("robTeleop")&&$("robTeleop").focus();
+  tpStopVideo(); tpSend({op:"release"}); $("teleop").classList.add("hidden"); $("robTeleop")&&$("robTeleop").focus();
 }
 async function tpPoll(){ try{ TP=await api("/api/robot/live"); tpRender(); }catch(e){} }
 function tpRender(){
   const t=TP; if(!t) return;
   const W=t.field_mm[0], H=t.field_mm[1], plants=(S&&S.robot&&S.robot.plants)||[];
   $("tpPos").textContent=`X ${t.pos[0]} · Y ${t.pos[1]} · Z ${t.z} ${lang==="ru"?"мм":"mm"} · ${T("tpPan")} ${Math.round(t.head.pan)}° · ${T("tpTilt")} ${Math.round(t.head.tilt)}°`;
-  const bn = t.busy? "busy" : (!t.connected? "nohw" : (S&&S.mode==="sim"? "sim" : ""));
+  const bn = t.busy? "busy" : (!t.connected? "nohw" : (S&&S.mode==="sim"&&!t.camera_url&&!t.overview_url? "sim" : ""));
   if($("tpBanner").dataset.k!==bn){ $("tpBanner").dataset.k=bn;
     $("tpBanner").innerHTML = bn==="busy"? `${esc(T("tpBusyShort"))} <button class="btn sm" id="tpTake">${T("tpTake")}</button>` : esc(bn==="nohw"?T("tpNoHw"):bn==="sim"?T("tpSim"):"");
     if(bn==="busy") $("tpTake").onclick=async()=>{ await api("/api/robot",{action:"stop"}); tpPoll(); }; }
   if(!$("tpWarn").dataset.err || t.warn) $("tpWarn").textContent=t.warn||"";
   // вид 1: камера на голове, иначе схема сбоку
   $("tpCap1").textContent = t.camera_url? T("tpCamHead") : T("tpSide");
-  if(t.camera_url){ if(!$("tpSide").querySelector("img")) $("tpSide").innerHTML=`<img alt="${T("tpCamHead")}" src="${esc(t.camera_url)}">`; }
+  if(t.camera_url){ tpVideo("tpSide","head",T("tpCamHead")); tpOverlay(t); tpStale("tpSide","camera_url",t); }
   else {
     const sx=340/W, zk=150/t.z_mm, x0=10, top=26, hx=x0+t.pos[0]*sx, hy=top+t.z*zk;
     const sp=H/Math.max(1,Math.round(Math.sqrt(plants.length)||1));
@@ -878,7 +915,7 @@ function tpRender(){
   }
   // вид 2: обзорная камера, иначе схема сверху
   $("tpCap2").textContent = t.overview_url? T("tpCamOver") : T("tpTop");
-  if(t.overview_url){ if(!$("tpTop").querySelector("img")) $("tpTop").innerHTML=`<img alt="${T("tpCamOver")}" src="${esc(t.overview_url)}">`; }
+  if(t.overview_url){ tpVideo("tpTop","overview",T("tpCamOver")); tpStale("tpTop","overview_url",t); }
   else {
     const sc=200/Math.max(W,H), r=Math.max(10,Math.min(26,t.plant_h/8));
     const ko=(t.keepout||[]).map(k=>`<rect x="${k[0]*sc}" y="${k[1]*sc}" width="${(k[2]-k[0])*sc}" height="${(k[3]-k[1])*sc}" fill="var(--k-heat)" stroke="var(--k-heat-ink)" stroke-dasharray="4 3"/>`).join("");

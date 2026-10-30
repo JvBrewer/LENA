@@ -631,6 +631,11 @@ def make_handler(gh: Greenhouse):
             elif u.path == "/api/robot":
                 with gh.lock:
                     self._json(gh.robot.state(gh.hw.read().time))
+            elif u.path in ("/api/robot/stream/head", "/api/robot/stream/overview"):
+                # видео камер робота идёт через AgroPilot: один адрес для телефона и планшета,
+                # работает и там, где сама камера в другой подсети или недоступна напрямую
+                key = "camera_url" if u.path.endswith("head") else "overview_url"
+                self._proxy_stream(gh.robot.cfg.get(key) or "", gh.robot.video_seen, key)
             elif u.path == "/api/robot/live":
                 with gh.lock:
                     self._json(gh.robot.live_state())
@@ -638,6 +643,32 @@ def make_handler(gh: Greenhouse):
                 self._json(gh.history_since(float(q.get("hours", ["48"])[0])))
             else:
                 self._json({"error": "not found"}, 404)
+
+        def _proxy_stream(self, url: str, seen: dict, key: str):
+            import urllib.request
+            if not url.startswith(("http://", "https://")):
+                self._json({"error": "camera not configured"}, 404)
+                return
+            try:
+                src = urllib.request.urlopen(url, timeout=5)
+            except Exception as e:                 # камера выключена или адрес неверный
+                self._json({"error": "camera unreachable: %s" % e}, 502)
+                return
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", src.headers.get("Content-Type", "multipart/x-mixed-replace"))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                while True:
+                    chunk = src.read1(65536) if hasattr(src, "read1") else src.read(4096)
+                    if not chunk:
+                        break
+                    seen[key] = time.monotonic()        # пульт видит, если кадры перестали идти
+                    self.wfile.write(chunk)
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass                                # человек закрыл пульт
+            finally:
+                src.close()
 
         def do_POST(self):
             u = urlparse(self.path)

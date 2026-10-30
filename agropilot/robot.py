@@ -196,6 +196,7 @@ class Robot:
         self.warn = ""
         self.ctx_last: dict = {}
         self.clock = time.monotonic
+        self.video_seen: Dict[str, float] = {}   # когда от камеры пришёл последний кусок видео
         self.rescue = False                # робот не успевает: почва ниже нормы на 10 % — поливает насос
 
     # ---------- задания ----------
@@ -441,7 +442,9 @@ class Robot:
                 "camera_url": self.cfg.get("camera_url") or "", "overview_url": self.cfg.get("overview_url") or "",
                 "water_today_ml": round(self.water_today_ml), "keepout": self.cfg.get("keepout") or [],
                 # на настоящей теплице, пока реальный робот не подключён, пульт двигает только схему
-                "connected": self.hw is not None, "deadman_s": self.cfg["deadman_s"]}
+                "connected": self.hw is not None, "deadman_s": self.cfg["deadman_s"],
+                # сколько секунд нет кадров; застывшая картинка выглядит живой — пульт должен это показать
+                "video_age": {k: round(time.monotonic() - v, 1) for k, v in self.video_seen.items()}}
 
     # ---------- один шаг ----------
     def tick(self, now: float, dt: float, hour: float, ctx: dict, eng=None) -> None:
