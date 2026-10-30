@@ -257,7 +257,8 @@ risks: {heat_stress_above: 30, cold_stress_below: 12, disease_rh_hours: 6}
 
 ## Стартовый набор на Wiren Board
 
-`hardware/wirenboard-starter.yaml` — щит первого этапа, как на схеме `docs/wirenboard-starter-scheme.png`:
+`hardware/wirenboard-starter.yaml` — щит первого этапа (датчики почвы и ФАР с Али заводятся в Wiren Board по шаблонам
+`deploy/wirenboard/`), как на схеме `docs/wirenboard-starter-scheme.png`:
 блок питания Mean Well NDR-240-24 (24 В, 240 Вт), Wiren Board 8, реле WB-MRPS6/S, датчик воздуха WB-MSW
 (температура, влажность, свет, CO₂). Все нагрузки на 24 В: K1 — свет, K2 — вентилятор, K3 — насос, K4 — обогрев,
 K5/K6 — крышка теплицы на линейном актуаторе. Адреса модулей вписывать не нужно: `*` в имени устройства, и AgroPilot

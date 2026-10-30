@@ -13,19 +13,9 @@ drivers:
     host: 127.0.0.1
     port: 1883
     preset: wirenboard
-  # Датчик почвы RS-485 «7 в 1» (влажность, температура, EC, pH, NPK; HaliIoT/Halisense с Али).
-  # Без него AgroPilot не знает, сухо ли в грунте, и сам не поливает — насос только вручную.
-  # Карту регистров у таких датчиков продавцы меняют: ниже самая частая (0 — влажность ×0,1, 1 — температура ×0,1,
-  # 2 — EC, 3 — pH ×0,1, 4/5/6 — N/P/K). Сверьте с инструкцией продавца или сканером Modbus в Wiren Board.
-  # На одной линии с датчиком ФАР (у обоих по умолчанию адрес 1, 4800) — одному из них смените адрес.
-  # soil:
-  #   type: modbus
-  #   transport: rtu
-  #   serial: /dev/ttyRS485-2
-  #   baudrate: 4800            # у многих дешёвых датчиков 4800; если не отвечает — попробуйте 9600
-  #   parity: N
-  #   timeout_s: 0.5
-  #   poll_s: 10
+  # Датчики с Али (почва «7 в 1» и ФАР) опрашивает сам Wiren Board по шаблонам из deploy/wirenboard/,
+  # а AgroPilot берёт значения из MQTT. Поэтому отдельный драйвер Modbus здесь не нужен:
+  # одну линию RS-485 не должны опрашивать две программы сразу.
   # Второй этап — Victron SmartSolar MPPT 150/45 по кабелю «VE.Direct to USB interface»:
   # victron:
   #   type: vedirect
@@ -36,18 +26,14 @@ sensors:
   air_temp:      {driver: wb, topic: /devices/wb-ms*/controls/Temperature, max_age_s: 120}
   air_rh:        {driver: wb, topic: /devices/wb-ms*/controls/Humidity}
   lux:           {driver: wb, topic: /devices/wb-ms*/controls/Illuminance}
-  # Датчик ФАР RS-GH-N01-AL (Renke, «光合有效辐射», с Али): сразу мкмоль/м²·с, регистр 0, множитель 1,
-  # по умолчанию адрес 1, 4800 бод 8N1. Если он уже заведён в Wiren Board (wb-mqtt-serial) — читаем из MQTT;
-  # имя устройства и канала посмотрите в веб-интерфейсе WB → «Устройства» и впишите сюда:
-  # ppfd:        {driver: wb, topic: /devices/ИМЯ_УСТРОЙСТВА/controls/ИМЯ_КАНАЛА, max_age_s: 120}
-  # Если не заведён — AgroPilot прочтёт его сам на линии RS-485 2 (раскомментируйте драйвер soil выше —
-  # датчик почвы и датчик ФАР живут на одной линии 4800 с разными адресами, например почва 1, ФАР 2):
-  # ppfd:        {driver: soil, unit: 2, table: holding, address: 0, max_age_s: 120}
-  # Проверить, правдоподобны ли цифры: python3 -m agropilot.parcheck <показание> [--lux <WB-MS>] [--inside]
+  # Датчик ФАР RS-GH-N01-AL: сразу мкмоль/м²·с (шаблон deploy/wirenboard/config-par-sensor.json).
+  # Проверить, правдоподобны ли цифры: python3 -m agropilot.parcheck <показание> [--lux <WB-MSW>] [--inside]
+  ppfd:          {driver: wb, topic: /devices/par_sensor_*/controls/PAR, max_age_s: 120}
   # CO₂ — с датчика WB-MSW (v3/v4). Выше предела для культуры AgroPilot проветривает вентилятором или крышкой.
   co2:           {driver: wb, topic: /devices/wb-msw*/controls/CO2}
-  # soil_moisture: {driver: soil, unit: 1, table: holding, address: 0, scale: 0.1, max_age_s: 300}
-  # soil_temp:     {driver: soil, unit: 1, table: holding, address: 1, dtype: s16, scale: 0.1}
+  # Датчик почвы «7 в 1» (шаблон deploy/wirenboard/config-soil-sensor.json). Влажность почвы — основа автополива.
+  soil_moisture: {driver: wb, topic: /devices/soil_sensor_*/controls/Humidity, max_age_s: 300}
+  soil_temp:     {driver: wb, topic: /devices/soil_sensor_*/controls/Temperature, max_age_s: 300}
   # Поплавок бака: у WB-MRPS6 нет входов, поэтому — на вход A1 самого Wiren Board 8
   # (замкнут = вода есть → 100 %). Точное имя канала посмотрите в веб-интерфейсе WB: «Устройства».
   # tank_level:  {driver: wb, topic: /devices/wb-gpio/controls/A1_IN, scale: 100}

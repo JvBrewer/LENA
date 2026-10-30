@@ -1,0 +1,75 @@
+{
+    "title": "Soil TH Sensor",
+    "device_type": "soil_sensor",
+    "group": "g-climate-sensor",
+    "device": {
+        "name": "Датчик почвы",
+        "id": "soil_sensor",
+        "protocol": "modbus",
+        "response_timeout_ms": 300,
+        "frame_timeout_ms": 0,
+        "channels": [
+            {
+                "name": "Temperature",
+                "reg_type": "holding",
+                "address": 1,
+                "format": "s16",
+                "scale": 0.1,
+                "type": "temperature"
+            },
+            {
+                "name": "Humidity",
+                "reg_type": "holding",
+                "address": 0,
+                "format": "u16",
+                "scale": 0.1,
+                "type": "rel_humidity"
+            },
+			{
+				"name": "Conductivity",
+				"reg_type": "holding",
+				"address": 2,
+				"format": "u16",
+				"scale": 1,
+				"type": "value",
+				"units": "uS/cm"
+			},
+			{
+                "name": "pH",
+                "reg_type": "holding",
+                "address": 3,
+                "format": "u16",
+                "scale": 0.1,
+				"type": "value",
+                "units": "pH"
+            },
+			{
+                "name": "Nitrogen",
+                "reg_type": "holding",
+                "address": 4,
+                "format": "u16",
+                "scale": 1,
+				"type": "value",
+                "units": "mg/kg"
+            },
+			{
+                "name": "Phosphorus",
+                "reg_type": "holding",
+                "address": 5,
+                "format": "u16",
+                "scale": 1,
+				"type": "value",
+                "units": "mg/kg"
+            },
+            {
+                "name": "Potassium",
+                "reg_type": "holding",
+                "address": 6,
+                "format": "u16",
+                "scale": 1,
+				"type": "value",
+                "units": "mg/kg"
+            }
+        ]
+    }
+}

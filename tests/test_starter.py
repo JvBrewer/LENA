@@ -1,4 +1,4 @@
-"""Стартовый набор Wiren Board: поиск модулей по «*», вентилятор вместо форточки, питание от сети."""
+"""Стартовый набор Wiren Board: поиск модулей по «*», датчики с Али через wb-mqtt-serial, крышка, питание от сети."""
 import os
 import shutil
 import tempfile
@@ -64,12 +64,18 @@ class StarterFieldTest(unittest.TestCase):
     def test_readings_relays_and_lid(self):
         for k, v in (("Temperature", "26.5"), ("Humidity", "71"), ("Illuminance", "5400"), ("CO2", "640")):
             self.broker.send("/devices/wb-msw-v4_33/controls/" + k, v)
+        self.broker.send("/devices/soil_sensor_1/controls/Humidity", "34.5")        # шаблон из deploy/wirenboard
+        self.broker.send("/devices/soil_sensor_1/controls/Temperature", "17.2")
+        self.broker.send("/devices/par_sensor_2/controls/PAR", "212")
         for k in range(1, 7):
             self.broker.send("/devices/wb-mrps6_120/controls/K%d" % k, "0")
         r = self.hw.read()
         self.assertAlmostEqual(26.5, r.air_temp)
         self.assertAlmostEqual(71, r.air_rh)
         self.assertEqual(640, r.co2)
+        self.assertAlmostEqual(34.5, r.soil_moisture)
+        self.assertAlmostEqual(17.2, r.soil_temp)
+        self.assertAlmostEqual(212, r.ppfd)                         # ФАР с датчика, а не пересчёт из люксов
         self.assertEqual("two_relays", self.hw.window_type)
         self.hw.apply(Commands(window=100, fan=True, led=100))
         self.assertEqual(["1"], self.relay(1))                       # K1 — свет
@@ -86,6 +92,16 @@ class StarterFieldTest(unittest.TestCase):
     def test_ms_and_msw_both_match(self):
         self.broker.send("/devices/wb-msw-v4_25/controls/Temperature", "21.0")
         self.assertAlmostEqual(21.0, self.hw.read().air_temp)
+
+
+class TemplatesTest(unittest.TestCase):
+    def test_wb_templates_valid(self):
+        import json
+        par = json.load(open("deploy/wirenboard/config-par-sensor.json"))["device"]["channels"][0]
+        self.assertEqual((0, 1), (par["address"], par["scale"]))       # по инструкции Renke: регистр 0, без множителя
+        soil = json.load(open("deploy/wirenboard/config-soil-sensor.json"))["device"]["channels"]
+        addrs = [c["address"] for c in soil]
+        self.assertEqual(sorted(addrs), list(range(7)))                 # 7 разных регистров, без повторов
 
 
 class MainsPowerTest(unittest.TestCase):
