@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgroPilot</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1F5C3A">
+<link rel="icon" type="image/png" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AgroPilot">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 /* Стиль «Сад»: тёплый светлый фон, глубокий зелёный, засечки в заголовках и цифрах,
    пастельные плашки по смыслу (тепло — персик, вода — небо, солнце — масло, растение — мята), мягкий объём. */
@@ -113,6 +121,7 @@ select{background:var(--surface);border:0;box-shadow:var(--press);border-radius:
 .tile .lbl{font-size:13px;font-weight:800;color:var(--ink-2)}
 .tile .val{font-family:var(--serif);font-size:36px;font-weight:600;letter-spacing:-.01em;margin:2px 0;line-height:1.15}
 .tile .sub{font-size:13px;color:var(--ink-2)}
+.deg{font-family:"Nunito",sans-serif;font-weight:700;font-size:.7em;vertical-align:.35em;margin-left:1px}
 .tile.k-heat{background:var(--k-heat)} .tile.k-heat .lbl{color:var(--k-heat-ink)}
 .tile.k-water{background:var(--k-water)} .tile.k-water .lbl{color:var(--k-water-ink)}
 .tile.k-sun{background:var(--k-sun)} .tile.k-sun .lbl{color:var(--k-sun-ink)}
@@ -217,6 +226,23 @@ label.sw input:focus-visible+span{outline:2px solid var(--s1);outline-offset:2px
 .wiz{margin-top:12px;padding:14px;border-radius:18px;background:var(--page);font-size:14px;box-shadow:var(--sunk)}
 .wiz ol{margin:6px 0 0;padding-left:20px}.wiz li{margin:8px 0}.wiz .res{display:block;margin-top:4px;font-size:13px}
 .set-actions{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 0;background:var(--page);margin-top:6px}
+/* режим панели: планшет на стене или у теплицы — только главное, крупно */
+body.panel .wrap{max-width:none;padding:18px 24px}
+body.panel footer,body.panel #simCtl,body.panel #setBtn,body.panel #lang,body.panel #modePill,body.panel .brand small,
+body.panel .row-charts,body.panel .row-chat,body.panel .row-energy>.grid,body.panel #stopBtn,body.panel #upcoming{display:none!important}
+body.panel #clock{font-size:18px;padding:10px 16px}
+body.panel{font-size:17px}
+@media (min-width:900px){
+  body.panel #run{grid-template-columns:repeat(12,minmax(0,1fr))}
+  body.panel .hero-card{grid-column:1/8}
+  body.panel .row-tasks{grid-column:8/13;grid-row:1/3;grid-template-columns:1fr;align-content:start}
+  body.panel .tiles{grid-column:1/8}
+  body.panel .row-energy{grid-column:1/13;grid-template-columns:1fr}
+}
+body.panel .hero .nm{font-size:46px}
+body.panel .tile .val{font-size:44px}
+body.panel .tasks .t{font-size:16px;min-height:64px}
+body.panel .cb{width:40px;height:40px}
 @media (max-width:520px){.frow{flex-wrap:wrap}.frow .ctl{width:100%;justify-content:flex-end}.frow input[type=text],.frow input[type=password]{width:100%}.wrap{padding:16px 14px}.pick-title{font-size:30px}}
 </style>
 </head>
@@ -234,10 +260,14 @@ label.sw input:focus-visible+span{outline:2px solid var(--s1);outline-offset:2px
       <select id="scenario"></select>
       <span class="seg" id="speeds"></span>
     </span>
+    <button class="btn ghost sm" id="panelBtn" type="button"><span aria-hidden="true">▣</span> <span id="panelLbl"></span></button>
+    <button class="btn ghost sm" id="fullBtn" type="button" hidden><span data-i18n="fullscreen"></span></button>
     <button class="btn ghost sm" id="setBtn" type="button">⚙️ <span data-i18n="settings"></span></button>
     <span class="seg" id="lang"><button data-l="ru">RU</button><button data-l="en">EN</button></span>
   </div>
 </header>
+
+<div class="banner hidden" id="offBanner" role="status" style="margin-bottom:14px;background:var(--k-heat);color:var(--k-heat-ink)"></div>
 
 <!-- настройки -->
 <section id="settings" class="hidden">
@@ -274,7 +304,7 @@ label.sw input:focus-visible+span{outline:2px solid var(--s1);outline-offset:2px
     <div class="fc" id="forecast"></div>
   </div>
 
-  <div class="grid two">
+  <div class="grid two row-tasks">
     <div class="card tasks tasks-card"><h3 data-i18n="tasks"></h3><div id="tasks"></div><div id="upcoming"></div></div>
     <div class="card">
       <h3 data-i18n="aiNow"></h3>
@@ -285,7 +315,7 @@ label.sw input:focus-visible+span{outline:2px solid var(--s1);outline-offset:2px
 
   <div class="grid tiles" id="tiles"></div>
 
-  <div class="grid two">
+  <div class="grid two row-energy">
     <div class="card energy-card">
       <h3 data-i18n="energy"></h3>
       <div id="energy"></div>
@@ -296,7 +326,7 @@ label.sw input:focus-visible+span{outline:2px solid var(--s1);outline-offset:2px
     </div>
   </div>
 
-  <div class="card">
+  <div class="card row-charts">
     <div class="chart-head">
       <h3 style="margin:0" data-i18n="charts"></h3>
       <span class="seg" id="range"><button data-h="24">24 ч</button><button data-h="72">3 д</button><button data-h="168">7 д</button><button data-h="720">30 д</button></span>
@@ -308,7 +338,7 @@ label.sw input:focus-visible+span{outline:2px solid var(--s1);outline-offset:2px
     </div>
   </div>
 
-  <div class="grid two">
+  <div class="grid two row-chat">
     <div class="card chat">
       <h3 data-i18n="chat"></h3>
       <div class="msgs" id="msgs"></div>
@@ -340,7 +370,7 @@ const I18N = {
     charts:"Графики", chTemp:"Температура, °C", chSoil:"Влажность почвы, %", chEnergy:"Энергия, Вт", outdoor:"снаружи", inside:"в теплице", soc:"АКБ",
     tasks:"Ваши задачи", noTasks:"Сейчас от вас ничего не нужно", upcoming:"Скоро", srcProfile:"профиль", srcAi:"AI", high:"важно",
     camera:"Камера и зрение", cover:"покрытие", green:"зелень", yellow:"пожелтение", spots:"пятна", fruits:"плодов", emerged:"всходы", notYet:"ещё нет", yes:"есть",
-    settings:"Настройки", back:"← К теплице", save:"Сохранить", factory:"Заводские настройки", saved:"Сохранено ✓",
+    panel:"Панель", panelExit:"Выйти из панели", fullscreen:"Во весь экран", offlineBanner:"Нет связи с теплицей. Проверьте Wi-Fi — данные обновятся, как только связь вернётся", settings:"Настройки", back:"← К теплице", save:"Сохранить", factory:"Заводские настройки", saved:"Сохранено ✓",
     setSub:"Изменения сохраняются отдельно от заводского файла config.yaml и применяются сразу.", afterRestart:"после перезапуска",
     restartNote:"Часть изменений вступит в силу после перезапуска AgroPilot", fixErrors:"Исправьте поля, отмеченные красным",
     secretSet:"задан ✓ (вставьте новый, чтобы заменить)", secretEnv:"задан в настройках сервиса", secretNone:"не задан",
@@ -375,7 +405,7 @@ const I18N = {
     charts:"Charts", chTemp:"Temperature, °C", chSoil:"Soil moisture, %", chEnergy:"Energy, W", outdoor:"outside", inside:"inside", soc:"Battery",
     tasks:"Your tasks", noTasks:"Nothing needed from you right now", upcoming:"Coming up", srcProfile:"profile", srcAi:"AI", high:"important",
     camera:"Camera & vision", cover:"cover", green:"greenness", yellow:"yellowing", spots:"spots", fruits:"fruits", emerged:"seedlings", notYet:"not yet", yes:"yes",
-    settings:"Settings", back:"← Back to greenhouse", save:"Save", factory:"Factory settings", saved:"Saved ✓",
+    panel:"Panel", panelExit:"Exit panel", fullscreen:"Full screen", offlineBanner:"No connection to the greenhouse. Check Wi-Fi — data will refresh once it is back", settings:"Settings", back:"← Back to greenhouse", save:"Save", factory:"Factory settings", saved:"Saved ✓",
     setSub:"Changes are stored separately from the factory config.yaml and apply immediately.", afterRestart:"after restart",
     restartNote:"Some changes take effect after AgroPilot restarts", fixErrors:"Fix the fields marked in red",
     secretSet:"set ✓ (paste a new one to replace)", secretEnv:"set in the service file", secretNone:"not set",
@@ -441,6 +471,7 @@ function applyI18n(){
   document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l===lang));
   $("chips").innerHTML = T("q").map(q => `<button class="chip" type="button">${esc(q)}</button>`).join("");
   $("chips").querySelectorAll(".chip").forEach(c => c.onclick = () => ask(c.textContent));
+  $("panelLbl").textContent = T(document.body.classList.contains("panel") ? "panelExit" : "panel");
   renderPick(); if(S) render(); if(settingsOpen && !Object.keys(dirty).length) renderSettings();
 }
 $("lang").onclick = e => { const l=e.target.dataset.l; if(!l) return; lang=l; try{localStorage.setItem("ap-lang",l)}catch(_){}
@@ -561,7 +592,7 @@ function render(){
   const dli = g.dli.sun+g.dli.led, dliT = s.energy.dli_target || (sp?sp.dli:0);
   const v = vpd(r.air_temp, r.air_rh);
   $("tiles").innerHTML = [
-    tile(T("air"), fmt(r.air_temp)+"°", sp? `${T("target")} ${fmt(sp.temp_target)}°`:"", sp?meter(r.air_temp, sp.temp_target-1.5, sp.temp_target+1.5, sp.cold_stress-3, sp.heat_stress+3):"", "heat"),
+    tile(T("air"), fmt(r.air_temp)+'<span class="deg">°</span>', sp? `${T("target")} ${fmt(sp.temp_target)}°`:"", sp?meter(r.air_temp, sp.temp_target-1.5, sp.temp_target+1.5, sp.cold_stress-3, sp.heat_stress+3):"", "heat"),
     tile(T("rh"), fmt(r.air_rh,0)+"%", `VPD ${fmt(v,2)} ${lang==="ru"?"кПа":"kPa"}`, sp?meter(r.air_rh,sp.rh_min,sp.rh_max,30,100):"", "water"),
     tile(T("soil"), fmt(r.soil_moisture,0)+"%", sp?`${T("norm")} ${sp.soil_min}–${sp.soil_max}%`+(s.ai.next_irrigation_h!=null && s.ai.next_irrigation_h<72?` · ${T("nextWater")} ${fmt(s.ai.next_irrigation_h,0)} ${T("h")}`:""):"", sp?meter(r.soil_moisture,sp.soil_min,sp.soil_max,20,100):"", "water"),
     tile(T("light"), fmt(dli,1)+(dliT?` / ${fmt(dliT,0)}`:""), `${lang==="ru"?"моль/м²":"mol/m²"} · ${T("sun")} ${fmt(g.dli.sun,1)} · ${T("led")} ${fmt(g.dli.led,1)}`, dliT?meter(Math.min(dli,dliT*1.3),dliT*0.9,dliT*1.1,0,dliT*1.3):"", "sun"),
@@ -769,11 +800,38 @@ $("setSave").onclick=async()=>{
 };
 $("setReset").onclick=async()=>{ if(!confirm(T("factoryAsk"))) return; await api("/api/settings/reset",{}); SET=await api("/api/settings"); dirty={}; renderSettings(); };
 
-async function poll(){ try{ S = await api("/api/state"); render(); }catch(e){ console.error(e); } }
+// ---------- режим панели (планшет) ----------
+let wakeLock = null;
+function setPanel(on){
+  document.body.classList.toggle("panel", on);
+  $("panelLbl").textContent = T(on ? "panelExit" : "panel");
+  $("fullBtn").hidden = !on || !document.documentElement.requestFullscreen;
+  try{ localStorage.setItem("ap-panel", on ? "1" : "0"); }catch(_){}
+  if(on && "wakeLock" in navigator){          // экран не гаснет (нужен https или localhost)
+    navigator.wakeLock.request("screen").then(w => wakeLock = w).catch(()=>{});
+  } else if(!on && wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; }
+  if(!on && document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+$("panelBtn").onclick = () => setPanel(!document.body.classList.contains("panel"));
+$("fullBtn").onclick = () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(()=>{});
+document.addEventListener("visibilitychange", () => {   // после блокировки экрана — снова не гасим
+  if(document.visibilityState === "visible" && document.body.classList.contains("panel") && "wakeLock" in navigator)
+    navigator.wakeLock.request("screen").then(w => wakeLock = w).catch(()=>{});
+});
+(() => {
+  const q = new URLSearchParams(location.search).get("panel");
+  let saved = null; try{ saved = localStorage.getItem("ap-panel"); }catch(_){}
+  setPanel(q === "1" || (q === null && saved === "1"));
+})();
+if("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+
+async function poll(){ try{ S = await api("/api/state"); render(); $("offBanner").classList.add("hidden"); }
+  catch(e){ $("offBanner").textContent = T("offlineBanner"); $("offBanner").classList.remove("hidden"); } }
 async function loadHist(){ try{ hist = await api("/api/history?hours="+rangeH); renderCharts(); }catch(e){ console.error(e); } }
 (async()=>{
   // сервер мог ещё запускаться — пробуем несколько раз, чтобы экран выбора не остался пустым
-  for(let i=0;i<20 && !profiles.length;i++){ try{ profiles = await api("/api/profiles"); }catch(e){ await new Promise(r=>setTimeout(r,1000)); } }
+  for(let i=0;i<20 && !profiles.length;i++){ try{ profiles = await api("/api/profiles"); }
+    catch(e){ $("offBanner").textContent = T("offlineBanner"); $("offBanner").classList.remove("hidden"); await new Promise(r=>setTimeout(r,1000)); } }
   document.querySelectorAll("#range button").forEach(b=>b.classList.toggle("on",+b.dataset.h===rangeH));
   applyI18n(); await poll(); loadHist();
   setInterval(poll, 1000); setInterval(loadHist, 4000);

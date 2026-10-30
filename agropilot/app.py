@@ -523,6 +523,21 @@ class Greenhouse:
         return res
 
 
+# Файлы интерфейса, которые сервер отдаёт как есть: путь → (файл в web/, тип, кэширование)
+STATIC = {
+    "/fonts/Nunito.ttf": ("fonts/Nunito.ttf", "font/ttf", "max-age=604800"),
+    "/fonts/PlayfairDisplay.ttf": ("fonts/PlayfairDisplay.ttf", "font/ttf", "max-age=604800"),
+    "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json", "no-cache"),
+    "/sw.js": ("sw.js", "text/javascript; charset=utf-8", "no-cache"),
+    "/icons/icon-192.png": ("icons/icon-192.png", "image/png", "max-age=604800"),
+    "/icons/icon-512.png": ("icons/icon-512.png", "image/png", "max-age=604800"),
+    "/icons/maskable-512.png": ("icons/maskable-512.png", "image/png", "max-age=604800"),
+    "/icons/apple-touch-icon.png": ("icons/apple-touch-icon.png", "image/png", "max-age=604800"),
+    "/icons/favicon-32.png": ("icons/favicon-32.png", "image/png", "max-age=604800"),
+    "/favicon.ico": ("icons/favicon-32.png", "image/png", "max-age=604800"),
+}
+
+
 def make_handler(gh: Greenhouse):
     web_dir = os.path.join(ROOT, "web")
 
@@ -554,13 +569,16 @@ def make_handler(gh: Greenhouse):
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
-            elif u.path in ("/fonts/Nunito.ttf", "/fonts/PlayfairDisplay.ttf"):
-                # шрифты лежат в проекте: интерфейс красив и без интернета
-                with open(os.path.join(web_dir, "fonts", os.path.basename(u.path)), "rb") as f:
+            elif u.path in STATIC:
+                # шрифты, иконки, манифест и сервис-воркер лежат в проекте: всё работает без интернета
+                rel, ctype, cache = STATIC[u.path]
+                with open(os.path.join(web_dir, rel), "rb") as f:
                     body = f.read()
                 self.send_response(200)
-                self.send_header("Content-Type", "font/ttf")
-                self.send_header("Cache-Control", "max-age=604800")
+                self.send_header("Content-Type", ctype)
+                self.send_header("Cache-Control", cache)
+                if u.path == "/sw.js":
+                    self.send_header("Service-Worker-Allowed", "/")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
