@@ -68,6 +68,10 @@ SCHEMA: List[dict] = [
         {"key": "robot.irrigation", "type": "select", "ru": "Кто поливает", "en": "Who waters",
          "options": [["pump", "насос по датчику почвы", "pump by soil sensor"],
                      ["robot", "робот под каждый куст", "robot at each plant"]]},
+        {"key": "robot.camera_url", "type": "text", "ru": "Видео с камеры на голове", "en": "Head camera stream",
+         "placeholder": "http://192.168.1.60:81/stream", "hint_ru": "MJPEG-поток для пульта; пусто — схема", "hint_en": "MJPEG stream for the remote; empty — diagram"},
+        {"key": "robot.overview_url", "type": "text", "ru": "Видео с обзорной камеры", "en": "Overview camera stream",
+         "placeholder": "http://192.168.1.61:81/stream"},
     ]},
     {"id": "telegram", "ru": "Telegram", "en": "Telegram", "icon": "✈️", "fields": [
         {"key": "telegram.enabled", "type": "bool", "ru": "Присылать сообщения в Telegram", "en": "Send Telegram messages"},

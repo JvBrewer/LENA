@@ -172,6 +172,8 @@ class Greenhouse:
             if act == "stop":
                 self.robot.stop(now, ctx)
                 return {"ok": True}
+            if act == "manual":
+                return self.robot.manual(b, now, ctx)
             if act == "cancel":
                 return {"ok": self.robot.cancel(int(b["id"]))}
             if act == "enable":
@@ -493,6 +495,8 @@ class Greenhouse:
             rb = self.cfg.get("robot") or {}
             self.robot.enabled = bool(rb.get("enabled", self.robot.enabled))
             self.robot.cfg["irrigation"] = rb.get("irrigation", self.robot.cfg["irrigation"])
+            for k in ("camera_url", "overview_url"):
+                self.robot.cfg[k] = rb.get(k, self.robot.cfg.get(k, ""))
         if any(k.startswith("telegram.") for k in res["changed"]):
             self.restart_bot()
         self.restart_pending = sorted(set(self.restart_pending) | set(res["restart_needed"]))
@@ -627,6 +631,9 @@ def make_handler(gh: Greenhouse):
             elif u.path == "/api/robot":
                 with gh.lock:
                     self._json(gh.robot.state(gh.hw.read().time))
+            elif u.path == "/api/robot/live":
+                with gh.lock:
+                    self._json(gh.robot.live_state())
             elif u.path == "/api/history":
                 self._json(gh.history_since(float(q.get("hours", ["48"])[0])))
             else:

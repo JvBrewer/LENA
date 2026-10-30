@@ -244,6 +244,25 @@ body.panel .tile .val{font-size:44px}
 body.panel .tasks .t{font-size:16px;min-height:64px}
 body.panel .cb{width:40px;height:40px}
 @media (max-width:520px){.frow{flex-wrap:wrap}.frow .ctl{width:100%;justify-content:flex-end}.frow input[type=text],.frow input[type=password]{width:100%}.wrap{padding:16px 14px}.pick-title{font-size:30px}}
+/* пульт робота */
+.teleop{position:fixed;inset:0;z-index:50;background:rgba(27,42,32,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}
+.teleop .sheet{background:var(--page);border-radius:var(--radius);box-shadow:var(--lift);max-width:1040px;width:100%;padding:16px;display:grid;gap:14px}
+.teleop .views{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
+.teleop .view{background:var(--surface);border-radius:18px;box-shadow:var(--sunk);padding:8px;position:relative}
+.teleop .view img{width:100%;border-radius:12px;display:block}
+.teleop .view .cap{font-size:12px;font-weight:800;color:var(--ink-2);margin:2px 4px 6px}
+.teleop .ctl{display:grid;grid-template-columns:auto auto 1fr;gap:16px;align-items:start}
+.dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:6px}
+.dpad button,.zpad button{font-size:22px;border-radius:14px;border:0;background:var(--surface);box-shadow:var(--press);color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.dpad button:active,.zpad button:active,.dpad button.held,.zpad button.held{background:var(--accent);color:var(--accent-ink);box-shadow:var(--sunk)}
+.zpad{display:grid;grid-template-rows:repeat(2,85px);gap:6px;width:72px}
+.zpad button{font-size:15px;font-weight:800}
+.teleop .sliders{display:grid;gap:8px}
+.teleop .sliders label{display:grid;grid-template-columns:110px 1fr 46px;gap:8px;align-items:center;font-size:13px;font-weight:700;color:var(--ink-2)}
+.teleop .stopbig{background:var(--crit);color:#fff;font-weight:900;font-size:16px;border:0;border-radius:16px;min-height:52px;padding:0 22px;box-shadow:var(--press);cursor:pointer}
+.teleop .warn{color:var(--k-heat-ink);font-weight:800;font-size:14px;min-height:1.3em}
+@media (max-width:760px){.teleop .views{grid-template-columns:1.3fr 1fr;gap:8px}.teleop .view .cap{font-size:11px}.teleop .view svg{max-height:150px}
+  .dpad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px)}.zpad{grid-template-rows:repeat(2,79px)}.teleop .ctl{grid-template-columns:auto auto}.teleop .sliders{grid-column:1/3}.teleop{padding:0}.teleop .sheet{border-radius:0}}
 </style>
 </head>
 <body>
@@ -358,6 +377,44 @@ body.panel .cb{width:40px;height:40px}
 </div>
 <div class="tip" id="tip"></div>
 
+<div class="teleop hidden" id="teleop" role="dialog" aria-modal="true" aria-labelledby="tpTitle">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h3 id="tpTitle" style="margin:0" data-i18n="tpTitle"></h3>
+      <div style="display:flex;gap:8px;align-items:center"><span id="tpPos" class="ink2" style="font-size:13px;font-weight:700"></span>
+        <button class="btn ghost sm" id="tpClose" data-i18n="tpClose"></button></div>
+    </div>
+    <div id="tpBanner" class="ink2" style="font-size:13px"></div>
+    <div class="views">
+      <div class="view"><div class="cap" id="tpCap1"></div><div id="tpSide"></div></div>
+      <div class="view"><div class="cap" id="tpCap2"></div><div id="tpTop"></div></div>
+    </div>
+    <div class="warn" id="tpWarn" role="status" aria-live="polite"></div>
+    <div class="ctl">
+      <div class="dpad" aria-label="X / Y">
+        <span></span><button data-v="0,-1,0" aria-label="назад / back">▲</button><span></span>
+        <button data-v="-1,0,0" aria-label="влево / left">◀</button><button class="stopc" id="tpStopSmall" aria-label="стоп / stop" style="font-size:14px;font-weight:900">■</button><button data-v="1,0,0" aria-label="вправо / right">▶</button>
+        <span></span><button data-v="0,1,0" aria-label="вперёд / forward">▼</button><span></span>
+      </div>
+      <div class="zpad"><button data-v="0,0,-1" id="tpUp"></button><button data-v="0,0,1" id="tpDown"></button></div>
+      <div class="sliders">
+        <label><span data-i18n="tpSpeed"></span><input type="range" id="tpSpeed" min="10" max="100" step="10" value="60"><b id="tpSpeedV">60%</b></label>
+        <label><span data-i18n="tpPan"></span><input type="range" id="tpPan" min="20" max="220" step="1"><b id="tpPanV"></b></label>
+        <label><span data-i18n="tpTilt"></span><input type="range" id="tpTilt" min="60" max="170" step="1"><b id="tpTiltV"></b></label>
+        <label><span data-i18n="tpNozzle"></span><input type="range" id="tpNozzle" min="40" max="140" step="1"><b id="tpNozzleV"></b></label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <button class="btn sm" id="tpBrush" data-i18n="tpBrush"></button>
+          <button class="btn sm" id="tpWater"></button><input type="number" id="tpMl" min="10" max="300" step="10" value="50" style="width:70px" aria-label="мл">
+          <select id="tpPlant" aria-label="куст"></select><button class="btn ghost sm" id="tpGo" data-i18n="tpGo"></button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="stopbig" id="tpStop" data-i18n="tpStop"></button>
+      <span class="ink2" style="font-size:13px" data-i18n="tpKeys"></span>
+    </div>
+  </div>
+</div>
 <script>
 const I18N = {
   ru:{tagline:"автономная AI-теплица на ВИЭ", pickTitle:"Что будем выращивать?",
@@ -387,6 +444,12 @@ const I18N = {
     robPlant:"Куст", robPlantsShort:"кусты", robPick:"Нажмите на кусты на схеме, чтобы выбрать", robSelected:"Выбраны", robAllBtn:"Все", robNone:"Снять выбор",
     robGoto:"Подъехать", robPhoto:"Снять", robPollBtn:"Опылить", robWaterBtn:"Полить", robMlPer:"мл на куст", robQueue:"В очереди:", robCancel:"Отменить",
     robQueued:"в очереди", robLastPhoto:"снимок кустов",
+    robTeleop:"Пульт: подруливание", tpTitle:"Пульт робота", tpClose:"Закрыть и вернуть автоматику", tpSpeed:"Скорость", tpPan:"Камера: поворот", tpTilt:"Камера: наклон",
+    tpNozzle:"Носик", tpBrush:"Кисточка 3 с", tpWaterBtn:"Полить, мл:", tpGo:"Встать над кустом", tpStop:"СТОП", tpUp:"▲ Поднять", tpDown:"▼ Опустить",
+    tpKeys:"Клавиатура: стрелки — X/Y, PgUp/PgDn — вверх/вниз, пробел — стоп. Отпустили кнопку — робот встаёт через 0,4 с.",
+    tpSide:"Вид сбоку (ряд у головы)", tpTop:"Вид сверху", tpCamHead:"Камера на голове", tpCamOver:"Обзорная камера",
+    tpSim:"Симулятор: вместо видео — схема по положению робота и модели растения.", tpNoHw:"Железо робота ещё не подключено: пульт двигает только схему. Видео появится, когда в настройках робота будут адреса камер.",
+    tpBusy:"Робот выполняет задание — нажмите «Стоп и парковка» в карточке, чтобы рулить вручную.", tpPlantN:"Куст", tpBusyShort:"Робот выполняет плановое задание.", tpTake:"Остановить и рулить самому",
     on:"вкл", off:"выкл", manual:"ручн.", auto:"Авто", force:"Вкл 30 мин", chat:"AI-агроном", send:"Спросить", askPh:"Спросите о растениях, урожае или энергии…",
     llmOn:"сейчас отвечает", llmOff:"сейчас отвечает встроенный эксперт (без сети)", journal:"Журнал",
     aiServer:"AI-сервер (Qwen на V100)", wake:"Разбудить AI", srvNow:"Отвечает в чате", srvToday:"Энергия за сегодня", srvSessions:"сеансов",
@@ -428,6 +491,12 @@ const I18N = {
     robPlant:"Plant", robPlantsShort:"plants", robPick:"Tap plants on the map to select them", robSelected:"Selected", robAllBtn:"All", robNone:"Clear",
     robGoto:"Move to", robPhoto:"Photo", robPollBtn:"Pollinate", robWaterBtn:"Water", robMlPer:"ml per plant", robQueue:"Queued:", robCancel:"Cancel",
     robQueued:"queued", robLastPhoto:"photo of plants",
+    robTeleop:"Remote: manual drive", tpTitle:"Robot remote", tpClose:"Close and resume automation", tpSpeed:"Speed", tpPan:"Camera pan", tpTilt:"Camera tilt",
+    tpNozzle:"Nozzle", tpBrush:"Brush 3 s", tpWaterBtn:"Water, ml:", tpGo:"Go above plant", tpStop:"STOP", tpUp:"▲ Raise", tpDown:"▼ Lower",
+    tpKeys:"Keyboard: arrows — X/Y, PgUp/PgDn — up/down, space — stop. Release a button and the robot stops within 0.4 s.",
+    tpSide:"Side view (row at the head)", tpTop:"Top view", tpCamHead:"Head camera", tpCamOver:"Overview camera",
+    tpSim:"Simulator: a diagram from the robot position and plant model instead of video.", tpNoHw:"Robot hardware not connected yet: the remote moves only the diagram. Video appears once camera URLs are set in robot settings.",
+    tpBusy:"The robot is running a task — press “Stop and park” on the card to drive manually.", tpPlantN:"Plant", tpBusyShort:"The robot is running a planned task.", tpTake:"Stop it and drive myself",
     on:"on", off:"off", manual:"manual", auto:"Auto", force:"On 30 min", chat:"AI agronomist", send:"Ask", askPh:"Ask about plants, harvest or energy…",
     llmOn:"answering now", llmOff:"the built-in expert answers now (offline)", journal:"Log",
     aiServer:"AI server (Qwen on V100)", wake:"Wake AI", srvNow:"Chat answered by", srvToday:"Energy today", srvSessions:"sessions",
@@ -736,7 +805,8 @@ function renderRobot(s){
       <span style="display:inline-flex;gap:6px;align-items:center"><button class="btn sm" data-rk="water" ${dis}>${T("robWaterBtn")}</button>
         <label class="ink2" style="font-size:13px"><input id="robMl" type="number" min="10" max="${max}" step="10" value="${robMl}" style="width:72px" ${dis}> ${T("robMlPer")}</label></span>
     </div>
-    <div style="margin-top:10px"><button class="btn ghost sm" id="robSurvey">${T("robSurveyNow")}</button> <button class="btn ghost sm" id="robStop">${T("robStop")}</button></div>`;
+    <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="robTeleop">🎮 ${T("robTeleop")}</button><button class="btn ghost sm" id="robSurvey">${T("robSurveyNow")}</button> <button class="btn ghost sm" id="robStop">${T("robStop")}</button></div>`;
+  $("robTeleop").onclick=()=>teleopOpen();
   $("robAll").onclick=()=>{ if(robSel.size) robSel.clear(); else plants.forEach(p=>robSel.add(p.n)); renderRobot(S); };
   const ml=$("robMl"); ml.oninput=()=>{ robMl=Math.max(10,Math.min(max,+ml.value||100)); };
   $("robCtl").querySelectorAll("[data-rk]").forEach(b=>b.onclick=async()=>{
@@ -750,6 +820,111 @@ function renderRobot(s){
   $("robSurvey").onclick=async()=>{await api("/api/robot",{action:"task",kind:"survey"}); robMsg=""; poll();};
   $("robStop").onclick=async()=>{await api("/api/robot",{action:"stop"}); robMsg=""; poll();};
 }
+
+// ---------- пульт: подруливание в реальном времени ----------
+let TP=null, tpTimer=null, tpHold=null, tpHeadT=null;
+function tpSend(o){ return api("/api/robot",Object.assign({action:"manual"},o)).then(r=>{ if(r&&r.ok===false&&r.error) $("tpWarn").textContent=r.error; return r; }).catch(()=>{}); }
+function tpDrive(v){
+  const k=(+$("tpSpeed").value||60)/100;
+  clearInterval(tpHold);
+  if(!v){ tpSend({op:"stop"}); return; }
+  const send=()=>tpSend({op:"drive",vx:v[0]*k,vy:v[1]*k,vz:v[2]});
+  send(); tpHold=setInterval(send,150);          // пока держим — команда каждые 150 мс; отпустили — сервер встанет сам
+}
+function teleopOpen(){
+  $("teleop").classList.remove("hidden");
+  $("tpUp").textContent=T("tpUp"); $("tpDown").textContent=T("tpDown"); $("tpWater").textContent=T("tpWaterBtn");
+  applyI18n();
+  const rb=(S&&S.robot)||{};
+  $("tpPlant").innerHTML=(rb.plants||[]).map(p=>`<option value="${p.n}">${T("tpPlantN")} ${p.n}</option>`).join("");
+  tpPoll(); clearInterval(tpTimer); tpTimer=setInterval(tpPoll,200);
+  setTimeout(()=>$("tpStop").focus(),50);
+}
+function teleopClose(){
+  clearInterval(tpTimer); clearInterval(tpHold); tpTimer=null;
+  tpSend({op:"release"}); $("teleop").classList.add("hidden"); $("robTeleop")&&$("robTeleop").focus();
+}
+async function tpPoll(){ try{ TP=await api("/api/robot/live"); tpRender(); }catch(e){} }
+function tpRender(){
+  const t=TP; if(!t) return;
+  const W=t.field_mm[0], H=t.field_mm[1], plants=(S&&S.robot&&S.robot.plants)||[];
+  $("tpPos").textContent=`X ${t.pos[0]} · Y ${t.pos[1]} · Z ${t.z} ${lang==="ru"?"мм":"mm"} · ${T("tpPan")} ${Math.round(t.head.pan)}° · ${T("tpTilt")} ${Math.round(t.head.tilt)}°`;
+  const bn = t.busy? "busy" : (!t.connected? "nohw" : (S&&S.mode==="sim"? "sim" : ""));
+  if($("tpBanner").dataset.k!==bn){ $("tpBanner").dataset.k=bn;
+    $("tpBanner").innerHTML = bn==="busy"? `${esc(T("tpBusyShort"))} <button class="btn sm" id="tpTake">${T("tpTake")}</button>` : esc(bn==="nohw"?T("tpNoHw"):bn==="sim"?T("tpSim"):"");
+    if(bn==="busy") $("tpTake").onclick=async()=>{ await api("/api/robot",{action:"stop"}); tpPoll(); }; }
+  if(!$("tpWarn").dataset.err || t.warn) $("tpWarn").textContent=t.warn||"";
+  // вид 1: камера на голове, иначе схема сбоку
+  $("tpCap1").textContent = t.camera_url? T("tpCamHead") : T("tpSide");
+  if(t.camera_url){ if(!$("tpSide").querySelector("img")) $("tpSide").innerHTML=`<img alt="${T("tpCamHead")}" src="${esc(t.camera_url)}">`; }
+  else {
+    const sx=340/W, zk=150/t.z_mm, x0=10, top=26, hx=x0+t.pos[0]*sx, hy=top+t.z*zk;
+    const sp=H/Math.max(1,Math.round(Math.sqrt(plants.length)||1));
+    const row=plants.filter(p=>Math.abs(p.y-t.pos[1])<sp/2), ground=top+150+14, ph=t.plant_h*zk;
+    const bush=p=>{ const cx=x0+p.x*sx; return `<path d="M${cx-26} ${ground} Q${cx-30} ${ground-ph*0.7} ${cx} ${ground-ph} Q${cx+30} ${ground-ph*0.7} ${cx+26} ${ground} Z" fill="var(--k-leaf)" stroke="var(--accent)" stroke-width="1.5"/><text x="${cx}" y="${ground+13}" font-size="11" text-anchor="middle" fill="var(--ink-2)">${p.n}</text>`; };
+    const dir = t.head.pan>=120?1:-1, a=(t.head.tilt-60)/110*Math.PI/2*1.0, L=70;
+    const cx2=hx+dir*Math.cos(a)*L, cy2=hy+12+Math.sin(a)*L;
+    const nz=(t.head.nozzle-90)/50*0.6;
+    $("tpSide").innerHTML=`<svg viewBox="0 0 360 210" role="img" aria-label="${T("tpSide")}" style="width:100%;display:block">
+      <rect x="0" y="${ground}" width="360" height="30" fill="#7a5a3e" opacity=".55"/>
+      <rect x="${x0}" y="10" width="${W*sx}" height="8" rx="4" fill="var(--axis)"/>
+      ${row.map(bush).join("")}
+      <path d="M${hx} ${hy+12} L${cx2} ${cy2-14} L${cx2} ${cy2+14} Z" fill="var(--k-sun)" opacity=".55"/>
+      <line x1="${hx}" y1="18" x2="${hx}" y2="${hy}" stroke="var(--ink-2)" stroke-width="4"/>
+      <rect x="${hx-14}" y="${hy}" width="28" height="22" rx="6" fill="var(--accent)"/>
+      <line x1="${hx}" y1="${hy+22}" x2="${hx+Math.sin(nz)*22}" y2="${hy+22+Math.cos(nz)*22}" stroke="var(--k-water-ink)" stroke-width="3" stroke-linecap="round"/>
+      ${t.brush?`<circle cx="${hx-12}" cy="${hy+30}" r="8" fill="none" stroke="var(--k-heat-ink)" stroke-width="2.5" stroke-dasharray="4 3"><animateTransform attributeName="transform" type="rotate" from="0 ${hx-12} ${hy+30}" to="360 ${hx-12} ${hy+30}" dur=".6s" repeatCount="indefinite"/></circle>`:""}
+    </svg>`;
+  }
+  // вид 2: обзорная камера, иначе схема сверху
+  $("tpCap2").textContent = t.overview_url? T("tpCamOver") : T("tpTop");
+  if(t.overview_url){ if(!$("tpTop").querySelector("img")) $("tpTop").innerHTML=`<img alt="${T("tpCamOver")}" src="${esc(t.overview_url)}">`; }
+  else {
+    const sc=200/Math.max(W,H), r=Math.max(10,Math.min(26,t.plant_h/8));
+    const ko=(t.keepout||[]).map(k=>`<rect x="${k[0]*sc}" y="${k[1]*sc}" width="${(k[2]-k[0])*sc}" height="${(k[3]-k[1])*sc}" fill="var(--k-heat)" stroke="var(--k-heat-ink)" stroke-dasharray="4 3"/>`).join("");
+    const hx=t.pos[0]*sc, hy=t.pos[1]*sc, pa=(t.head.pan-120)*Math.PI/180;
+    $("tpTop").innerHTML=`<svg viewBox="-14 -14 228 228" role="img" aria-label="${T("tpTop")}" style="width:100%;max-width:320px;display:block;margin:auto">
+      <rect x="0" y="0" width="${W*sc}" height="${H*sc}" rx="10" fill="var(--surface-2)" stroke="var(--axis)"/>${ko}
+      <line x1="0" y1="${hy}" x2="${W*sc}" y2="${hy}" stroke="var(--axis)" stroke-width="5" opacity=".7"/>
+      ${plants.map(p=>`<circle cx="${p.x*sc}" cy="${p.y*sc}" r="${r}" fill="var(--k-leaf)" stroke="var(--accent)" stroke-width="1.5"/><text x="${p.x*sc}" y="${p.y*sc+4}" font-size="11" font-weight="800" text-anchor="middle" fill="var(--k-leaf-ink)">${p.n}</text>`).join("")}
+      <line x1="${hx}" y1="${hy}" x2="${hx+Math.sin(pa)*30}" y2="${hy-Math.cos(pa)*30}" stroke="var(--k-sun-ink)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="${hx}" cy="${hy}" r="9" fill="none" stroke="var(--accent)" stroke-width="3.5"/><circle cx="${hx}" cy="${hy}" r="2.5" fill="var(--accent)"/>
+    </svg>`;
+  }
+  // ползунки следуют за роботом, пока их не трогают
+  for(const k of ["pan","tilt","nozzle"]){ const el=$("tp"+k[0].toUpperCase()+k.slice(1)); if(document.activeElement!==el && Date.now()-(tpHeadT||0)>800) el.value=Math.round(t.head[k]); $("tp"+k[0].toUpperCase()+k.slice(1)+"V").textContent=Math.round(t.head[k])+"°"; }
+}
+(function tpWire(){
+  const vec=b=>b.dataset.v.split(",").map(Number);
+  document.querySelectorAll("#teleop [data-v]").forEach(b=>{
+    const down=e=>{ e.preventDefault(); b.setPointerCapture&&e.pointerId!=null&&b.setPointerCapture(e.pointerId); b.classList.add("held"); tpDrive(vec(b)); };
+    const up=()=>{ if(!b.classList.contains("held")) return; b.classList.remove("held"); tpDrive(null); };
+    b.addEventListener("pointerdown",down); b.addEventListener("pointerup",up); b.addEventListener("pointercancel",up); b.addEventListener("lostpointercapture",up);
+    b.addEventListener("contextmenu",e=>e.preventDefault());
+  });
+  const stop=()=>{ clearInterval(tpHold); tpSend({op:"stop"}); };
+  $("tpStop").onclick=stop; $("tpStopSmall").onclick=stop;
+  $("tpClose").onclick=teleopClose;
+  $("tpSpeed").oninput=()=>$("tpSpeedV").textContent=$("tpSpeed").value+"%";
+  let headTimer=null;
+  ["pan","tilt","nozzle"].forEach(k=>{ const el=$("tp"+k[0].toUpperCase()+k.slice(1));
+    el.oninput=()=>{ tpHeadT=Date.now(); clearTimeout(headTimer); headTimer=setTimeout(()=>tpSend({op:"head",[k]:+el.value}),60); }; });
+  $("tpBrush").onclick=()=>tpSend({op:"brush",s:3});
+  $("tpWater").onclick=async()=>{ const r=await tpSend({op:"water",ml:+$("tpMl").value||50}); if(r&&r.ok) $("tpWarn").textContent=(lang==="ru"?"полито ":"watered ")+r.ml+(lang==="ru"?" мл":" ml"); };
+  $("tpGo").onclick=()=>tpSend({op:"plant",n:+$("tpPlant").value});
+  const keys={ArrowUp:[0,-1,0],ArrowDown:[0,1,0],ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],PageUp:[0,0,-1],PageDown:[0,0,1]};
+  let keyHeld=null;
+  document.addEventListener("keydown",e=>{
+    if($("teleop").classList.contains("hidden")) return;
+    if(e.key==="Escape"){ teleopClose(); return; }
+    const tag=(e.target.tagName||"").toLowerCase(); if(tag==="input"&&e.target.type!=="range"||tag==="select") return;
+    if(e.key===" "){ e.preventDefault(); stop(); return; }
+    const v=keys[e.key]; if(!v) return;
+    e.preventDefault(); if(keyHeld===e.key) return; keyHeld=e.key; tpDrive(v);
+  });
+  document.addEventListener("keyup",e=>{ if(keyHeld===e.key){ keyHeld=null; tpDrive(null); } });
+  window.addEventListener("blur",()=>{ if(tpHold){ keyHeld=null; tpDrive(null); } });
+})();
 
 function renderCam(){
   const s=S, v=s.vision, p=s.sim&&s.sim.plant, cover=v.canopy_cover||0;

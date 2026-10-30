@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import time
 from typing import Dict, List, Optional, Tuple
 
 KINDS = ("survey", "photo", "goto", "water", "pollinate", "park")
@@ -48,6 +49,12 @@ DEFAULTS = {
     "approve_new_actions": True,
     "approved": ["survey", "photo", "goto", "park"],   # только смотреть и ездить — безопасно сразу
     "max_plants": 25,              # больше растений (микрозелень, редис) — робот работает по зонам
+    "head_speed_dps": 90,          # скорость поворота камеры и носика
+    "pan": [20, 220], "tilt": [60, 170], "nozzle": [40, 140],   # пределы приводов головы, как в прошивке
+    "deadman_s": 0.4,              # ручное подруливание: нет команды 0,4 с — стоп
+    "manual_hold_s": 300,          # после ручного управления планировщик молчит 5 минут
+    "camera_url": "",              # видео с камеры на голове (MJPEG), например http://192.168.1.60:81/stream
+    "overview_url": "",            # обзорная камера над грядкой
 }
 
 
@@ -120,6 +127,7 @@ class SimBackend:
         self.cfg = cfg
         self.hw = hw
         self.x, self.y = cfg["home"]
+        self.z = 0.0                   # 0 — голова поднята, z_mm — опущена до упора
         self.moving = False
 
     def duration(self, t: dict) -> float:
@@ -177,6 +185,17 @@ class Robot:
                       "rejected": 0, "photos": 0, "rescue_s": 0.0}
         self.last_survey: Optional[dict] = None
         self.last_photo: Optional[dict] = None
+        # ручное подруливание (время — настоящее, а не модельное: человек рулит в реальном времени)
+        self.head = {"pan": 120.0, "tilt": 150.0, "nozzle": 90.0}
+        self.head_target = dict(self.head)
+        self.brush_until = 0.0
+        self.vel = [0.0, 0.0, 0.0]
+        self.vel_t = 0.0
+        self.live_t = time.monotonic()
+        self.manual_until = 0.0
+        self.warn = ""
+        self.ctx_last: dict = {}
+        self.clock = time.monotonic
         self.rescue = False                # робот не успевает: почва ниже нормы на 10 % — поливает насос
 
     # ---------- задания ----------
@@ -248,7 +267,7 @@ class Robot:
         sp = ctx.get("setpoints")
         if sp is None or self.current is not None or any(t["status"] == "queued" for t in self.queue):
             return
-        if ctx.get("energy_mode") == "critical":
+        if ctx.get("energy_mode") == "critical" or self.manual_active():
             return
 
         def due(kind, every_h, hours):
@@ -286,11 +305,150 @@ class Robot:
             self.plants = layout(prof, self.cfg)
             self._profile_id = pid
 
+    # ---------- ручное подруливание ----------
+    def manual_active(self) -> bool:
+        return self.clock() < self.manual_until
+
+    def plant_height_mm(self) -> float:
+        """Высота куста по покрытию листвой (в симуляторе — из модели, на железе — оценка по камере)."""
+        cover = 0.3
+        if self.hw is not None and getattr(self.hw, "plant", None) is not None:
+            cover = self.hw.plant.cover
+        return 40 + 220 * cover
+
+    def manual(self, b: dict, now: float, ctx: dict) -> dict:
+        """op: drive {vx, vy, vz} (−1…1, держать нажатым) | stop | head {pan, tilt, nozzle} | brush {s}
+        | water {ml} | plant {n} — встать над кустом | release — вернуть автоматику."""
+        op = b.get("op")
+        self.ctx_last = ctx
+        self.live()
+        if op == "release":
+            self.manual_until = 0.0
+            self.vel = [0.0, 0.0, 0.0]
+            return {"ok": True}
+        if op == "stop":
+            self.vel = [0.0, 0.0, 0.0]
+            self.brush_until = 0.0
+            return {"ok": True}
+        if self.current is not None and self.current["source"] != "manual":
+            return {"ok": False, "error": "робот выполняет задание «%s» — сначала «Стоп»" % NAMES[self.current["kind"]]["ru"]}
+        if ctx.get("energy_mode") == "critical":
+            return {"ok": False, "error": "энергии мало — робот стоит"}
+        if ctx.get("people"):
+            return {"ok": False, "error": "в теплице человек — робот ждёт"}
+        self.manual_until = self.clock() + self.cfg["manual_hold_s"]
+        c = self.cfg
+        if op == "drive":
+            self.vel = [max(-1.0, min(1.0, float(b.get(k, 0) or 0))) for k in ("vx", "vy", "vz")]
+            self.vel_t = self.clock()
+            return {"ok": True}
+        if op == "head":
+            for k in ("pan", "tilt", "nozzle"):
+                if b.get(k) is not None:
+                    lo, hi = c[k]
+                    self.head_target[k] = max(lo, min(hi, float(b[k])))
+            return {"ok": True}
+        if op == "brush":
+            self.brush_until = self.clock() + max(0.0, min(20.0, float(b.get("s", 3))))
+            return {"ok": True}
+        if op == "plant":
+            p = next((q for q in self.plants if q["n"] == int(b["n"])), None)
+            if p is None:
+                return {"ok": False, "error": "нет такого куста"}
+            if self.blocked(p["x"], p["y"]):
+                return {"ok": False, "error": "куст в запретной зоне"}
+            self.goal = (p["x"], p["y"])
+            self.vel = [0.0, 0.0, 0.0]
+            return {"ok": True}
+        if op == "water":
+            ml = float(b.get("ml", 50))
+            t = {"kind": "water", "points": [(self.backend.x, self.backend.y)], "ml": ml}
+            verdict, why = self.rules.check(t, dict(ctx, water_today_ml=self.water_today_ml))
+            if verdict != "ok":
+                return {"ok": False, "error": why}
+            done = ml
+            if self.hw is not None and hasattr(self.hw, "robot_water"):
+                done = self.hw.robot_water(ml / 1000.0) * 1000
+            self.water_today_ml += done
+            self.stats["water_ml"] += done
+            return {"ok": True, "ml": round(done)}
+        raise ValueError("unknown manual op")
+
+    def blocked(self, x: float, y: float) -> bool:
+        return any(k[0] <= x <= k[2] and k[1] <= y <= k[3] for k in self.cfg.get("keepout") or [])
+
+    def live(self) -> None:
+        """Продвинуть ручное движение по настоящим часам. Вызывается при каждом запросе пульта и шаге теплицы."""
+        c, be = self.cfg, self.backend
+        t = self.clock()
+        dt = min(0.5, max(0.0, t - self.live_t))
+        self.live_t = t
+        if dt <= 0:
+            return
+        if t - self.vel_t > c["deadman_s"]:
+            self.vel = [0.0, 0.0, 0.0]              # кнопку отпустили или пропала связь
+        goal = getattr(self, "goal", None)
+        vx, vy, vz = self.vel
+        w, h = c["field_mm"]
+        moved = False
+        if goal is not None:
+            dx, dy = goal[0] - be.x, goal[1] - be.y
+            dist = math.hypot(dx, dy)
+            step = c["speed_mm_s"] * dt
+            if dist <= step:
+                be.x, be.y, self.goal = goal[0], goal[1], None
+            else:
+                be.x += dx / dist * step
+                be.y += dy / dist * step
+            moved = True
+        elif vx or vy:
+            nx = max(0.0, min(w, be.x + vx * c["speed_mm_s"] * dt))
+            ny = max(0.0, min(h, be.y + vy * c["speed_mm_s"] * dt))
+            if self.blocked(nx, ny):
+                self.warn = "дальше запретная зона"
+                self.vel[0] = self.vel[1] = 0.0
+            else:
+                be.x, be.y, moved = nx, ny, True
+        if vz:
+            nz = max(0.0, min(c["z_mm"], be.z + vz * c["z_speed_mm_s"] * dt))
+            # не опускаем голову в листья: над кустом ниже его верхушки — стоп
+            near = any(math.hypot(p["x"] - be.x, p["y"] - be.y) < 70 for p in self.plants)
+            top = c["z_mm"] - self.plant_height_mm()
+            if vz > 0 and near and nz > top:
+                nz = max(be.z, top)
+                self.warn = "голова у листьев — ниже нельзя"
+                self.vel[2] = 0.0
+            be.z = nz
+            moved = True
+        if moved and self.warn and not any(self.vel) and goal is None:
+            pass
+        elif moved:
+            self.warn = ""
+        for k in ("pan", "tilt", "nozzle"):
+            d = self.head_target[k] - self.head[k]
+            step = c["head_speed_dps"] * dt
+            self.head[k] = self.head_target[k] if abs(d) <= step else self.head[k] + math.copysign(step, d)
+        be.moving = moved
+
+    def live_state(self) -> dict:
+        self.live()
+        be = self.backend
+        return {"pos": [round(be.x), round(be.y)], "z": round(be.z), "z_mm": self.cfg["z_mm"],
+                "head": {k: round(v, 1) for k, v in self.head.items()}, "brush": self.clock() < self.brush_until,
+                "moving": be.moving, "manual": self.manual_active(), "warn": self.warn,
+                "busy": self.current is not None and self.current["source"] != "manual",
+                "plant_h": round(self.plant_height_mm()), "field_mm": self.cfg["field_mm"],
+                "camera_url": self.cfg.get("camera_url") or "", "overview_url": self.cfg.get("overview_url") or "",
+                "water_today_ml": round(self.water_today_ml), "keepout": self.cfg.get("keepout") or [],
+                # на настоящей теплице, пока реальный робот не подключён, пульт двигает только схему
+                "connected": self.hw is not None, "deadman_s": self.cfg["deadman_s"]}
+
     # ---------- один шаг ----------
     def tick(self, now: float, dt: float, hour: float, ctx: dict, eng=None) -> None:
         if not self.enabled:
             return
         self.sync(eng)
+        self.live()
         day = int((now + 3 * 3600) // 86400)
         if day != self.water_day:
             self.water_day, self.water_today_ml = day, 0.0
@@ -302,7 +460,7 @@ class Robot:
                 self.rescue = True
             elif soil >= sp.soil_min:
                 self.rescue = False
-        if self.current is None:
+        if self.current is None and not self.manual_active():
             self.plan(now, hour, ctx, eng)
             nxt = next((t for t in self.queue if t["status"] == "queued"), None)
             if nxt is not None:
@@ -317,6 +475,9 @@ class Robot:
                     return
                 nxt["status"] = "running"
                 nxt["started"] = now
+                self.warn = ""
+                self.backend.z = 0.0          # перед заданием голова поднимается: едем над растениями
+                self.vel = [0.0, 0.0, 0.0]
                 self.current = nxt
                 self.done_at = now + self.backend.duration(nxt)
         if self.rescue:
@@ -374,6 +535,7 @@ class Robot:
             "backend": self.cfg["backend"],
             "irrigation": self.cfg["irrigation"],
             "pos": [round(self.backend.x), round(self.backend.y)],
+            "manual": self.manual_active(),
             "field_mm": self.cfg["field_mm"],
             "plants": self.plants,
             "current": {"id": cur["id"], "kind": cur["kind"], "left_s": round(max(0.0, self.done_at - now))} if cur else None,

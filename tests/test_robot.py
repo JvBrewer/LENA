@@ -156,6 +156,74 @@ class ManualControlTest(unittest.TestCase):
         self.assertEqual("rejected", rb.add("water", ts(), ctx, plants=[1], ml=400)["status"])
 
 
+class TeleopTest(unittest.TestCase):
+    """Ручное подруливание в реальном времени: держишь — едет, отпустил или пропала связь — стоп."""
+    def setUp(self):
+        self.eng, self.sp = setpoints("strawberry", stage=2)
+        self.rb = robot(keepout=[[400, 0, 500, 100]], approved=["water", "survey"])
+        self.T = [1000.0]
+        self.rb.clock = lambda: self.T[0]
+        self.rb.live_t = self.T[0]
+        self.rb.sync(self.eng)
+        self.ctx = {"setpoints": self.sp, "soil": 50, "tank": 80, "energy_mode": "normal"}
+
+    def run_for(self, secs, hold=None):
+        for _ in range(int(secs / 0.1)):
+            self.T[0] += 0.1
+            if hold:
+                self.rb.manual(dict(hold, op="drive"), 0, self.ctx)
+            self.rb.live()
+
+    def test_drive_deadman_and_bounds(self):
+        rb = self.rb
+        self.run_for(1.0, hold={"vx": 1})
+        self.assertAlmostEqual(60, rb.backend.x, delta=7)                  # 60 мм/с
+        self.run_for(1.0)                                                  # кнопку отпустили
+        x = rb.backend.x
+        self.run_for(1.0)
+        self.assertAlmostEqual(x, rb.backend.x, delta=1)                   # стоит: сработала «кнопка мёртвого человека»
+        self.assertTrue(rb.manual_active())
+        self.run_for(2.0, hold={"vx": -1, "vy": -1})
+        self.assertEqual((0.0, 0.0), (rb.backend.x, rb.backend.y))          # за край грядки не уехал
+
+    def test_keepout_and_leaf_guard(self):
+        rb = self.rb
+        rb.backend.x, rb.backend.y = 380, 50
+        self.run_for(1.0, hold={"vx": 1})
+        self.assertLess(rb.backend.x, 400)
+        self.assertIn("запретная", rb.warn)
+        # над кустом 5 опускаемся — голова останавливается над листьями
+        p5 = next(p for p in rb.plants if p["n"] == 5)
+        rb.manual({"op": "plant", "n": 5}, 0, self.ctx)
+        self.run_for(10)
+        self.assertEqual([p5["x"], p5["y"]], rb.live_state()["pos"])
+        self.run_for(30, hold={"vz": 1})
+        st = rb.live_state()
+        self.assertLessEqual(st["z"], st["z_mm"] - st["plant_h"] + 1)
+        self.assertIn("листьев", rb.warn)
+
+    def test_head_and_water_and_priority(self):
+        rb = self.rb
+        rb.manual({"op": "head", "pan": 500, "tilt": 100}, 0, self.ctx)
+        self.run_for(0.5)
+        self.assertLess(rb.head["pan"], 220)                               # едет плавно, 90°/с
+        self.run_for(3)
+        self.assertEqual(220, rb.head["pan"])                              # и не дальше предела
+        self.assertEqual(100, rb.head["tilt"])
+        self.assertTrue(rb.manual({"op": "water", "ml": 100}, 0, self.ctx)["ok"])
+        self.assertFalse(rb.manual({"op": "water", "ml": 100}, 0, dict(self.ctx, soil=95))["ok"])
+        self.assertFalse(rb.manual({"op": "drive", "vx": 1}, 0, dict(self.ctx, energy_mode="critical"))["ok"])
+        # пока человек рулит, плановые задания не стартуют
+        rb.add("survey", ts(hour=12), self.ctx)
+        rb.tick(ts(hour=12), 30, 12.0, self.ctx, self.eng)
+        self.assertIsNone(rb.current)
+        rb.manual({"op": "release"}, 0, self.ctx)
+        rb.tick(ts(hour=12), 30, 12.0, self.ctx, self.eng)
+        self.assertEqual("survey", rb.current["kind"])
+        self.assertEqual(0, rb.backend.z)                                # голову подняли перед заданием
+        self.assertFalse(rb.manual({"op": "drive", "vx": 1}, 0, self.ctx)["ok"])   # занят заданием
+
+
 class GreenhouseRobotTest(unittest.TestCase):
     def make(self, **robot_over):
         from agropilot.app import Greenhouse
