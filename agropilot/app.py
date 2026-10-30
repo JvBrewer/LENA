@@ -64,6 +64,9 @@ class Greenhouse:
         # в симуляторе без настоящего llama-server вместо Qwen отвечает её имитация
         self.sim_llm = not real and not self.llm.local.configured
         self._last_photo_job = -1e18
+        from .robot import Robot
+        self.robot = Robot(cfg, self.hw if self.mode == "sim" else None,
+                           floor_m2=float(cfg["greenhouse"].get("floor_m2", 1.0)))
         self.speed = float(cfg.get("sim", {}).get("speed", 120))
         self.paused = False
         self.history = deque(maxlen=6000)    # точка раз в 10 мин модельного времени ≈ 40 суток
@@ -104,7 +107,7 @@ class Greenhouse:
         pending, oldest_age, report_due, backlog = self.ai_workload(now)
         self.ai.tick(now, dt, pol.mode, r.battery_soc, pending, oldest_age, report_due, backlog)
         if self.mode == "sim":
-            hw.extra_load_w = self.ai.power_w()
+            hw.extra_load_w = self.ai.power_w() + self.robot.power_w()
         if sp is not None:
             cmd = self.ctrl.compute(now, r, sp, pol, dli_today)
         else:
@@ -116,6 +119,10 @@ class Greenhouse:
             cmd.heater, cmd.fan, cmd.window = False, False, 0.0
         if "soil_moisture" in r.stale:
             cmd.pump = False
+        # робот: обходы, опыление, точечный полив — каждое задание через правила
+        self.robot.tick(now, dt, lt.hour + lt.minute / 60, self.robot_ctx(r, sp, pol), eng)
+        if not self.robot.pump_allowed():
+            cmd.pump = False                 # поливает робот под каждый куст, а не насос на всю грядку
         # ручное управление поверх автоматики
         for dev, (val, until) in list(self.overrides.items()):
             if now > until:
@@ -149,6 +156,29 @@ class Greenhouse:
         if self.mode != "sim" and time.time() - self._save_t > 60:
             eng.save()
             self._save_t = time.time()
+
+    def robot_ctx(self, r, sp, pol) -> dict:
+        return {"energy_mode": pol.mode, "setpoints": sp, "soil": r.soil_moisture, "tank": r.tank_level}
+
+    def robot_cmd(self, b: dict) -> dict:
+        """Команды роботу из интерфейса: approve <вид> | task <вид> [кусты, мл] | stop | enable."""
+        with self.lock:
+            r, now = self.hw.read(), self.hw.read().time
+            ctx = self.robot_ctx(r, self.sp, self.energy.policy)
+            self.robot.sync(self.engine)
+            act = b.get("action")
+            if act == "approve":
+                return {"ok": True, "released": self.robot.approve(b["kind"])}
+            if act == "stop":
+                self.robot.stop(now, ctx)
+                return {"ok": True}
+            if act == "enable":
+                self.robot.enabled = bool(b.get("value", True))
+                return {"ok": True}
+            if act == "task":
+                t = self.robot.add(b["kind"], now, ctx, plants=b.get("plants"), ml=float(b.get("ml", 0)), source="human")
+                return {"ok": t["status"] != "rejected", "task": {k: t[k] for k in ("id", "kind", "status", "reason")}}
+        raise ValueError("unknown robot action")
 
     def persistence_forecast(self, now: float) -> list:
         """Прогноз без интернета: каждый час следующих суток ≈ тот же час вчера (по своей истории)."""
@@ -432,6 +462,7 @@ class Greenhouse:
                 "chat_answers": [{"id": j["id"], "t": j["finished"], **j["result"]}
                                  for j in self.jobs.done("question", 10)],
                 "vlm": self.agro.vlm_finding,
+                "robot": self.robot.state(now) if self.robot.enabled else {"enabled": False},
                 "energy_cfg": {k: self.cfg["energy"][k] for k in ("pv_wp", "wind_rated_w", "battery_wh",
                                                                   "battery_min_soc", "grid_backup", "grid_only_for_survival")},
                 "greenhouse_cfg": {k: self.cfg["greenhouse"].get(k) for k in ("led_watts", "heater_watts",
@@ -457,6 +488,9 @@ class Greenhouse:
             return res
         with self.lock:
             self.ctrl.refresh(self.cfg)                       # жалюзи, координаты
+            rb = self.cfg.get("robot") or {}
+            self.robot.enabled = bool(rb.get("enabled", self.robot.enabled))
+            self.robot.cfg["irrigation"] = rb.get("irrigation", self.robot.cfg["irrigation"])
         if any(k.startswith("telegram.") for k in res["changed"]):
             self.restart_bot()
         self.restart_pending = sorted(set(self.restart_pending) | set(res["restart_needed"]))
@@ -588,6 +622,9 @@ def make_handler(gh: Greenhouse):
                 self._json(gh.state())
             elif u.path == "/api/profiles":
                 self._json([p.summary() for p in gh.profiles.values()])
+            elif u.path == "/api/robot":
+                with gh.lock:
+                    self._json(gh.robot.state(gh.hw.read().time))
             elif u.path == "/api/history":
                 self._json(gh.history_since(float(q.get("hours", ["48"])[0])))
             else:
@@ -625,6 +662,8 @@ def make_handler(gh: Greenhouse):
                 elif u.path.startswith("/api/telegram/"):
                     from .notify import telegram as tgm
                     self._json(tgm.wizard(gh, u.path.rsplit("/", 1)[-1], b))
+                elif u.path == "/api/robot":
+                    self._json(gh.robot_cmd(b))
                 elif u.path == "/api/override":
                     gh.override(b["device"], b.get("value"), float(b.get("minutes", 30)))
                     self._json({"ok": True})

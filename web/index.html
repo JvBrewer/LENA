@@ -323,6 +323,7 @@ body.panel .cb{width:40px;height:40px}
     <div class="grid" style="align-content:start">
       <div class="card"><h3 data-i18n="devices"></h3><div class="devs" id="devs"></div></div>
       <div class="card cam"><h3 data-i18n="camera"></h3><div id="cam"></div></div>
+      <div class="card hidden" id="robotCard"><h3 data-i18n="robot"></h3><div id="robot"></div></div>
     </div>
   </div>
 
@@ -380,6 +381,9 @@ const I18N = {
     wiz3:"Сохраните настройки и проверьте:", wizTest:"Пробное сообщение", wizNoChats:"Сообщений пока нет — напишите боту и нажмите ещё раз",
     wizBot:"Бот найден:", wizOwner:"уже добавлен", wizRunning:"Бот работает", wizOff:"Бот выключен", wizSent:"Отправлено — проверьте Telegram",
     devices:"Оборудование", window:"Форточка", fan:"Вентилятор", heater:"Обогрев", pump:"Полив", ledDev:"Фитосвет", screen:"Термоэкран", humid:"Увлажнитель", mass:"Теплоаккумулятор", louver:"Солнечные жалюзи", shade:"Шторка от солнца", tracker:"Трекер панелей", trk0:"следит за солнцем", trk1:"ночь, ждёт восхода", trk2:"солнце низко", trk3:"ветер: флюгер", trk4:"флюгер", trk5:"снег", trk6:"парковка", trk7:"вручную", trk8:"нет времени", trk9:"облачно: горизонтально", offline:"нет связи", w:"Вт",
+    robot:"Робот", robIdle:"стоит, ждёт задания", robNow:"сейчас", robLeft:"ещё", robApprove:"Разрешить", robSurveyNow:"Обход сейчас", robStop:"Стоп и парковка",
+    robWait:"ждёт вашего разрешения", robSurveys:"обходов", robPoll:"опылений", robWaterL:"полито, л", robRescue:"робот не успевает — страхует насос",
+    robLast:"последний обход", robPhotos:"снимков", robCover:"покрытие", robSpots:"пятна", robRej:"отклонено",
     on:"вкл", off:"выкл", manual:"ручн.", auto:"Авто", force:"Вкл 30 мин", chat:"AI-агроном", send:"Спросить", askPh:"Спросите о растениях, урожае или энергии…",
     llmOn:"сейчас отвечает", llmOff:"сейчас отвечает встроенный эксперт (без сети)", journal:"Журнал",
     aiServer:"AI-сервер (Qwen на V100)", wake:"Разбудить AI", srvNow:"Отвечает в чате", srvToday:"Энергия за сегодня", srvSessions:"сеансов",
@@ -415,6 +419,9 @@ const I18N = {
     wiz3:"Save settings and test:", wizTest:"Test message", wizNoChats:"No messages yet — write to the bot and press again",
     wizBot:"Bot found:", wizOwner:"already added", wizRunning:"Bot is running", wizOff:"Bot is off", wizSent:"Sent — check Telegram",
     devices:"Equipment", window:"Window", fan:"Fan", heater:"Heater", pump:"Irrigation", ledDev:"Grow light", screen:"Night screen", humid:"Humidifier", mass:"Thermal store", louver:"Solar louvers", shade:"Sun shade", tracker:"Panel tracker", trk0:"tracking the sun", trk1:"night, waiting for sunrise", trk2:"sun too low", trk3:"wind: stowed", trk4:"stowed", trk5:"snow", trk6:"parked", trk7:"manual", trk8:"no time", trk9:"overcast: flat", offline:"offline", w:"W",
+    robot:"Robot", robIdle:"idle, waiting for a task", robNow:"now", robLeft:"left", robApprove:"Allow", robSurveyNow:"Survey now", robStop:"Stop and park",
+    robWait:"waiting for your approval", robSurveys:"surveys", robPoll:"pollinations", robWaterL:"watered, L", robRescue:"robot can't keep up — the pump is covering",
+    robLast:"last survey", robPhotos:"photos", robCover:"cover", robSpots:"spots", robRej:"rejected",
     on:"on", off:"off", manual:"manual", auto:"Auto", force:"On 30 min", chat:"AI agronomist", send:"Ask", askPh:"Ask about plants, harvest or energy…",
     llmOn:"answering now", llmOff:"the built-in expert answers now (offline)", journal:"Log",
     aiServer:"AI server (Qwen on V100)", wake:"Wake AI", srvNow:"Chat answered by", srvToday:"Energy today", srvSessions:"sessions",
@@ -666,7 +673,36 @@ function render(){
   $("events").innerHTML = (g.events||[]).map(e=>`<div><time>${dt(e.t)}</time><span>${esc(L(e))}</span></div>`).join("");
 
   renderAI(s);
+  renderRobot(s);
   if(!chatInit){ chatInit=true; addMsg("ai", (lang==="ru"?"Я AI-агроном этой теплицы. ":"I'm this greenhouse's AI agronomist. ")+(s.llm_online? T("llmOn")+": "+T("prov")[s.llm.provider] : T("llmOff"))+"."); }
+}
+
+function renderRobot(s){
+  const rb=s.robot||{}; const card=$("robotCard");
+  card.classList.toggle("hidden", !rb.enabled);
+  if(!rb.enabled) return;
+  const nm=k=>L((rb.names||{})[k]||{ru:k,en:k});
+  const W=rb.field_mm[0], H=rb.field_mm[1], sc=160/Math.max(W,H);
+  const dots=(rb.plants||[]).map(p=>`<circle cx="${p.x*sc}" cy="${p.y*sc}" r="${p.zone?15:13}" fill="var(--k-leaf)" stroke="var(--accent)" stroke-width="1.5"/><text x="${p.x*sc}" y="${p.y*sc+4.5}" font-size="12" font-weight="800" text-anchor="middle" fill="var(--k-leaf-ink)">${p.n}</text>`).join("");
+  const map=`<svg viewBox="-10 -10 180 180" width="170" height="170" role="img" aria-label="${T("robot")}" style="flex:none">
+    <rect x="0" y="0" width="${W*sc}" height="${H*sc}" rx="10" fill="var(--surface-2)" stroke="var(--axis)"/>${dots}
+    <rect x="${rb.pos[0]*sc-19}" y="${rb.pos[1]*sc-19}" width="38" height="38" rx="9" fill="none" stroke="var(--accent)" stroke-width="3.5"/></svg>`;
+  const cur=rb.current;
+  const now = cur? `<b>${T("robNow")}: ${esc(nm(cur.kind))}</b> · ${T("robLeft")} ${Math.ceil(cur.left_s/60)} ${lang==="ru"?"мин":"min"}` : esc(T("robIdle"));
+  const waits=(rb.queue||[]).filter(t=>t.status==="waiting_approval");
+  const kinds=[...new Set(waits.map(t=>t.kind))];
+  const ask=kinds.map(k=>`<div class="dev"><span class="ink2">${esc(nm(k))} — ${T("robWait")}</span><button class="btn sm" data-rapprove="${k}">${T("robApprove")}</button></div>`).join("");
+  const st=rb.stats||{}, ls=rb.last_survey;
+  const last = ls? `<div class="ink2" style="font-size:13px">${T("robLast")} ${dt(ls.t)}: ${ls.photos} ${T("robPhotos")}, ${T("robCover")} ${Math.round((ls.cover||0)*100)}%, ${T("robSpots")} ${Math.round((ls.spots||0)*100)}%</div>`:"";
+  const rej=(rb.log||[]).filter(t=>t.status==="rejected").slice(-2).map(t=>`<div class="ink2" style="font-size:13px">${T("robRej")}: ${esc(nm(t.kind))} — ${esc(t.reason)}</div>`).join("");
+  $("robot").innerHTML=`<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">${map}<div style="flex:1;min-width:180px;display:grid;gap:8px">
+    <div>${now}</div>${rb.rescue?`<div style="color:var(--k-heat-ink)">${T("robRescue")}</div>`:""}${ask}
+    <div class="ink2" style="font-size:13px">${T("robSurveys")} <b>${st.survey||0}</b> · ${T("robPoll")} <b>${st.pollinate||0}</b> · ${T("robWaterL")} <b>${fmt((st.water_ml||0)/1000,1)}</b></div>
+    ${last}${rej}
+    <div><button class="btn ghost sm" id="robSurvey">${T("robSurveyNow")}</button> <button class="btn ghost sm" id="robStop">${T("robStop")}</button></div></div></div>`;
+  $("robot").querySelectorAll("[data-rapprove]").forEach(b=>b.onclick=async()=>{await api("/api/robot",{action:"approve",kind:b.dataset.rapprove}); poll();});
+  $("robSurvey").onclick=async()=>{await api("/api/robot",{action:"task",kind:"survey"}); poll();};
+  $("robStop").onclick=async()=>{await api("/api/robot",{action:"stop"}); poll();};
 }
 
 function renderCam(){

@@ -48,6 +48,7 @@ class CropProfile:
     risks: Dict[str, float]
     expected_yield_kg: float = 0.0
     kind: str = "plant"                   # plant | fungus (грибам свет не нужен для роста)
+    plants_per_m2: float = 0.0            # для робота: сколько растений расставлено на грядке
     yield_text: Optional[Dict[str, str]] = None   # если результат не в кг (например, рассада в штуках)
 
     @property
@@ -121,6 +122,7 @@ def load_profile(path: str) -> CropProfile:
             risks=d.get("risks", {}),
             expected_yield_kg=float(d.get("expected_yield_kg", 0)),
             kind=d.get("kind", "plant"),
+            plants_per_m2=float(d.get("plants_per_m2", 0) or 0),
             yield_text=d.get("yield_text"),
         )
     except KeyError as e:

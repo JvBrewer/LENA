@@ -62,6 +62,13 @@ SCHEMA: List[dict] = [
          "ru": "Доля крыши под жалюзи", "en": "Roof share under louvers", "hint_ru": "0,5 — только южный скат",
          "hint_en": "0.5 — south slope only"},
     ]},
+    {"id": "robot", "ru": "Робот", "en": "Robot", "icon": "🤖", "fields": [
+        {"key": "robot.enabled", "type": "bool", "ru": "Робот на грядке", "en": "Robot on the bed",
+         "hint_ru": "Обходы с камерой, опыление кисточкой, точечный полив", "hint_en": "Camera surveys, brush pollination, spot watering"},
+        {"key": "robot.irrigation", "type": "select", "ru": "Кто поливает", "en": "Who waters",
+         "options": [["pump", "насос по датчику почвы", "pump by soil sensor"],
+                     ["robot", "робот под каждый куст", "robot at each plant"]]},
+    ]},
     {"id": "telegram", "ru": "Telegram", "en": "Telegram", "icon": "✈️", "fields": [
         {"key": "telegram.enabled", "type": "bool", "ru": "Присылать сообщения в Telegram", "en": "Send Telegram messages"},
         {"key": "telegram.token", "type": "secret", "ru": "Токен бота от @BotFather", "en": "Bot token from @BotFather"},

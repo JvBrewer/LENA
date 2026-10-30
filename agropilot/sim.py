@@ -269,6 +269,13 @@ class SimHardware(Hardware):
     def stop_crop(self) -> None:
         self.plant = None
 
+    def robot_water(self, liters: float) -> float:
+        """Робот полил под куст: вода из бака уходит в почву. Возвращает, сколько реально налито."""
+        l = max(0.0, min(self.tank_l, liters))
+        self.tank_l -= l
+        self.soil = min(100.0, self.soil + l / 30.0 * 100)
+        return l
+
     def refill_tank(self) -> None:
         self.tank_l = float(self.g["tank_liters"])
 

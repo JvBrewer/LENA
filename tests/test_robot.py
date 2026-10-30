@@ -1,0 +1,173 @@
+"""Робот над грядкой: расстановка, правила, планировщик, симулированный портал, связь с задачами человеку."""
+import copy
+import unittest
+
+from tests.helpers import config, profiles, ts
+
+from agropilot.engine import GrowEngine
+from agropilot.robot import Robot, Rules, DEFAULTS, layout
+
+
+def setpoints(crop="strawberry", stage=0, **over):
+    eng = GrowEngine(profiles(), state_path=None)
+    eng.start(crop, ts(hour=6))
+    for _ in range(stage):
+        eng._enter_stage(eng.s.stage_idx + 1, ts(hour=6))
+    sp = eng.setpoints(ts(hour=12))
+    for k, v in over.items():
+        setattr(sp, k, v)
+    return eng, sp
+
+
+def robot(**over):
+    cfg = {"robot": dict(DEFAULTS, enabled=True, **over)}
+    return Robot(cfg)
+
+
+class LayoutTest(unittest.TestCase):
+    def test_strawberry_grid_and_zones(self):
+        p = profiles()
+        pts = layout(p["strawberry"], dict(DEFAULTS, floor_m2=1.0))
+        self.assertEqual(9, len(pts))                                     # 3×3, как в профиле
+        self.assertTrue(all(0 < q["x"] < 850 and 0 < q["y"] < 850 and not q["zone"] for q in pts))
+        xs = sorted({q["x"] for q in pts})
+        self.assertAlmostEqual(283, xs[1] - xs[0], delta=2)               # ≈ 30 см между кустами
+        zones = layout(p["microgreens"], dict(DEFAULTS, floor_m2=1.0))
+        self.assertEqual(9, len(zones))                                   # сплошной посев — 9 зон осмотра
+        self.assertTrue(all(q["zone"] for q in zones))
+
+
+class RulesTest(unittest.TestCase):
+    def setUp(self):
+        self.eng, self.sp = setpoints("strawberry", stage=2)              # цветение
+        self.rules = Rules(dict(DEFAULTS, keepout=[[700, 700, 850, 850]], approved=["survey", "water", "pollinate"]))
+        self.ctx = {"setpoints": self.sp, "soil": 50, "tank": 80, "energy_mode": "normal", "water_today_ml": 0}
+
+    def task(self, kind, pts=((100, 100),), ml=0):
+        return {"kind": kind, "points": list(pts), "ml": ml}
+
+    def test_ok_and_rejects(self):
+        self.assertEqual("ok", self.rules.check(self.task("water", ml=200), self.ctx)[0])
+        self.assertEqual("reject", self.rules.check(self.task("survey", [(900, 100)]), self.ctx)[0])      # вне грядки
+        self.assertEqual("reject", self.rules.check(self.task("survey", [(750, 780)]), self.ctx)[0])      # запретная зона
+        self.assertEqual("reject", self.rules.check(self.task("survey"), dict(self.ctx, energy_mode="critical"))[0])
+        self.assertEqual("ok", self.rules.check(self.task("park"), dict(self.ctx, energy_mode="critical"))[0])
+        self.assertEqual("reject", self.rules.check(self.task("survey"), dict(self.ctx, people=True))[0])
+
+    def test_water_rules(self):
+        v, why = self.rules.check(self.task("water", ml=200), dict(self.ctx, soil=90))
+        self.assertEqual("reject", v)
+        self.assertIn("влажная", why)
+        self.assertEqual("reject", self.rules.check(self.task("water", ml=400), self.ctx)[0])            # > 300 мл на куст
+        self.assertEqual("reject", self.rules.check(self.task("water", ml=200), dict(self.ctx, water_today_ml=5900))[0])
+        self.assertEqual("reject", self.rules.check(self.task("water", ml=200), dict(self.ctx, tank=2))[0])
+        self.assertEqual("reject", self.rules.check(self.task("water", ml=200), dict(self.ctx, setpoints=None))[0])
+
+    def test_pollinate_only_when_flowering(self):
+        _, veg = setpoints("strawberry", stage=1)
+        self.assertEqual("ok", self.rules.check(self.task("pollinate"), self.ctx)[0])
+        self.assertEqual("reject", self.rules.check(self.task("pollinate"), dict(self.ctx, setpoints=veg))[0])
+
+    def test_new_action_needs_approval(self):
+        r = Rules(dict(DEFAULTS))                                         # по умолчанию разрешены только обход и парковка
+        self.assertEqual("ok", r.check(self.task("survey"), self.ctx)[0])
+        self.assertEqual("approve", r.check(self.task("pollinate"), self.ctx)[0])
+
+
+class RobotTest(unittest.TestCase):
+    def test_approval_flow_and_execution(self):
+        eng, sp = setpoints("strawberry", stage=2)
+        rb = robot()
+        ctx = {"setpoints": sp, "soil": 70, "tank": 80, "energy_mode": "normal"}
+        now = ts(hour=12)
+        rb.tick(now, 30, 12.0, ctx, eng)                                  # расставил кусты и запланировал обход
+        self.assertEqual(9, len(rb.plants))
+        t = rb.add("pollinate", now, ctx)
+        self.assertEqual("waiting_approval", t["status"])
+        self.assertEqual(1, rb.approve("pollinate"))
+        # человеку задача «Опыление…» должна закрыться, когда робот опылит
+        task = eng.add_task(now, "Опыление: кисточкой по цветкам", "Pollinate", due=now - 60)
+        for i in range(400):
+            rb.tick(now + i * 30, 30, 12.0, ctx, eng)
+        self.assertEqual(1, rb.stats["pollinate"])
+        self.assertTrue(task.done)
+        self.assertGreaterEqual(rb.stats["survey"], 1)
+        # время: 9 кустов, кисточка 6 с, подъём/опускание Z — минуты, а не секунды и не часы
+        self.assertTrue(60 < rb.stats["busy_s"] < 3600, rb.stats["busy_s"])
+
+    def test_queue_rechecked_before_start(self):
+        eng, sp = setpoints("strawberry", stage=2)
+        rb = robot(approved=["survey", "water"])
+        ctx = {"setpoints": sp, "soil": 40, "tank": 80, "energy_mode": "normal"}
+        now = ts(hour=20)                                                 # вне часов обхода
+        rb.tick(now, 30, 20.0, ctx, eng)
+        rb.add("water", now, ctx, ml=900)
+        rb.add("survey", now, ctx)
+        rb.tick(now + 30, 30, 20.0, ctx, eng)                             # полив поехал
+        # пока поливал — почву залили из шланга: следующее задание всё равно проверяется заново
+        rb.add("water", now, ctx, ml=900)
+        wet = dict(ctx, soil=95)
+        for i in range(200):
+            rb.tick(now + 60 + i * 30, 30, 20.0, wet, eng)
+        reasons = [x["reason"] for x in rb.log if x["status"] == "rejected"]
+        self.assertTrue(any("влажная" in r for r in reasons), reasons)
+
+    def test_stop_parks(self):
+        eng, sp = setpoints("lettuce", stage=1)
+        rb = robot()
+        ctx = {"setpoints": sp, "soil": 70, "tank": 80, "energy_mode": "normal"}
+        now = ts(hour=12)
+        rb.tick(now, 30, 12.0, ctx, eng)
+        rb.stop(now, ctx)
+        for i in range(100):
+            rb.tick(now + i * 30, 30, 12.0, ctx, eng)
+        self.assertEqual([0, 0], rb.state(now)["pos"])
+
+
+class GreenhouseRobotTest(unittest.TestCase):
+    def make(self, **robot_over):
+        from agropilot.app import Greenhouse
+        cfg = copy.deepcopy(config())
+        cfg["mode"] = "sim"
+        cfg["robot"] = dict(cfg.get("robot") or {}, enabled=True, approved=["survey", "park", "water", "pollinate"],
+                            **robot_over)
+        gh = Greenhouse(cfg)
+        gh.start("strawberry")
+        return gh
+
+    def run_days(self, gh, days):
+        t0 = gh.hw.now()
+        while gh.hw.now() - t0 < days * 86400:
+            gh.step(gh.SUBSTEP)
+
+    def test_surveys_and_robot_watering(self):
+        gh = self.make(irrigation="robot")
+        self.run_days(gh, 6)
+        st = gh.robot.stats
+        self.assertGreaterEqual(st["survey"], 5)                          # раз в день
+        self.assertIsNotNone(gh.robot.last_survey)
+        s = gh.state()["robot"]
+        self.assertTrue(s["enabled"] and len(s["plants"]) == 9)
+        self.assertGreater(gh.hw.plant.health, 0.9)
+        self.assertFalse(gh.cmd.pump and not gh.robot.rescue)             # насос молчит, пока робот справляется
+
+    def test_api_commands(self):
+        gh = self.make()
+        gh.robot.rules.approved.discard("water")
+        r = gh.robot_cmd({"action": "task", "kind": "survey"})
+        self.assertTrue(r["ok"])
+        r = gh.robot_cmd({"action": "task", "kind": "water", "ml": 200})
+        self.assertIn(r["task"]["status"], ("waiting_approval", "rejected"))
+        self.assertTrue(gh.robot_cmd({"action": "stop"})["ok"])
+        with self.assertRaises(ValueError):
+            gh.robot_cmd({"action": "dance"})
+
+    def test_settings_switch(self):
+        gh = self.make()
+        res = gh.update_settings({"robot.irrigation": "robot"})
+        self.assertTrue(res["ok"])
+        self.assertEqual("robot", gh.robot.cfg["irrigation"])
+
+
+if __name__ == "__main__":
+    unittest.main()

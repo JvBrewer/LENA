@@ -114,6 +114,17 @@ llm:
 # 2. Положите токен в переменную окружения AGROPILOT_TG_TOKEN (в файле сервиса) — не в этот файл.
 # 3. Включите enabled, перезапустите AgroPilot и напишите боту что угодно: он ответит номером чата.
 # 4. Впишите номер в chat_ids и перезапустите ещё раз. Команды принимаются только из этих чатов.
+robot:                      # робот над грядкой (agropilot/robot.py, прошивка головы firmware/esp32-robot-head)
+  enabled: false
+  field_mm: [850, 850]      # рабочее поле портала
+  speed_mm_s: 60
+  irrigation: pump          # pump — насос по датчику почвы; robot — робот под каждый куст
+  keepout: []               # запретные зоны [[x0, y0, x1, y1]], мм: стойки, светильник, бак
+  water_ml_per_plant_max: 300   # за один подход к кусту
+  water_ml_day_max: 6000        # в сутки на грядку; если робот не успевает, страхует насос
+  approve_new_actions: true # новое действие — сначала подтверждение человека
+  approved: [survey, park]
+
 telegram:
   enabled: false
   token_env: AGROPILOT_TG_TOKEN

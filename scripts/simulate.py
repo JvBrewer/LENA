@@ -14,11 +14,14 @@ from agropilot.app import Greenhouse, ROOT  # noqa: E402
 from agropilot.engine import local  # noqa: E402
 
 
-def run(crop, scenario, days=None, verbose=True):
+def run(crop, scenario, days=None, verbose=True, robot=None):
     with open(os.path.join(ROOT, "config.yaml"), encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     cfg["mode"] = "sim"
     cfg["sim"]["scenario"] = scenario
+    if robot:                                   # robot = "pump" | "robot": робот включён, кто поливает
+        cfg["robot"] = dict(cfg.get("robot") or {}, enabled=True, irrigation=robot,
+                            approved=["survey", "park", "pollinate", "water"])
     gh = Greenhouse(cfg)
     gh.start(crop)
     p = gh.engine.profile
@@ -64,6 +67,12 @@ def run(crop, scenario, days=None, verbose=True):
         "tank_refills": refills,
         "dry_model": gh.agro.summary()["dry_model"],
     }
+    if robot:
+        st = gh.robot.stats
+        res["robot"] = {"surveys": st["survey"], "photos": st["photos"], "pollinations": st["pollinate"],
+                        "waterings": st["water"], "water_l": round(st["water_ml"] / 1000, 1),
+                        "busy_h": round(st["busy_s"] / 3600, 1), "kwh": round(st["wh"] / 1000, 2),
+                        "rejected": st["rejected"], "pump_rescue_h": round(st["rescue_s"] / 3600, 1)}
     return res
 
 
@@ -71,10 +80,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--crop", default="all")
     ap.add_argument("--scenario", default="outdoor_spring")
+    ap.add_argument("--robot", choices=["pump", "robot"], help="включить робота; кто поливает: насос или робот")
     a = ap.parse_args()
     crops = ["microgreens", "lettuce", "cucumber"] if a.crop == "all" else [a.crop]
     for c in crops:
         print("== %s / %s" % (c, a.scenario))
-        r = run(c, a.scenario)
+        r = run(c, a.scenario, robot=a.robot)
         for k, v in r.items():
             print("  %-18s %s" % (k, v))
