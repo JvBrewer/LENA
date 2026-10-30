@@ -1,7 +1,7 @@
 # Стартовый набор — как на схеме щита (docs/wirenboard-starter-scheme.png):
 #   блок питания Mean Well NDR-240-24 (24 В, 10 А = 240 Вт), Wiren Board 8,
 #   реле WB-MRPS6/S (6 независимых каналов, контакты NO, до 16 А при 24 В DC),
-#   датчик воздуха WB-MS v.2 или WB-MSW v4 на линии RS-485 1. Все нагрузки — 24 В через реле.
+#   датчик воздуха WB-MSW с CO₂ на линии RS-485 1 (на схеме нарисован значком WB-MS v.2). Все нагрузки — 24 В через реле.
 #
 # Адреса Modbus модулей знать не нужно: «*» в имени устройства — AgroPilot сам найдёт модуль в MQTT.
 # «wb-ms*» подходит и для WB-MS v.2, и для WB-MSW v4. Если модулей одного типа два — впишите адрес.
@@ -41,8 +41,8 @@ sensors:
   # датчик почвы и датчик ФАР живут на одной линии 4800 с разными адресами, например почва 1, ФАР 2):
   # ppfd:        {driver: soil, unit: 2, table: holding, address: 0, max_age_s: 120}
   # Проверить, правдоподобны ли цифры: python3 -m agropilot.parcheck <показание> [--lux <WB-MS>] [--inside]
-  # CO₂ меряет только WB-MSW v4 (у WB-MS v.2 его нет) — без датчика AgroPilot просто не проветривает по CO₂:
-  # co2:         {driver: wb, topic: /devices/wb-msw-v4_*/controls/CO2}
+  # CO₂ — с датчика WB-MSW (v3/v4). Выше этого предела AgroPilot проветривает вентилятором или крышкой.
+  co2:           {driver: wb, topic: /devices/wb-msw*/controls/CO2}
   # soil_moisture: {driver: soil, unit: 1, table: holding, address: 0, scale: 0.1, max_age_s: 300}
   # soil_temp:     {driver: soil, unit: 1, table: holding, address: 1, dtype: s16, scale: 0.1}
   # Поплавок бака: у WB-MRPS6 нет входов, поэтому — на вход A1 самого Wiren Board 8

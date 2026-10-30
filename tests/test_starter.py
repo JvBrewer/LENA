@@ -62,14 +62,14 @@ class StarterFieldTest(unittest.TestCase):
         return [v for t, v in self.broker.published if t == "/devices/wb-mrps6_120/controls/K%d/on" % k]
 
     def test_readings_relays_and_lid(self):
-        for k, v in (("Temperature", "26.5"), ("Humidity", "71"), ("Illuminance", "5400")):
-            self.broker.send("/devices/wb-ms_33/controls/" + k, v)
+        for k, v in (("Temperature", "26.5"), ("Humidity", "71"), ("Illuminance", "5400"), ("CO2", "640")):
+            self.broker.send("/devices/wb-msw-v4_33/controls/" + k, v)
         for k in range(1, 7):
             self.broker.send("/devices/wb-mrps6_120/controls/K%d" % k, "0")
         r = self.hw.read()
         self.assertAlmostEqual(26.5, r.air_temp)
         self.assertAlmostEqual(71, r.air_rh)
-        self.assertEqual(420.0, r.co2)                               # CO₂ нет — нейтральное значение, без проветривания
+        self.assertEqual(640, r.co2)
         self.assertEqual("two_relays", self.hw.window_type)
         self.hw.apply(Commands(window=100, fan=True, led=100))
         self.assertEqual(["1"], self.relay(1))                       # K1 — свет
