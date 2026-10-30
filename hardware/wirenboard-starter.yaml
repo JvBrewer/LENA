@@ -1,9 +1,10 @@
-# Стартовый набор: Wiren Board 8 + реле WB-MR6C + датчик WB-MSW v4 + датчик почвы RS-485, всё от 24 В.
-# Форточки нет — проветривает вытяжной вентилятор. Энергия — от сети через блок питания
-# (в «Настройках» AgroPilot: Энергия → Питание теплицы → «от сети»).
+# Стартовый набор — как на схеме щита (hardware/wirenboard-starter-scheme.png):
+#   блок питания Mean Well NDR-240-24 (24 В, 10 А = 240 Вт), Wiren Board 8,
+#   реле WB-MRPS6/S (6 независимых каналов, контакты NO, до 16 А при 24 В DC),
+#   датчик воздуха WB-MS v.2 или WB-MSW v4 на линии RS-485 1. Все нагрузки — 24 В через реле.
 #
-# Адреса Modbus модулей Wiren Board знать не нужно: «*» в имени устройства — AgroPilot сам найдёт
-# первый WB-MR6C и первый WB-MSW v4 в MQTT. Если модулей одного типа два — впишите адрес вместо «*».
+# Адреса Modbus модулей знать не нужно: «*» в имени устройства — AgroPilot сам найдёт модуль в MQTT.
+# «wb-ms*» подходит и для WB-MS v.2, и для WB-MSW v4. Если модулей одного типа два — впишите адрес.
 name: Wiren Board 8 — стартовый набор
 
 drivers:
@@ -12,43 +13,49 @@ drivers:
     host: 127.0.0.1
     port: 1883
     preset: wirenboard
-  soil:                         # датчик почвы на второй линии RS-485 — AgroPilot читает его сам
-    type: modbus
-    transport: rtu
-    serial: /dev/ttyRS485-2
-    baudrate: 4800              # у многих дешёвых датчиков 4800; если не отвечает — попробуйте 9600
-    parity: N
-    timeout_s: 0.5
-    poll_s: 10
+  # Датчик почвы RS-485 (на схеме его пока нет). Без него AgroPilot не знает, сухо ли в грунте,
+  # и сам не поливает — насос включается только кнопкой вручную. Рекомендуем докупить, он недорогой.
+  # soil:
+  #   type: modbus
+  #   transport: rtu
+  #   serial: /dev/ttyRS485-2
+  #   baudrate: 4800            # у многих дешёвых датчиков 4800; если не отвечает — попробуйте 9600
+  #   parity: N
+  #   timeout_s: 0.5
+  #   poll_s: 10
   # Второй этап — Victron SmartSolar MPPT 150/45 по кабелю «VE.Direct to USB interface»:
   # victron:
   #   type: vedirect
-  #   serial: /dev/ttyUSB0      # у WB8 один USB: камера + кабель Victron → через USB-хаб
-  #   battery: lifepo4          # для оценки заряда по напряжению (точнее — монитор SmartShunt)
+  #   serial: /dev/ttyUSB0
+  #   battery: lifepo4
 
 sensors:
-  air_temp:      {driver: wb, topic: /devices/wb-msw-v4_*/controls/Temperature, max_age_s: 120}
-  air_rh:        {driver: wb, topic: /devices/wb-msw-v4_*/controls/Humidity}
-  co2:           {driver: wb, topic: /devices/wb-msw-v4_*/controls/CO2}
-  lux:           {driver: wb, topic: /devices/wb-msw-v4_*/controls/Illuminance}
-  # датчик почвы (класс «RS485 soil moisture temperature»): адрес 1, holding-регистры 0 и 1, ×0,1
-  soil_moisture: {driver: soil, unit: 1, table: holding, address: 0, scale: 0.1, max_age_s: 300}
-  soil_temp:     {driver: soil, unit: 1, table: holding, address: 1, dtype: s16, scale: 0.1}
-  # поплавок бака на входе 1 реле: замкнут (1) = вода есть → 100 %, разомкнут или обрыв (0) → бак пуст
-  tank_level:    {driver: wb, topic: /devices/wb-mr6c_*/controls/Input 1, scale: 100}
-  # второй этап (Victron):
-  # pv_w:        {driver: victron, field: PPV, max_age_s: 60}
-  # battery_soc: {driver: victron, field: SOC_EST}
+  air_temp:      {driver: wb, topic: /devices/wb-ms*/controls/Temperature, max_age_s: 120}
+  air_rh:        {driver: wb, topic: /devices/wb-ms*/controls/Humidity}
+  lux:           {driver: wb, topic: /devices/wb-ms*/controls/Illuminance}
+  # CO₂ меряет только WB-MSW v4 (у WB-MS v.2 его нет) — без датчика AgroPilot просто не проветривает по CO₂:
+  # co2:         {driver: wb, topic: /devices/wb-msw-v4_*/controls/CO2}
+  # soil_moisture: {driver: soil, unit: 1, table: holding, address: 0, scale: 0.1, max_age_s: 300}
+  # soil_temp:     {driver: soil, unit: 1, table: holding, address: 1, dtype: s16, scale: 0.1}
+  # Поплавок бака: у WB-MRPS6 нет входов, поэтому — на вход A1 самого Wiren Board 8
+  # (замкнут = вода есть → 100 %). Точное имя канала посмотрите в веб-интерфейсе WB: «Устройства».
+  # tank_level:  {driver: wb, topic: /devices/wb-gpio/controls/A1_IN, scale: 100}
 
 actuators:
-  fan:           {driver: wb, topic: /devices/wb-mr6c_*/controls/K1}
-  pump:          {driver: wb, topic: /devices/wb-mr6c_*/controls/K2}
-  humidifier:    {driver: wb, topic: /devices/wb-mr6c_*/controls/K3}
-  heater:        {driver: wb, topic: /devices/wb-mr6c_*/controls/K4}
-  led:           {driver: wb, topic: /devices/wb-mr6c_*/controls/K5, binary: true}   # без диммера: вкл/выкл
-  # K6 — резерв (шторка или второй вентилятор)
+  # Как на схеме: K1 — освещение, K2 — вентиляция, K3 — полив.
+  led:           {driver: wb, topic: /devices/wb-mrps6_*/controls/K1, binary: true}   # без диммера: вкл/выкл
+  fan:           {driver: wb, topic: /devices/wb-mrps6_*/controls/K2}
+  pump:          {driver: wb, topic: /devices/wb-mrps6_*/controls/K3}
+  heater:        {driver: wb, topic: /devices/wb-mrps6_*/controls/K4}                 # «Обогрев» с панели WB
+  # Дверца/форточка на линейном актуаторе: K5 — открыть, K6 — закрыть. AgroPilot никогда не включает оба.
+  # Реле WB-MRPS6 только замыкают (NO), полярность сами не меняют — нужна «перекидная» пара реле 24 В
+  # (см. README → «Линейный актуатор»). Актуатор — со встроенными концевиками.
+  window_open:   {driver: wb, topic: /devices/wb-mrps6_*/controls/K5}
+  window_close:  {driver: wb, topic: /devices/wb-mrps6_*/controls/K6}
 
-window: {type: none}            # форточки нет: при перегреве и сырости включается вентилятор
+window:
+  type: two_relays
+  travel_s: 30                  # время полного хода актуатора; замерьте секундомером и впишите своё
 camera: {device: /dev/video0, every_s: 1800}
 weather: {enabled: true, latitude: 55.75, longitude: 37.62}
 heartbeat:

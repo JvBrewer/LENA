@@ -38,45 +38,54 @@ class WildcardTest(unittest.TestCase):
 
 
 class StarterFieldTest(unittest.TestCase):
+    """Щит со схемы: WB8 + WB-MRPS6 + WB-MS v.2, крышка на линейном актуаторе (K5 открыть, K6 закрыть)."""
     def setUp(self):
         self.broker = FakeMqttBroker()
         self.broker.install()
-        self.dev = FakeModbus()
         self.tmp = tempfile.mkdtemp()
         cfg = load_config(hardware_file="hardware/wirenboard-starter.yaml")
         hw = cfg["hardware"]
-        hw["drivers"]["soil"] = {"type": "modbus", "transport": "tcp", "host": "127.0.0.1", "port": self.dev.port, "poll_s": 3600}
         hw["camera"] = {}
         hw["weather"] = {"enabled": False}
         hw["heartbeat"] = {"file": os.path.join(self.tmp, "hb")}
-        self.dev.holding[(1, 0)] = 634          # 63.4 %
-        self.dev.holding[(1, 1)] = 185          # 18.5 °C
+        hw["window"]["travel_s"] = 0.2
         from agropilot.field import FieldHardware
         self.hw = FieldHardware(cfg)
 
     def tearDown(self):
         for d in self.hw.drivers.values():
             d.stop()
-        self.dev.close()
         self.broker.uninstall()
         shutil.rmtree(self.tmp)
 
-    def test_readings_and_fan_instead_of_window(self):
-        for k, v in (("Temperature", "26.5"), ("Humidity", "71"), ("CO2", "640")):
-            self.broker.send("/devices/wb-msw-v4_25/controls/" + k, v)
-        self.broker.send("/devices/wb-mr6c_120/controls/Input 1", "1")
+    def relay(self, k):
+        return [v for t, v in self.broker.published if t == "/devices/wb-mrps6_120/controls/K%d/on" % k]
+
+    def test_readings_relays_and_lid(self):
+        for k, v in (("Temperature", "26.5"), ("Humidity", "71"), ("Illuminance", "5400")):
+            self.broker.send("/devices/wb-ms_33/controls/" + k, v)
         for k in range(1, 7):
-            self.broker.send("/devices/wb-mr6c_120/controls/K%d" % k, "0")
-        self.hw.drivers["soil"].poll_once()
+            self.broker.send("/devices/wb-mrps6_120/controls/K%d" % k, "0")
         r = self.hw.read()
         self.assertAlmostEqual(26.5, r.air_temp)
-        self.assertAlmostEqual(63.4, r.soil_moisture)
-        self.assertAlmostEqual(18.5, r.soil_temp)
-        self.assertEqual(100, r.tank_level)
-        self.hw.apply(Commands(window=40))                          # регулятор хочет проветрить
-        self.assertIn(("/devices/wb-mr6c_120/controls/K1/on", "1"), self.broker.published)
-        self.broker.send("/devices/wb-mr6c_120/controls/Input 1", "0")
-        self.assertEqual(0, self.hw.read().tank_level)              # бак пуст (или оборван провод)
+        self.assertAlmostEqual(71, r.air_rh)
+        self.assertEqual(420.0, r.co2)                               # CO₂ нет — нейтральное значение, без проветривания
+        self.assertEqual("two_relays", self.hw.window_type)
+        self.hw.apply(Commands(window=100, fan=True, led=100))
+        self.assertEqual(["1"], self.relay(1))                       # K1 — свет
+        self.assertEqual(["1"], self.relay(2))                       # K2 — вентилятор
+        self.assertEqual("1", self.relay(5)[-1])                     # K5 — открыть крышку
+        self.assertNotIn("1", self.relay(6))                         # K6 при этом выключено
+        time.sleep(0.3)
+        self.hw.read()                                               # ход кончился — оба реле выключены
+        self.assertEqual("0", self.relay(5)[-1])
+        self.hw.apply(Commands(window=0))
+        self.assertEqual("1", self.relay(6)[-1])                     # закрываем: K6, а K5 выключено
+        self.assertEqual("0", self.relay(5)[-1])
+
+    def test_ms_and_msw_both_match(self):
+        self.broker.send("/devices/wb-msw-v4_25/controls/Temperature", "21.0")
+        self.assertAlmostEqual(21.0, self.hw.read().air_temp)
 
 
 class MainsPowerTest(unittest.TestCase):
