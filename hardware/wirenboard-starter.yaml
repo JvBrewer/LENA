@@ -1,4 +1,4 @@
-# Стартовый набор — как на схеме щита (hardware/wirenboard-starter-scheme.png):
+# Стартовый набор — как на схеме щита (docs/wirenboard-starter-scheme.png):
 #   блок питания Mean Well NDR-240-24 (24 В, 10 А = 240 Вт), Wiren Board 8,
 #   реле WB-MRPS6/S (6 независимых каналов, контакты NO, до 16 А при 24 В DC),
 #   датчик воздуха WB-MS v.2 или WB-MSW v4 на линии RS-485 1. Все нагрузки — 24 В через реле.
