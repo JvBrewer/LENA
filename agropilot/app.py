@@ -70,6 +70,7 @@ class Greenhouse:
         self.speed = float(cfg.get("sim", {}).get("speed", 120))
         self.paused = False
         self.history = deque(maxlen=6000)    # точка раз в 10 мин модельного времени ≈ 40 суток
+        self._load_history()                  # на настоящей теплице история переживает перезапуск
         self.overrides = {}                   # устройство → (значение, до какого времени)
         self.vision = VisionResult()
         self.forecast = []
@@ -139,23 +140,73 @@ class Greenhouse:
         if eng.s.finished and self.mode == "sim" and hw.plant:
             eng.s.harvest_kg = round(hw.plant.yield_kg, 2)
         self.sp, self.cmd = sp, cmd
-        acc = self.__dict__.setdefault("_pacc", {"pv": 0.0, "wind": 0.0, "load": 0.0, "grid": 0.0, "n": 0})
+        acc = self.__dict__.setdefault("_pacc", dict.fromkeys(self.ACC_KEYS, 0.0))
         acc["pv"] += r.pv_w; acc["wind"] += r.wind_w; acc["load"] += r.load_w; acc["grid"] += r.grid_w; acc["n"] += 1
+        # доли времени работы — для калибровки тепловой модели по ночам (agropilot/calibrate.py)
+        acc["heat"] += 1.0 if cmd.heater else 0.0
+        acc["fan"] += 1.0 if cmd.fan else 0.0
+        acc["win"] += 1.0 if cmd.window > 0 else 0.0
+        acc["ledp"] += cmd.led / 100.0
         if now - self._hist_t >= 600:
             self._hist_t = now
             n = max(1, acc["n"])
             avg = {k: round(acc[k] / n, 1) for k in ("pv", "wind", "load", "grid")}
-            self._pacc = {"pv": 0.0, "wind": 0.0, "load": 0.0, "grid": 0.0, "n": 0}
-            self.history.append({
+            duty = {k: round(acc[k] / n, 3) for k in ("heat", "fan", "win", "ledp")}
+            self._pacc = dict.fromkeys(self.ACC_KEYS, 0.0)
+            point = {
                 "t": now, "air": r.air_temp, "rh": r.air_rh, "soil": r.soil_moisture,
                 "target": sp.temp_target if sp else None, "out": r.outdoor_temp,
                 "ppfd": r.ppfd, "led": r.led, "soc": r.battery_soc, "pv": avg["pv"], "wind": avg["wind"],
                 "load": avg["load"], "grid": avg["grid"], "co2": r.co2, "mode": pol.mode,
-                "cover": round(self.vision.canopy_cover, 3),
-            })
+                "cover": round(self.vision.canopy_cover, 3), **duty,
+                "soil_t": r.soil_temp, "mass_t": r.mass_temp,
+            }
+            self.history.append(point)
+            self._save_point(point)
         if self.mode != "sim" and time.time() - self._save_t > 60:
             eng.save()
             self._save_t = time.time()
+
+    ACC_KEYS = ("pv", "wind", "load", "grid", "n", "heat", "fan", "win", "ledp")
+
+    # ---------- история на диске (на настоящей теплице) ----------
+    def _history_path(self):
+        return os.path.join(ROOT, "data", "history.jsonl") if self.mode != "sim" else None
+
+    def _load_history(self) -> None:
+        p = self._history_path()
+        if not p or not os.path.exists(p):
+            return
+        try:
+            with open(p, encoding="utf-8") as f:
+                for line in f.readlines()[-self.history.maxlen:]:
+                    try:
+                        self.history.append(json.loads(line))
+                    except ValueError:
+                        pass            # строка оборвалась при отключении питания — пропускаем
+        except OSError:
+            pass
+
+    def _save_point(self, point: dict) -> None:
+        p = self._history_path()
+        if not p:
+            return
+        try:
+            with open(p, "a", encoding="utf-8") as f:
+                f.write(json.dumps(point, ensure_ascii=False) + "\n")
+            if os.path.getsize(p) > 8 * 1024 * 1024:       # ~60 суток — дальше обрезаем до того, что в памяти
+                with open(p + ".tmp", "w", encoding="utf-8") as f:
+                    for h in self.history:
+                        f.write(json.dumps(h, ensure_ascii=False) + "\n")
+                os.replace(p + ".tmp", p)
+        except OSError:
+            pass
+
+    def calibration(self) -> dict:
+        from .calibrate import fit
+        with self.lock:
+            pts = list(self.history)
+        return fit(pts, self.cfg)
 
     def robot_ctx(self, r, sp, pol) -> dict:
         return {"energy_mode": pol.mode, "setpoints": sp, "soil": r.soil_moisture, "tank": r.tank_level}
@@ -529,12 +580,14 @@ class Greenhouse:
         except (OSError, ValueError):
             return {"online": False}
 
-    def history_since(self, hours: float) -> list:
+    def history_since(self, hours: float, raw: bool = False) -> list:
         with self.lock:
             if not self.history:
                 return []
             t_end = self.history[-1]["t"]
             pts = [h for h in self.history if h["t"] >= t_end - hours * 3600]
+        if raw:
+            return pts                       # все десятиминутки — для калибровки
         step = max(1, len(pts) // 400)
         return pts[::step]
 
@@ -639,8 +692,10 @@ def make_handler(gh: Greenhouse):
             elif u.path == "/api/robot/live":
                 with gh.lock:
                     self._json(gh.robot.live_state())
+            elif u.path == "/api/calibration":
+                self._json(gh.calibration())
             elif u.path == "/api/history":
-                self._json(gh.history_since(float(q.get("hours", ["48"])[0])))
+                self._json(gh.history_since(float(q.get("hours", ["48"])[0]), raw=q.get("raw", ["0"])[0] == "1"))
             else:
                 self._json({"error": "not found"}, 404)
 

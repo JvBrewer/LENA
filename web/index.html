@@ -441,7 +441,9 @@ const I18N = {
     wiz3:"Сохраните настройки и проверьте:", wizTest:"Пробное сообщение", wizNoChats:"Сообщений пока нет — напишите боту и нажмите ещё раз",
     wizBot:"Бот найден:", wizOwner:"уже добавлен", wizRunning:"Бот работает", wizOff:"Бот выключен", wizSent:"Отправлено — проверьте Telegram",
     devices:"Оборудование", window:"Форточка", fan:"Вентилятор", heater:"Обогрев", pump:"Полив", ledDev:"Фитосвет", screen:"Термоэкран", humid:"Увлажнитель", mass:"Теплоаккумулятор", louver:"Солнечные жалюзи", shade:"Шторка от солнца", tracker:"Трекер панелей", trk0:"следит за солнцем", trk1:"ночь, ждёт восхода", trk2:"солнце низко", trk3:"ветер: флюгер", trk4:"флюгер", trk5:"снег", trk6:"парковка", trk7:"вручную", trk8:"нет времени", trk9:"облачно: горизонтально", offline:"нет связи", w:"Вт",
-    robot:"Робот", robIdle:"стоит, ждёт задания", robNow:"сейчас", robLeft:"ещё", robApprove:"Разрешить", robSurveyNow:"Обход сейчас", robStop:"Стоп и парковка",
+    robot:"Робот", calTitle:"Калибровка по ночам", calHow:"AgroPilot сам смотрит, как теплица остывает ночью и как её греет обогреватель. Опора — мощность обогревателя выше: если она неточная, ватты ниже изменятся в той же пропорции, а запас в градусах — нет.",
+    calK:"Теплопотери через стенки", calU:"Ночная теплопередача покрытия", calSoil:"Грунт отдаёт воздуху", calMass:"Вода-аккумулятор отдаёт", calC:"Тепловая масса воздуха", calFrost:"Обогрев держит выше улицы (в долгий мороз)",
+    calData:"Ночей / точек", calWK:"Вт/°C", calWm2K:"Вт/(м²·°C)", calKJK:"кДж/°C", robIdle:"стоит, ждёт задания", robNow:"сейчас", robLeft:"ещё", robApprove:"Разрешить", robSurveyNow:"Обход сейчас", robStop:"Стоп и парковка",
     robWait:"ждёт вашего разрешения", robSurveys:"обходов", robPoll:"опылений", robWaterL:"полито, л", robRescue:"робот не успевает — страхует насос",
     robLast:"последний обход", robPhotos:"снимков", robCover:"покрытие", robSpots:"пятна", robRej:"отклонено",
     robPlant:"Куст", robPlantsShort:"кусты", robPick:"Нажмите на кусты на схеме, чтобы выбрать", robSelected:"Выбраны", robAllBtn:"Все", robNone:"Снять выбор",
@@ -488,7 +490,9 @@ const I18N = {
     wiz3:"Save settings and test:", wizTest:"Test message", wizNoChats:"No messages yet — write to the bot and press again",
     wizBot:"Bot found:", wizOwner:"already added", wizRunning:"Bot is running", wizOff:"Bot is off", wizSent:"Sent — check Telegram",
     devices:"Equipment", window:"Window", fan:"Fan", heater:"Heater", pump:"Irrigation", ledDev:"Grow light", screen:"Night screen", humid:"Humidifier", mass:"Thermal store", louver:"Solar louvers", shade:"Sun shade", tracker:"Panel tracker", trk0:"tracking the sun", trk1:"night, waiting for sunrise", trk2:"sun too low", trk3:"wind: stowed", trk4:"stowed", trk5:"snow", trk6:"parked", trk7:"manual", trk8:"no time", trk9:"overcast: flat", offline:"offline", w:"W",
-    robot:"Robot", robIdle:"idle, waiting for a task", robNow:"now", robLeft:"left", robApprove:"Allow", robSurveyNow:"Survey now", robStop:"Stop and park",
+    robot:"Robot", calTitle:"Night calibration", calHow:"AgroPilot watches how the greenhouse cools at night and how the heater warms it. The anchor is the heater power above: if it is off, the watts below scale in the same proportion, the margin in degrees does not.",
+    calK:"Heat loss through the cover", calU:"Night cover U-value", calSoil:"Soil gives the air", calMass:"Water store gives", calC:"Air heat capacity", calFrost:"Heater holds above outside (long frost)",
+    calData:"Nights / points", calWK:"W/°C", calWm2K:"W/(m²·°C)", calKJK:"kJ/°C", robIdle:"idle, waiting for a task", robNow:"now", robLeft:"left", robApprove:"Allow", robSurveyNow:"Survey now", robStop:"Stop and park",
     robWait:"waiting for your approval", robSurveys:"surveys", robPoll:"pollinations", robWaterL:"watered, L", robRescue:"robot can't keep up — the pump is covering",
     robLast:"last survey", robPhotos:"photos", robCover:"cover", robSpots:"spots", robRej:"rejected",
     robPlant:"Plant", robPlantsShort:"plants", robPick:"Tap plants on the map to select them", robSelected:"Selected", robAllBtn:"All", robNone:"Clear",
@@ -1057,9 +1061,20 @@ function wizardHtml(){
     <li>${T("wiz2")} <button class="btn ghost sm" type="button" id="wzFind">${T("wizFind")}</button><span class="res" id="wzChats"></span></li>
     <li>${T("wiz3")} <button class="btn ghost sm" type="button" id="wzTest">${T("wizTest")}</button><span class="res" id="wzTestRes"></span></li></ol></div>`;
 }
+async function loadCalib(){
+  const el=$("calib"); if(!el) return;
+  let r; try{ r=await api("/api/calibration"); }catch(e){ return; }
+  const row=(k,v)=>`<div class="dev"><span class="ink2">${k}</span><b>${v}</b></div>`;
+  el.innerHTML=`<h4 style="margin:0 0 6px">${T("calTitle")}</h4><p class="ink2" style="font-size:13px;margin:0 0 8px">${T("calHow")}</p>
+    <p style="font-size:14px;margin:0 0 8px">${esc(r.message||"")}</p>
+    ${r.ok? row(T("calK"), r.k_out_w_k+" "+T("calWK"))+row(T("calU"), r.u_night+" "+T("calWm2K"))+(r.k_soil_w_k!=null?row(T("calSoil"), r.k_soil_w_k+" "+T("calWK")):"")
+      +(r.k_mass_w_k!=null?row(T("calMass"), r.k_mass_w_k+" "+T("calWK")):"")+row(T("calC"), r.c_kj_k+" "+T("calKJK"))+row(T("calFrost"), "+"+r.frost_margin_c+" °C")
+      +row(T("calData"), `${r.nights} / ${r.samples} · R² ${r.r2}`) : ""}`;
+}
 function renderSettings(){
   if(!SET) return;
-  $("setGroups").innerHTML = SET.schema.map(g=>`<div class="card"><h3>${g.icon} ${esc(LL(g))}</h3>${g.fields.map(f=>fieldHtml(f, SET.values[f.key])).join("")}${g.id==="telegram"?wizardHtml():""}</div>`).join("");
+  $("setGroups").innerHTML = SET.schema.map(g=>`<div class="card"><h3>${g.icon} ${esc(LL(g))}</h3>${g.fields.map(f=>fieldHtml(f, SET.values[f.key])).join("")}${g.id==="telegram"?wizardHtml():""}${g.id==="greenhouse"?`<div id="calib" style="margin-top:14px"></div>`:""}</div>`).join("");
+  loadCalib();
   const rp=SET.restart_pending||[]; $("setBanner").classList.toggle("hidden", !rp.length); $("setBanner").textContent=T("restartNote");
   $("setGroups").querySelectorAll("[data-k]").forEach(el=>{
     const ev = el.type==="checkbox"||el.tagName==="SELECT" ? "change" : "input";
