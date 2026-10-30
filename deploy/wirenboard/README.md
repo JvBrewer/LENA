@@ -5,7 +5,7 @@ Wiren Board сам опрашивает датчики по RS-485 и публи
 | Файл | Датчик | Что внутри |
 |---|---|---|
 | `config-par-sensor.json` | ФАР RS-GH-N01-AL (Renke) | регистр 0 — ФАР, мкмоль/м²·с, без множителя; регистр 0x52 (82) — поправка, должна быть 0 |
-| `config-soil-sensor.json` | почва «7 в 1» TH-EC-PH-NPK | 0 — влажность ×0,1 %, 1 — температура ×0,1 °C, 2 — EC мкСм/см, 3 — pH ×0,1, 4/5/6 — N/P/K мг/кг |
+| `config-soil-sensor.json` | почва Halisense «7 в 1» TH-EC-PH-NPK | 0 — влажность ×0,1 %, 1 — температура ×0,1 °C, 2 — EC мкСм/см, 3 — pH ×0,1, 4/5/6 — N/P/K мг/кг. Сверено с библиотекой Halisense_SoilSensor (github.com/dvelaren/Halisense_SoilSensor) — та же карта, 4800 8N1, адрес 1 |
 
 Установка: скопировать файлы на контроллер в `/mnt/data/etc/wb-mqtt-serial.conf.d/templates/`
 (удобно через WinSCP), затем `systemctl restart wb-mqtt-serial wb-mqtt-confed` и обновить страницу. В веб-интерфейсе: «Настройки → Конфигурационные файлы → Настройка драйвера
