@@ -554,6 +554,16 @@ def make_handler(gh: Greenhouse):
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+            elif u.path in ("/fonts/Nunito.ttf", "/fonts/PlayfairDisplay.ttf"):
+                # шрифты лежат в проекте: интерфейс красив и без интернета
+                with open(os.path.join(web_dir, "fonts", os.path.basename(u.path)), "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "font/ttf")
+                self.send_header("Cache-Control", "max-age=604800")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
             elif u.path == "/api/settings":
                 self._json(gh.settings_page())
             elif u.path == "/api/state":

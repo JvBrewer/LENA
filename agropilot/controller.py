@@ -143,8 +143,8 @@ class ClimateController:
             self.humid_on = False
         c.humidifier = self.humid_on and pol.mode != "critical" and r.tank_level > 5 and c.window < 50
         if c.humidifier:
-            notes.append({"ru": "Увлажнение: влажность %.0f%% ниже %.0f%%" % (r.air_rh, sp.rh_min),
-                          "en": "Humidifying: RH %.0f%% below %.0f%%" % (r.air_rh, sp.rh_min)})
+            notes.append({"ru": "Увлажнение: влажность %.0f%%, поднимаю до %.0f%%" % (r.air_rh, rh_mid),
+                          "en": "Humidifying: RH %.0f%%, raising to %.0f%%" % (r.air_rh, rh_mid)})
 
         # ---------- полив ----------
         soil_mid = (sp.soil_min + sp.soil_max) / 2
