@@ -33,6 +33,14 @@ sensors:
   air_temp:      {driver: wb, topic: /devices/wb-ms*/controls/Temperature, max_age_s: 120}
   air_rh:        {driver: wb, topic: /devices/wb-ms*/controls/Humidity}
   lux:           {driver: wb, topic: /devices/wb-ms*/controls/Illuminance}
+  # Датчик ФАР RS-GH-N01-AL (Renke, «光合有效辐射», с Али): сразу мкмоль/м²·с, регистр 0, множитель 1,
+  # по умолчанию адрес 1, 4800 бод 8N1. Если он уже заведён в Wiren Board (wb-mqtt-serial) — читаем из MQTT;
+  # имя устройства и канала посмотрите в веб-интерфейсе WB → «Устройства» и впишите сюда:
+  # ppfd:        {driver: wb, topic: /devices/ИМЯ_УСТРОЙСТВА/controls/ИМЯ_КАНАЛА, max_age_s: 120}
+  # Если не заведён — AgroPilot прочтёт его сам на линии RS-485 2 (раскомментируйте драйвер soil выше —
+  # датчик почвы и датчик ФАР живут на одной линии 4800 с разными адресами, например почва 1, ФАР 2):
+  # ppfd:        {driver: soil, unit: 2, table: holding, address: 0, max_age_s: 120}
+  # Проверить, правдоподобны ли цифры: python3 -m agropilot.parcheck <показание> [--lux <WB-MS>] [--inside]
   # CO₂ меряет только WB-MSW v4 (у WB-MS v.2 его нет) — без датчика AgroPilot просто не проветривает по CO₂:
   # co2:         {driver: wb, topic: /devices/wb-msw-v4_*/controls/CO2}
   # soil_moisture: {driver: soil, unit: 1, table: holding, address: 0, scale: 0.1, max_age_s: 300}
