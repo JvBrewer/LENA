@@ -1,7 +1,7 @@
 """Проверка датчика ФАР по модели ясного неба и люксметру."""
 import unittest
 
-from agropilot.parcheck import check, clear_sky_ppfd
+from phytonom.parcheck import check, clear_sky_ppfd
 from tests.helpers import ts
 
 

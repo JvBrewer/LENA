@@ -4,7 +4,7 @@ config.yaml — заводские настройки с пояснениями;
 Всё, что человек меняет на странице «Настройки», хранится отдельно:
   data/settings.json — обычные значения («greenhouse.led_watts»: 80, …);
   data/secrets.json  — секреты (токен Telegram), только для владельца файла (права 600).
-При запуске AgroPilot кладёт эти значения поверх config.yaml. Удалить data/settings.json —
+При запуске Phytonom кладёт эти значения поверх config.yaml. Удалить data/settings.json —
 значит вернуться к заводским настройкам.
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any, Dict, List
 
 from .config import ROOT
 
-# Поля страницы «Настройки». live=False — изменение вступит в силу после перезапуска AgroPilot.
+# Поля страницы «Настройки». live=False — изменение вступит в силу после перезапуска Phytonom.
 SCHEMA: List[dict] = [
     {"id": "site", "ru": "Место", "en": "Location", "icon": "📍", "fields": [
         {"key": "site.latitude", "type": "number", "min": -66, "max": 66, "step": 0.01, "unit": "°",

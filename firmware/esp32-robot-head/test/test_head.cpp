@@ -169,11 +169,11 @@ void test_brush() {
   CHECK(b.head.j[hc::BRUSH].fault == hc::F_STALL && !b.s[2].motor, "упор кисточки не замечен");
   b.s[2].blocked = false;
   b.cmd("reset");
-  // AgroPilot пропал: кисточка не крутится вечно
+  // Phytonom пропал: кисточка не крутится вечно
   b.cmd("brush 20");
   b.head.lim.keepalive_s = 2;
   b.run(3.0);
-  CHECK(!b.s[2].motor, "кисточка крутится без связи с AgroPilot");
+  CHECK(!b.s[2].motor, "кисточка крутится без связи с Phytonom");
   // предел 20 с
   b.cmd("brush 999");
   CHECK(b.head.j[hc::BRUSH].spin_until - b.now <= 20.01, "предел времени кисточки");

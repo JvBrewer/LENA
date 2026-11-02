@@ -3,8 +3,8 @@ import unittest
 
 from tests.helpers import config
 
-from agropilot.app import Greenhouse
-from agropilot.engine import local
+from phytonom.app import Greenhouse
+from phytonom.engine import local
 
 
 class SimulationSmokeTest(unittest.TestCase):

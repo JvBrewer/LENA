@@ -3,16 +3,16 @@
 Сверяем показание с тем, сколько света может дать солнце прямо сейчас при ясном небе (модель Haurwitz),
 и — если есть — с люксметром (WB-MS): для солнечного света 1 мкмоль/м²·с ≈ 54 лк.
 
-    python3 -m agropilot.parcheck 312                 # датчик снаружи, сейчас
-    python3 -m agropilot.parcheck 312 --lux 17500     # плюс сверка с люксметром
-    python3 -m agropilot.parcheck 140 --inside        # датчик внутри теплицы (поликарбонат ≈ 80 %)
+    python3 -m phytonom.parcheck 312                 # датчик снаружи, сейчас
+    python3 -m phytonom.parcheck 312 --lux 17500     # плюс сверка с люксметром
+    python3 -m phytonom.parcheck 140 --inside        # датчик внутри теплицы (поликарбонат ≈ 80 %)
 """
 import argparse
 import math
 import time
 from typing import Optional
 
-from agropilot.sun import sun_position
+from phytonom.sun import sun_position
 
 PAR_PER_WATT = 2.04      # мкмоль/Дж: ~45 % солнечной энергии — ФАР, 4,57 мкмоль на джоуль ФАР
 LUX_PER_PPFD = 54.0

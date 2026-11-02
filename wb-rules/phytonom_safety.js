@@ -1,11 +1,11 @@
-// AgroPilot — ДОПОЛНИТЕЛЬНЫЙ защитный слой только для контроллеров Wiren Board (движок WB-Rules).
-// Основной защитный слой — agropilot-safety (agropilot/safety.py): работает на любом Linux.
+// Phytonom — ДОПОЛНИТЕЛЬНЫЙ защитный слой только для контроллеров Wiren Board (движок WB-Rules).
+// Основной защитный слой — phytonom-safety (phytonom/safety.py): работает на любом Linux.
 // Эти правила дают ещё один уровень внутри прошивки контроллера. Без Wiren Board они не нужны.
 // Положите файл в /etc/wb-rules/ — правила подхватятся автоматически.
 //
-// Работает независимо от Python-сервиса AgroPilot:
+// Работает независимо от Python-сервиса Phytonom:
 //  1. Аварийные пороги: перегрев, заморозок, «залипший» насос.
-//  2. Сторожевой таймер: если AgroPilot не присылает пульс 5 минут,
+//  2. Сторожевой таймер: если Phytonom не присылает пульс 5 минут,
 //     включается простой резервный режим (термостат + полив по порогу),
 //     чтобы растения пережили сбой сервера, сети или ИИ.
 //
@@ -24,15 +24,15 @@ var LIMITS = {
   overheat: 38,        // °C — открыть всё, выключить обогрев
   frost: 5,            // °C — греть, закрыть форточку
   pumpMaxSec: 120,     // насос не может работать дольше без перерыва
-  heartbeatSec: 300,   // нет пульса от AgroPilot дольше → резервный режим
+  heartbeatSec: 300,   // нет пульса от Phytonom дольше → резервный режим
   fbHeatBelow: 12, fbVentAbove: 28, fbSoilBelow: 50, fbPumpSec: 20, fbPumpEveryMin: 30,
   windowTravelSec: 22
 };
 
-defineVirtualDevice("agropilot", {
-  title: "AgroPilot",
+defineVirtualDevice("phytonom", {
+  title: "Phytonom",
   cells: {
-    heartbeat: { title: "Пульс AgroPilot", type: "value", value: 0 },
+    heartbeat: { title: "Пульс Phytonom", type: "value", value: 0 },
     fallback:  { title: "Резервный режим", type: "switch", value: false, readonly: true },
     alarm:     { title: "Авария", type: "text", value: "", readonly: true }
   }
@@ -49,40 +49,40 @@ function windowMove(open) {
   setTimeout(function () { dev[S.winOpen] = false; dev[S.winClose] = false; }, LIMITS.windowTravelSec * 1000);
 }
 
-defineRule("agropilot_heartbeat", {
-  whenChanged: "agropilot/heartbeat",
+defineRule("phytonom_heartbeat", {
+  whenChanged: "phytonom/heartbeat",
   then: function () {
     lastBeat = Date.now();
-    if (dev["agropilot/fallback"]) {
-      dev["agropilot/fallback"] = false;
-      log.info("AgroPilot снова на связи — резервный режим выключен");
+    if (dev["phytonom/fallback"]) {
+      dev["phytonom/fallback"] = false;
+      log.info("Phytonom снова на связи — резервный режим выключен");
     }
   }
 });
 
 // --- аварийные пороги (действуют всегда) ---
-defineRule("agropilot_overheat", {
+defineRule("phytonom_overheat", {
   when: function () { return dev[S.air] > LIMITS.overheat; },
   then: function () {
     dev[S.heater] = false;
     dev[S.fan] = true;
     windowMove(true);
-    dev["agropilot/alarm"] = "Перегрев " + dev[S.air] + "°C";
-    log.warning("AgroPilot: перегрев, всё открыто");
+    dev["phytonom/alarm"] = "Перегрев " + dev[S.air] + "°C";
+    log.warning("Phytonom: перегрев, всё открыто");
   }
 });
 
-defineRule("agropilot_frost", {
+defineRule("phytonom_frost", {
   when: function () { return dev[S.air] < LIMITS.frost; },
   then: function () {
     dev[S.heater] = true;
     windowMove(false);
-    dev["agropilot/alarm"] = "Заморозок " + dev[S.air] + "°C";
-    log.warning("AgroPilot: угроза заморозка, обогрев включён");
+    dev["phytonom/alarm"] = "Заморозок " + dev[S.air] + "°C";
+    log.warning("Phytonom: угроза заморозка, обогрев включён");
   }
 });
 
-defineRule("agropilot_pump_guard", {
+defineRule("phytonom_pump_guard", {
   whenChanged: S.pump,
   then: function (on) { pumpOnSince = on ? Date.now() : null; }
 });
@@ -92,14 +92,14 @@ setInterval(function () {
   var now = Date.now();
   if (pumpOnSince && now - pumpOnSince > LIMITS.pumpMaxSec * 1000) {
     dev[S.pump] = false;
-    dev["agropilot/alarm"] = "Насос выключен: работал дольше " + LIMITS.pumpMaxSec + " с";
-    log.warning("AgroPilot: насос принудительно выключен");
+    dev["phytonom/alarm"] = "Насос выключен: работал дольше " + LIMITS.pumpMaxSec + " с";
+    log.warning("Phytonom: насос принудительно выключен");
   }
 
   var fallback = now - lastBeat > LIMITS.heartbeatSec * 1000;
-  if (fallback && !dev["agropilot/fallback"]) {
-    dev["agropilot/fallback"] = true;
-    log.warning("AgroPilot не отвечает — включаю резервный режим");
+  if (fallback && !dev["phytonom/fallback"]) {
+    dev["phytonom/fallback"] = true;
+    log.warning("Phytonom не отвечает — включаю резервный режим");
   }
   if (!fallback) return;
 

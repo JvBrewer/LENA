@@ -4,9 +4,9 @@ import pty
 import time
 import unittest
 
-from agropilot.io import make_driver
-from agropilot.io.base import Point
-from agropilot.io.vedirect import FrameReader, soc_from_voltage
+from phytonom.io import make_driver
+from phytonom.io.base import Point
+from phytonom.io.vedirect import FrameReader, soc_from_voltage
 
 
 def frame(fields):

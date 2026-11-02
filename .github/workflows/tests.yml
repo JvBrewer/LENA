@@ -1,4 +1,4 @@
-# Автотесты AgroPilot: запускаются при каждой отправке кода и в pull request.
+# Автотесты Phytonom: запускаются при каждой отправке кода и в pull request.
 # Python 3.9 — как на Wiren Board 8 (Debian 11), 3.12 — свежая версия.
 name: tests
 
@@ -20,7 +20,7 @@ jobs:
       - name: Зависимости
         run: pip install pyyaml
       - name: Компиляция всех модулей
-        run: python -m compileall -q agropilot deploy scripts tests
+        run: python -m compileall -q phytonom deploy scripts tests
       - name: Автотесты
         run: python -m unittest discover -s tests -t . -v
 
@@ -42,10 +42,10 @@ jobs:
       - name: Готовый файл прошивки (скачивается со страницы запуска в Actions)
         uses: actions/upload-artifact@v4
         with:
-          name: agropilot-tracker-esp32
+          name: phytonom-tracker-esp32
           path: build/esp32-tracker.ino.merged.bin
       - name: Готовый файл прошивки головы робота
         uses: actions/upload-artifact@v4
         with:
-          name: agropilot-robot-head-esp32
+          name: phytonom-robot-head-esp32
           path: build-head/esp32-robot-head.ino.merged.bin

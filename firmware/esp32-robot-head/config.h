@@ -1,14 +1,14 @@
-// AgroPilot Robot Head — заводские настройки. Сеть, номера приводов и пределы потом меняются с телефона (/setup).
+// Phytonom Robot Head — заводские настройки. Сеть, номера приводов и пределы потом меняются с телефона (/setup).
 #pragma once
 
 // ---------- сеть ----------
 #define WIFI_SSID     ""                       // пусто — голова поднимет свою точку Wi-Fi для настройки
 #define WIFI_PASS     ""
-#define MQTT_HOST     "192.168.1.10"           // Wiren Board / компьютер с AgroPilot и Mosquitto
+#define MQTT_HOST     "192.168.1.10"           // Wiren Board / компьютер с Phytonom и Mosquitto
 #define MQTT_PORT     1883
 #define MQTT_USER     ""
 #define MQTT_PASS     ""
-#define MQTT_BASE     "agropilot/robot/head"   // <base>/cmd, <base>/state, <base>/reply, <base>/online
+#define MQTT_BASE     "phytonom/robot/head"   // <base>/cmd, <base>/state, <base>/reply, <base>/online
 #define HTTP_TOKEN    "change-me"              // для команд через веб-страницу и пароль обновления по Wi-Fi
 
 // ---------- шина LX-16A ----------

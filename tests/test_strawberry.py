@@ -3,10 +3,10 @@ import unittest
 
 from tests.helpers import config, profiles, ts
 
-from agropilot.controller import ClimateController
-from agropilot.energy import EnergyPolicy
-from agropilot.engine import GrowEngine
-from agropilot.hardware import Readings
+from phytonom.controller import ClimateController
+from phytonom.energy import EnergyPolicy
+from phytonom.engine import GrowEngine
+from phytonom.hardware import Readings
 
 
 def stage_sp(stage_id, hour=12):
@@ -73,7 +73,7 @@ class DiseaseGuardTest(unittest.TestCase):
 
 class StrawberrySimulationTest(unittest.TestCase):
     def test_spring_cycle_start(self):
-        from agropilot.app import Greenhouse
+        from phytonom.app import Greenhouse
         cfg = config()
         cfg["mode"] = "sim"
         cfg["sim"]["scenario"] = "outdoor_spring"

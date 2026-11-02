@@ -10,10 +10,10 @@ import zlib
 from tests.helpers import profiles, ts
 from tests.fake_llama import FakeLlama
 
-from agropilot.jobs import JobQueue, PhotoArchive
-from agropilot.ai.llm import LLMAgronomist, validate_finding, extract_json, strip_thinking
-from agropilot.ai.agronomist import Agronomist
-from agropilot.engine import GrowEngine
+from phytonom.jobs import JobQueue, PhotoArchive
+from phytonom.ai.llm import LLMAgronomist, validate_finding, extract_json, strip_thinking
+from phytonom.ai.agronomist import Agronomist
+from phytonom.engine import GrowEngine
 
 
 def tiny_png(path):

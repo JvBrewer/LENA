@@ -17,7 +17,7 @@ from typing import Optional
 
 from ..hardware import VisionResult
 
-DISEASE_MODEL = os.environ.get("AGROPILOT_DISEASE_MODEL")   # путь к .onnx (необязательно)
+DISEASE_MODEL = os.environ.get("PHYTONOM_DISEASE_MODEL")   # путь к .onnx (необязательно)
 
 
 def analyze_frame(img) -> VisionResult:

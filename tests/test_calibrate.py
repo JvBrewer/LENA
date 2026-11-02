@@ -6,11 +6,11 @@ import unittest
 
 from tests.helpers import config
 
-from agropilot.calibrate import fit
+from phytonom.calibrate import fit
 
 
 def run_sim(days=8, scenario="outdoor_now", **gh_over):
-    from agropilot.app import Greenhouse
+    from phytonom.app import Greenhouse
     cfg = copy.deepcopy(config())
     cfg["mode"] = "sim"
     cfg["sim"]["scenario"] = scenario
@@ -76,7 +76,7 @@ class CalibrateSimTest(unittest.TestCase):
 
 class HistoryPersistTest(unittest.TestCase):
     def test_history_survives_restart(self):
-        from agropilot.app import Greenhouse
+        from phytonom.app import Greenhouse
         cfg = copy.deepcopy(config())
         cfg["mode"] = "sim"
         gh = Greenhouse(cfg)

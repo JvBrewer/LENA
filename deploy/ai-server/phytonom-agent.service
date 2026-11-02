@@ -1,13 +1,13 @@
 [Unit]
-Description=AgroPilot agent — статус и выключение AI-сервера по команде теплицы
+Description=Phytonom agent — статус и выключение AI-сервера по команде теплицы
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 /opt/agropilot-ai/agent.py
+ExecStart=/usr/bin/python3 /opt/phytonom-ai/agent.py
 # Общий секрет с контроллером. Придумайте длинную случайную строку и впишите такую же на Wiren Board.
-Environment=AGROPILOT_AGENT_TOKEN=замените-на-свой-секрет
+Environment=PHYTONOM_AGENT_TOKEN=замените-на-свой-секрет
 Environment=GPU_POWER_LIMIT_W=150
 Restart=always
 RestartSec=5

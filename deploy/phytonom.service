@@ -1,19 +1,19 @@
 [Unit]
-Description=AgroPilot — автономная AI-теплица
+Description=Phytonom — автономная AI-теплица
 After=network-online.target mosquitto.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/agropilot
-ExecStart=/usr/bin/python3 -m agropilot.app --mode field
+WorkingDirectory=/opt/phytonom
+ExecStart=/usr/bin/python3 -m phytonom.app --mode field
 Environment=PYTHONUNBUFFERED=1
 # Секрет агента AI-сервера (такой же, как на сервере с V100):
-# Environment=AGROPILOT_AGENT_TOKEN=...
+# Environment=PHYTONOM_AGENT_TOKEN=...
 # Ключ облачного Claude (только если разрешили llm.cloud.enabled):
 # Environment=ANTHROPIC_API_KEY=...
 # Telegram-бот: токен от @BotFather
-# Environment=AGROPILOT_TG_TOKEN=...
+# Environment=PHYTONOM_TG_TOKEN=...
 Restart=always
 RestartSec=5
 

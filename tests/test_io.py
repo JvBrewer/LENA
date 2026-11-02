@@ -9,12 +9,12 @@ import unittest
 from tests.helpers import config
 from tests.fake_devices import FakeModbus, FakeMqttBroker
 
-from agropilot.io import Point, make_driver
-from agropilot.io.modbus import crc16, decode, encode, read_pdu
-from agropilot.io.mqtt import parse_payload
-from agropilot.io.onewire import parse_w1_slave
-from agropilot.hardware import Commands
-from agropilot.config import load_config
+from phytonom.io import Point, make_driver
+from phytonom.io.modbus import crc16, decode, encode, read_pdu
+from phytonom.io.mqtt import parse_payload
+from phytonom.io.onewire import parse_w1_slave
+from phytonom.hardware import Commands
+from phytonom.config import load_config
 
 
 class ModbusCodecTest(unittest.TestCase):
@@ -88,9 +88,9 @@ class MqttTest(unittest.TestCase):
             broker.send("gh/sensor/t/state", "24.25")
             self.assertEqual(24.25, ha.read(s)[0])
             # текстовые команды — трекеру панелей
-            tr = Point.from_cfg("tracker", "actuator", {"driver": "ha", "command_topic": "agropilot/tracker/cmd"})
+            tr = Point.from_cfg("tracker", "actuator", {"driver": "ha", "command_topic": "phytonom/tracker/cmd"})
             ha.write(tr, "wind 12.5")
-            self.assertEqual(("agropilot/tracker/cmd", "wind 12.5"), broker.published[-1])
+            self.assertEqual(("phytonom/tracker/cmd", "wind 12.5"), broker.published[-1])
         finally:
             broker.uninstall()
 
@@ -137,7 +137,7 @@ class FieldHardwareTest(unittest.TestCase):
         self.dev.input[(4, 0x3102)] = 12000   # младшее слово: 120.00 Вт
         self.dev.input[(4, 0x3103)] = 0
         self.dev.input[(4, 0x311A)] = 87
-        from agropilot.field import FieldHardware
+        from phytonom.field import FieldHardware
         self.hw = FieldHardware(cfg)
         self.drv = self.hw.drivers["rs485"]
 
@@ -177,7 +177,7 @@ class FieldHardwareTest(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "hb")))   # пульс для защитного слоя
 
     def test_all_example_hardware_files_are_valid(self):
-        from agropilot.field import SENSORS
+        from phytonom.field import SENSORS
         for f in os.listdir("hardware"):
             cfg = load_config(hardware_file="hardware/" + f)
             hw = cfg["hardware"]

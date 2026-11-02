@@ -35,7 +35,7 @@ class bus_lock:
     def __init__(self, port: str):
         import os
         import tempfile
-        self.path = os.path.join(tempfile.gettempdir(), "agropilot-bus-%s.lock" % os.path.basename(port))
+        self.path = os.path.join(tempfile.gettempdir(), "phytonom-bus-%s.lock" % os.path.basename(port))
         self.f = None
 
     def __enter__(self):
@@ -189,7 +189,7 @@ class ModbusDriver(PollingDriver):
         with self._io:
             if self.transport == "tcp":
                 return self._tcp(unit, pdu)
-            # шина RS-485 одна на все процессы (AgroPilot и agropilot-safety) — блокировка между процессами
+            # шина RS-485 одна на все процессы (Phytonom и phytonom-safety) — блокировка между процессами
             with bus_lock(self.cfg.get("serial", "/dev/ttyUSB0")):
                 return self._rtu(unit, pdu)
 

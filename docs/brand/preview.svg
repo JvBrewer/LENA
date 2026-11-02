@@ -12,7 +12,7 @@
   </g>
   <image href="icon.svg" x="120" y="160" width="320" height="320"/>
   <text x="500" y="300" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="104"
-        font-weight="800" fill="#ffffff" letter-spacing="-2">AgroPilot</text>
+        font-weight="800" fill="#ffffff" letter-spacing="-2">Phytonom</text>
   <text x="504" y="370" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="38"
         font-weight="500" fill="#c9f59a">Автономная AI-теплица на ВИЭ</text>
   <text x="504" y="430" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="25"

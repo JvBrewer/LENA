@@ -1,7 +1,7 @@
-// AgroPilot Robot Head — прошивка ESP32 для головы малого робота на шинных сервоприводах LX-16A.
+// Phytonom Robot Head — прошивка ESP32 для головы малого робота на шинных сервоприводах LX-16A.
 //
 // Четыре привода на одной шине: поворот и наклон камеры, кисточка для опыления, носик полива.
-// Команды приходят от AgroPilot по MQTT (<base>/cmd) или со своей веб-страницы, состояние уходит в <base>/state.
+// Команды приходят от Phytonom по MQTT (<base>/cmd) или со своей веб-страницы, состояние уходит в <base>/state.
 //
 //   look <pan> <tilt>   — навести камеру (градусы, режутся до пределов хода)
 //   pan|tilt|nozzle <°> — один привод
@@ -10,7 +10,7 @@
 //   scan                — найти приводы на шине (номера 0–30)
 //   setid <старый> <новый> — сменить номер привода (подключите один!)
 //
-// Настройка с телефона: точка Wi-Fi «AgroPilot-Head-XXXX», пароль agropilot.
+// Настройка с телефона: точка Wi-Fi «Phytonom-Head-XXXX», пароль phytonom.
 // Логика и защиты — в head_core.h и lx16a.h (проверены тестами на компьютере).
 #include <WiFi.h>
 #include <WebServer.h>
@@ -24,7 +24,7 @@
 #include "head_core.h"
 
 #define FW_VERSION "1.0.0"
-#define AP_PASSWORD "agropilot"
+#define AP_PASSWORD "phytonom"
 
 // ---------------- настройки ----------------
 struct Settings {
@@ -196,7 +196,7 @@ static String state_json() {
 
 // ---------------- веб ----------------
 static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang="ru"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>AgroPilot Head</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Phytonom Head</title>
 <style>body{font:15px system-ui;margin:16px;max-width:560px;background:#f6f2e9;color:#1b2a20}
 pre{background:#fff;padding:12px;border-radius:10px;overflow:auto;font-size:13px}button{margin:3px;padding:9px 12px;border-radius:10px;border:0;background:#e3eddc}
 input{padding:7px;border-radius:8px;border:1px solid #cfc6af}a{color:#1f5c3a}</style>
@@ -231,7 +231,7 @@ static void page_setup() {
                "<h2>⚙️ Настройки головы</h2><form method=post action=/save>");
   h += "<input type=hidden name=t value=\"" + esc(http.arg("t")) + "\">";
   h += "<fieldset><legend>Wi-Fi</legend>" + field("ssid", "Сеть", S.ssid) + field("pass", "Пароль", S.pass, "password") + "</fieldset>";
-  h += "<fieldset><legend>AgroPilot (MQTT)</legend>" + field("mqtt", "Адрес брокера", S.mqtt_host) +
+  h += "<fieldset><legend>Phytonom (MQTT)</legend>" + field("mqtt", "Адрес брокера", S.mqtt_host) +
        field("mport", "Порт", String(S.mqtt_port), "number") + field("muser", "Пользователь", S.mqtt_user) +
        field("mpass", "Пароль", S.mqtt_pass, "password") + "</fieldset>";
   for (int i = 0; i < hc::N_JOINTS; i++) {
@@ -290,7 +290,7 @@ static void mqtt_loop() {
   if (!mqtt.connected()) {
     if (millis() - last_try < 5000) return;
     last_try = millis();
-    String id = "agropilot-head-" + String((uint32_t)ESP.getEfuseMac(), HEX);
+    String id = "phytonom-head-" + String((uint32_t)ESP.getEfuseMac(), HEX);
     if (mqtt.connect(id.c_str(), S.mqtt_user.c_str(), S.mqtt_pass.c_str(), MQTT_BASE "/online", 0, true, "0")) {
       mqtt.publish(MQTT_BASE "/online", "1", true);
       mqtt.subscribe(MQTT_BASE "/cmd");
@@ -298,7 +298,7 @@ static void mqtt_loop() {
     return;
   }
   mqtt.loop();
-  // пока голова двигается — чаще, чтобы AgroPilot видел, когда она доехала
+  // пока голова двигается — чаще, чтобы Phytonom видел, когда она доехала
   if (millis() - last_pub > (head.busy(mono()) ? 500UL : 5000UL)) {
     last_pub = millis();
     String js = state_json();
@@ -336,7 +336,7 @@ void setup() {
 
   load_settings();
   apply_settings();
-  ap_name = "AgroPilot-Head-" + String((uint32_t)ESP.getEfuseMac() & 0xFFFF, HEX);
+  ap_name = "Phytonom-Head-" + String((uint32_t)ESP.getEfuseMac() & 0xFFFF, HEX);
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -360,7 +360,7 @@ void setup() {
   });
   http.begin();
 
-  ArduinoOTA.setHostname("agropilot-head");
+  ArduinoOTA.setHostname("phytonom-head");
   ArduinoOTA.setPassword(S.token.c_str());
   ArduinoOTA.onStart([]() { uint8_t f[8]; bus_send(f, lx::load(f, lx::BROADCAST, false)); });
   ArduinoOTA.begin();

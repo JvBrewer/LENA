@@ -8,12 +8,12 @@ import unittest
 from tests.helpers import config, profiles, ts
 from tests.fake_devices import FakeMqttBroker, FakeModbus
 
-from agropilot.config import load_config
-from agropilot.energy import EnergyManager
-from agropilot.engine import GrowEngine
-from agropilot.hardware import Commands, Readings
-from agropilot.io import make_driver
-from agropilot.io.base import Point
+from phytonom.config import load_config
+from phytonom.energy import EnergyManager
+from phytonom.engine import GrowEngine
+from phytonom.hardware import Commands, Readings
+from phytonom.io import make_driver
+from phytonom.io.base import Point
 
 
 class WildcardTest(unittest.TestCase):
@@ -49,7 +49,7 @@ class StarterFieldTest(unittest.TestCase):
         hw["weather"] = {"enabled": False}
         hw["heartbeat"] = {"file": os.path.join(self.tmp, "hb")}
         hw["window"]["travel_s"] = 0.2
-        from agropilot.field import FieldHardware
+        from phytonom.field import FieldHardware
         self.hw = FieldHardware(cfg)
 
     def tearDown(self):

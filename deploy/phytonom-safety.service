@@ -1,12 +1,12 @@
 [Unit]
-Description=AgroPilot safety — независимый защитный слой теплицы
+Description=Phytonom safety — независимый защитный слой теплицы
 After=network-online.target mosquitto.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/agropilot
-ExecStart=/usr/bin/python3 -m agropilot.safety
+WorkingDirectory=/opt/phytonom
+ExecStart=/usr/bin/python3 -m phytonom.safety
 Environment=PYTHONUNBUFFERED=1
 Restart=always
 RestartSec=3

@@ -60,7 +60,7 @@ class MqttDriver(Driver):
 
     def _make_client(self):
         import paho.mqtt.client as mqtt
-        cid = self.cfg.get("client_id", "agropilot-" + self.name)
+        cid = self.cfg.get("client_id", "phytonom-" + self.name)
         try:
             return mqtt.Client(mqtt.CallbackAPIVersion.VERSION1, client_id=cid)     # paho 2.x
         except AttributeError:

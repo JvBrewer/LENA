@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgroPilot</title>
+<title>Phytonom</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#1F5C3A">
 <link rel="icon" type="image/png" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="AgroPilot">
+<meta name="apple-mobile-web-app-title" content="Phytonom">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 /* Стиль «Сад»: тёплый светлый фон, глубокий зелёный, засечки в заголовках и цифрах,
@@ -273,7 +273,7 @@ body.panel .cb{width:40px;height:40px}
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg></div>
-    <div><b>AgroPilot</b><br><small data-i18n="tagline"></small></div>
+    <div><b>Phytonom</b><br><small data-i18n="tagline"></small></div>
   </div>
   <div class="bar">
     <span class="pill" id="modePill"></span>
@@ -376,7 +376,7 @@ body.panel .cb{width:40px;height:40px}
   </div>
 </section>
 
-<footer>AgroPilot · <span data-i18n="footer"></span></footer>
+<footer>Phytonom · <span data-i18n="footer"></span></footer>
 </div>
 <div class="tip" id="tip"></div>
 
@@ -421,7 +421,7 @@ body.panel .cb{width:40px;height:40px}
 <script>
 const I18N = {
   ru:{tagline:"автономная AI-теплица на ВИЭ", pickTitle:"Что будем выращивать?",
-    pickSub:"Выберите культуру — AgroPilot сам проведёт её от посева до урожая: климат, полив, свет и энергия под контролем ИИ, а вам — только понятные задачи.",
+    pickSub:"Выберите культуру — Phytonom сам проведёт её от посева до урожая: климат, полив, свет и энергия под контролем ИИ, а вам — только понятные задачи.",
     start:"Начать выращивание", days:"дней", yieldExp:"урожай до", kg:"кг", stages:"стадий", stop:"Остановить цикл",
     stopConfirm:"Остановить текущий цикл выращивания?", day:"День", of:"из", stage:"Стадия",
     harvestFrom:"Начало сбора", finish:"Конец цикла", stageEnd:"Смена стадии", devSpeed:"Темп развития", harvestNow:"идёт сбор", waitVision:"AI ждёт всходов на камере",
@@ -433,7 +433,7 @@ const I18N = {
     camera:"Камера и зрение", cover:"покрытие", green:"зелень", yellow:"пожелтение", spots:"пятна", fruits:"плодов", emerged:"всходы", notYet:"ещё нет", yes:"есть",
     panel:"Панель", panelExit:"Выйти из панели", fullscreen:"Во весь экран", offlineBanner:"Нет связи с теплицей. Проверьте Wi-Fi — данные обновятся, как только связь вернётся", settings:"Настройки", back:"← К теплице", save:"Сохранить", factory:"Заводские настройки", saved:"Сохранено ✓",
     setSub:"Изменения сохраняются отдельно от заводского файла config.yaml и применяются сразу.", afterRestart:"после перезапуска",
-    restartNote:"Часть изменений вступит в силу после перезапуска AgroPilot", fixErrors:"Исправьте поля, отмеченные красным",
+    restartNote:"Часть изменений вступит в силу после перезапуска Phytonom", fixErrors:"Исправьте поля, отмеченные красным",
     secretSet:"задан ✓ (вставьте новый, чтобы заменить)", secretEnv:"задан в настройках сервиса", secretNone:"не задан",
     from_:"с", to_:"до", factoryAsk:"Вернуть заводские настройки? Ваши изменения будут удалены после перезапуска.", nothing:"Нечего сохранять",
     wizTitle:"Подключить за 3 шага", wiz1:"В Telegram найдите @BotFather, отправьте /newbot, придумайте имя. Скопируйте токен в поле выше.",
@@ -441,7 +441,7 @@ const I18N = {
     wiz3:"Сохраните настройки и проверьте:", wizTest:"Пробное сообщение", wizNoChats:"Сообщений пока нет — напишите боту и нажмите ещё раз",
     wizBot:"Бот найден:", wizOwner:"уже добавлен", wizRunning:"Бот работает", wizOff:"Бот выключен", wizSent:"Отправлено — проверьте Telegram",
     devices:"Оборудование", window:"Форточка", fan:"Вентилятор", heater:"Обогрев", pump:"Полив", ledDev:"Фитосвет", screen:"Термоэкран", humid:"Увлажнитель", mass:"Теплоаккумулятор", louver:"Солнечные жалюзи", shade:"Шторка от солнца", tracker:"Трекер панелей", trk0:"следит за солнцем", trk1:"ночь, ждёт восхода", trk2:"солнце низко", trk3:"ветер: флюгер", trk4:"флюгер", trk5:"снег", trk6:"парковка", trk7:"вручную", trk8:"нет времени", trk9:"облачно: горизонтально", offline:"нет связи", w:"Вт",
-    robot:"Робот", calTitle:"Калибровка по ночам", calHow:"AgroPilot сам смотрит, как теплица остывает ночью и как её греет обогреватель. Опора — мощность обогревателя выше: если она неточная, ватты ниже изменятся в той же пропорции, а запас в градусах — нет.",
+    robot:"Робот", calTitle:"Калибровка по ночам", calHow:"Phytonom сам смотрит, как теплица остывает ночью и как её греет обогреватель. Опора — мощность обогревателя выше: если она неточная, ватты ниже изменятся в той же пропорции, а запас в градусах — нет.",
     calK:"Теплопотери через стенки", calU:"Ночная теплопередача покрытия", calSoil:"Грунт отдаёт воздуху", calMass:"Вода-аккумулятор отдаёт", calC:"Тепловая масса воздуха", calFrost:"Обогрев держит выше улицы (в долгий мороз)",
     calData:"Ночей / точек", calWK:"Вт/°C", calWm2K:"Вт/(м²·°C)", calKJK:"кДж/°C", robIdle:"стоит, ждёт задания", robNow:"сейчас", robLeft:"ещё", robApprove:"Разрешить", robSurveyNow:"Обход сейчас", robStop:"Стоп и парковка",
     robWait:"ждёт вашего разрешения", robSurveys:"обходов", robPoll:"опылений", robWaterL:"полито, л", robRescue:"робот не успевает — страхует насос",
@@ -470,7 +470,7 @@ const I18N = {
     scen:{outdoor_spring:"Улица, весна",outdoor_summer:"Улица, лето",outdoor_now:"Улица, сейчас",indoor_lab:"В помещении"},
     nextWater:"полив через", stagesWord:"Стадии"},
   en:{tagline:"autonomous AI greenhouse on renewables", pickTitle:"What shall we grow?",
-    pickSub:"Pick a crop and AgroPilot runs it from seed to harvest: climate, irrigation, light and energy under AI control, and you get clear tasks.",
+    pickSub:"Pick a crop and Phytonom runs it from seed to harvest: climate, irrigation, light and energy under AI control, and you get clear tasks.",
     start:"Start growing", days:"days", yieldExp:"yield up to", kg:"kg", stages:"stages", stop:"Stop cycle",
     stopConfirm:"Stop the current grow cycle?", day:"Day", of:"of", stage:"Stage",
     harvestFrom:"Harvest from", finish:"Cycle ends", stageEnd:"Next stage", devSpeed:"Development pace", harvestNow:"harvesting", waitVision:"AI is waiting to see seedlings",
@@ -482,7 +482,7 @@ const I18N = {
     camera:"Camera & vision", cover:"cover", green:"greenness", yellow:"yellowing", spots:"spots", fruits:"fruits", emerged:"seedlings", notYet:"not yet", yes:"yes",
     panel:"Panel", panelExit:"Exit panel", fullscreen:"Full screen", offlineBanner:"No connection to the greenhouse. Check Wi-Fi — data will refresh once it is back", settings:"Settings", back:"← Back to greenhouse", save:"Save", factory:"Factory settings", saved:"Saved ✓",
     setSub:"Changes are stored separately from the factory config.yaml and apply immediately.", afterRestart:"after restart",
-    restartNote:"Some changes take effect after AgroPilot restarts", fixErrors:"Fix the fields marked in red",
+    restartNote:"Some changes take effect after Phytonom restarts", fixErrors:"Fix the fields marked in red",
     secretSet:"set ✓ (paste a new one to replace)", secretEnv:"set in the service file", secretNone:"not set",
     from_:"from", to_:"to", factoryAsk:"Restore factory settings? Your changes will be removed after restart.", nothing:"Nothing to save",
     wizTitle:"Connect in 3 steps", wiz1:"In Telegram open @BotFather, send /newbot, pick a name. Paste the token into the field above.",
@@ -490,7 +490,7 @@ const I18N = {
     wiz3:"Save settings and test:", wizTest:"Test message", wizNoChats:"No messages yet — write to the bot and press again",
     wizBot:"Bot found:", wizOwner:"already added", wizRunning:"Bot is running", wizOff:"Bot is off", wizSent:"Sent — check Telegram",
     devices:"Equipment", window:"Window", fan:"Fan", heater:"Heater", pump:"Irrigation", ledDev:"Grow light", screen:"Night screen", humid:"Humidifier", mass:"Thermal store", louver:"Solar louvers", shade:"Sun shade", tracker:"Panel tracker", trk0:"tracking the sun", trk1:"night, waiting for sunrise", trk2:"sun too low", trk3:"wind: stowed", trk4:"stowed", trk5:"snow", trk6:"parked", trk7:"manual", trk8:"no time", trk9:"overcast: flat", offline:"offline", w:"W",
-    robot:"Robot", calTitle:"Night calibration", calHow:"AgroPilot watches how the greenhouse cools at night and how the heater warms it. The anchor is the heater power above: if it is off, the watts below scale in the same proportion, the margin in degrees does not.",
+    robot:"Robot", calTitle:"Night calibration", calHow:"Phytonom watches how the greenhouse cools at night and how the heater warms it. The anchor is the heater power above: if it is off, the watts below scale in the same proportion, the margin in degrees does not.",
     calK:"Heat loss through the cover", calU:"Night cover U-value", calSoil:"Soil gives the air", calMass:"Water store gives", calC:"Air heat capacity", calFrost:"Heater holds above outside (long frost)",
     calData:"Nights / points", calWK:"W/°C", calWm2K:"W/(m²·°C)", calKJK:"kJ/°C", robIdle:"idle, waiting for a task", robNow:"now", robLeft:"left", robApprove:"Allow", robSurveyNow:"Survey now", robStop:"Stop and park",
     robWait:"waiting for your approval", robSurveys:"surveys", robPoll:"pollinations", robWaterL:"watered, L", robRescue:"robot can't keep up — the pump is covering",
@@ -693,7 +693,7 @@ function render(){
   const al = s.ai.alerts||[];
   const ic={alert:["!","alert-c"],warn:["!","warn-c"],info:["i","info-c"]};
   const sf=s.safety; let sfHtml="";
-  if(sf){ if(!sf.online) sfHtml=`<div class="alert"><span class="dot warn-c">!</span><span>${lang==="ru"?"Защитный слой agropilot-safety не запущен":"Safety layer agropilot-safety is not running"}</span></div>`;
+  if(sf){ if(!sf.online) sfHtml=`<div class="alert"><span class="dot warn-c">!</span><span>${lang==="ru"?"Защитный слой phytonom-safety не запущен":"Safety layer phytonom-safety is not running"}</span></div>`;
     else if(sf.alarm||sf.fallback) sfHtml=`<div class="alert"><span class="dot alert-c">!</span><span>${lang==="ru"?"Защитный слой":"Safety layer"}: ${esc(sf.alarm||"")} ${sf.fallback?(lang==="ru"?"(резервный режим)":"(fallback mode)"):""}</span></div>`; }
   $("alerts").innerHTML = sfHtml + (al.length? al.map(a=>`<div class="alert"><span class="dot ${ic[a.sev][1]}">${ic[a.sev][0]}</span><span>${esc(L(a))}</span></div>`).join("")
     : `<div class="alert"><span class="dot ok-c">✓</span><span>${T("allGood")}</span></div>`);

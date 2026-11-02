@@ -1,15 +1,15 @@
-// AgroPilot Tracker — прошивка ESP32 для солнечного трекера панелей.
+// Phytonom Tracker — прошивка ESP32 для солнечного трекера панелей.
 //
 // Что делает:
-//  • считает положение солнца сам (время — из интернета, а без него — от AgroPilot по MQTT);
+//  • считает положение солнца сам (время — из интернета, а без него — от Phytonom по MQTT);
 //  • поворачивает панель моторами по датчикам положения, с концевиками и защитой от заклинивания;
 //  • при сильном ветре уводит панель во «флюгер», ночью заранее разворачивает её на восход,
 //    в сплошную облачность кладёт почти горизонтально;
 //  • по желанию подстраивается по четырём фоторезисторам (исправляет неточную установку);
-//  • отчитывается в MQTT и на своей веб-странице, принимает команды от AgroPilot и человека.
+//  • отчитывается в MQTT и на своей веб-странице, принимает команды от Phytonom и человека.
 //
 // Настройка — с телефона: при первом включении трекер поднимает свою точку Wi-Fi
-// «AgroPilot-Tracker-XXXX» (пароль agropilot), страница настроек открывается сама.
+// «Phytonom-Tracker-XXXX» (пароль phytonom), страница настроек открывается сама.
 // Значения из config.h — только заводские; всё, что задано на странице, хранится во флеш-памяти.
 //
 // Логика — в tracker_core.h (проверяется тестами на компьютере). Здесь — только железо.
@@ -26,7 +26,7 @@
 #include "tracker_core.h"
 
 #define FW_VERSION "1.1.0"
-#define AP_PASSWORD "agropilot"
+#define AP_PASSWORD "phytonom"
 
 // ---------------- настройки (флеш-память) ----------------
 struct Settings {
@@ -123,8 +123,8 @@ static double pos[2] = {0, 0};
 static int raw[2] = {0, 0};
 static bool sens_ok[2] = {true, true};
 static tc::Decision dec;
-static double time_offset = 0;         // если время пришло от AgroPilot, а не по NTP
-static bool time_from_agropilot = false;
+static double time_offset = 0;         // если время пришло от Phytonom, а не по NTP
+static bool time_from_phytonom = false;
 static volatile uint32_t anemo_pulses = 0;
 static double wind_local = -1, wind_ext = -1, wind_ext_t = -1e9;
 static double ldr_v[4] = {0, 0, 0, 0};
@@ -152,7 +152,7 @@ static double mono() { return millis() / 1000.0; }     // для таймеро�
 static double now_unix() {
   time_t t = time(nullptr);
   if (t > 1700000000) return (double)t + (millis() % 1000) / 1000.0;
-  if (time_from_agropilot) return mono() + time_offset;
+  if (time_from_phytonom) return mono() + time_offset;
   return 0;
 }
 static bool time_ok() { return now_unix() > 1700000000; }
@@ -238,7 +238,7 @@ static String handle_cmd(String c) {
     double t = atof(c.c_str() + 4);
     if (t > 1700000000 && time(nullptr) < 1700000000) {
       time_offset = t - mono();
-      time_from_agropilot = true;
+      time_from_phytonom = true;
     }
     return "ok";
   } else if (c == "reboot") {
@@ -263,7 +263,7 @@ static String state_json() {
            "\"uptime_s\":%lu,\"rssi\":%d,\"heap\":%u,\"ip\":\"%s\"}",
            FW_VERSION, S.kind, tc::mode_name(planner.mode), tc::reason_name(dec.reason), dec.reason,
            time_ok() ? "true" : "false",
-           time(nullptr) > 1700000000 ? "ntp" : (time_from_agropilot ? "agropilot" : "none"),
+           time(nullptr) > 1700000000 ? "ntp" : (time_from_phytonom ? "phytonom" : "none"),
            time_ok() ? s.el : 0.0, time_ok() ? s.az : 0.0,
            dec.t.a[0], dec.t.a[1], pos[0], pos[1], raw[0], raw[1], axis[0].dir, axis[1].dir,
            tc::fault_name(axis[0].fault), tc::fault_name(axis[1].fault), axis[0].fault * 10 + axis[1].fault,
@@ -276,11 +276,11 @@ static String state_json() {
 
 // ---------------- веб-страницы ----------------
 static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang="ru"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>AgroPilot Tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Phytonom Tracker</title>
 <style>body{font:15px system-ui;margin:16px;max-width:560px;background:#f6f7f2;color:#1d2a1d}
 pre{background:#fff;padding:12px;border-radius:8px;overflow:auto;font-size:13px}button{margin:3px;padding:8px 12px}
 .big{font-size:20px;margin:8px 0}a{color:#2f6b2f}</style>
-<h2>☀️ AgroPilot Tracker</h2><div class="big" id="h">…</div>
+<h2>☀️ Phytonom Tracker</h2><div class="big" id="h">…</div>
 <p>Токен: <input id="t" size="10"> <button onclick="c('auto')">Авто</button><button onclick="c('stow')">Флюгер</button>
 <button onclick="c('snow')">Снег</button><button onclick="c('park')">Парковка</button></p>
 <p>Вручную: <input id="m" size="10" placeholder="180 40"> <button onclick="c('manual '+m.value)">Повернуть</button></p>
@@ -315,7 +315,7 @@ static void page_setup() {
                "<h2>⚙️ Настройки трекера</h2><form method=post action=/save>");
   h += "<input type=hidden name=t value=\"" + esc(http.arg("t")) + "\">";
   h += "<fieldset><legend>Wi-Fi</legend>" + field("ssid", "Сеть", S.ssid) + field("pass", "Пароль", S.pass, "password") + "</fieldset>";
-  h += "<fieldset><legend>AgroPilot (MQTT)</legend>" + field("mqtt", "Адрес брокера", S.mqtt_host) +
+  h += "<fieldset><legend>Phytonom (MQTT)</legend>" + field("mqtt", "Адрес брокера", S.mqtt_host) +
        field("mport", "Порт", String(S.mqtt_port), "number") + field("muser", "Пользователь", S.mqtt_user) +
        field("mpass", "Пароль", S.mqtt_pass, "password") + "</fieldset>";
   h += "<fieldset><legend>Место и конструкция</legend>" + field("lat", "Широта", String(S.lat, 4)) +
@@ -400,7 +400,7 @@ static void mqtt_loop() {
   if (!mqtt.connected()) {
     if (millis() - last_try < 5000) return;
     last_try = millis();
-    String id = "agropilot-tracker-" + String((uint32_t)ESP.getEfuseMac(), HEX);
+    String id = "phytonom-tracker-" + String((uint32_t)ESP.getEfuseMac(), HEX);
     if (mqtt.connect(id.c_str(), S.mqtt_user.c_str(), S.mqtt_pass.c_str(), MQTT_BASE "/online", 0, true, "0")) {
       mqtt.publish(MQTT_BASE "/online", "1", true);
       mqtt.subscribe(MQTT_BASE "/cmd");
@@ -458,7 +458,7 @@ void setup() {
 
   load_settings();
   apply_settings();
-  ap_name = "AgroPilot-Tracker-" + String((uint32_t)ESP.getEfuseMac() & 0xFFFF, HEX);
+  ap_name = "Phytonom-Tracker-" + String((uint32_t)ESP.getEfuseMac() & 0xFFFF, HEX);
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -483,7 +483,7 @@ void setup() {
   });
   http.begin();
 
-  ArduinoOTA.setHostname("agropilot-tracker");
+  ArduinoOTA.setHostname("phytonom-tracker");
   ArduinoOTA.setPassword(S.token.c_str());
   ArduinoOTA.onStart([]() { for (int i = 0; i < 2; i++) drive(i, 0, 0); digitalWrite(PIN_MOTOR_EN, LOW); });
   ArduinoOTA.begin();
