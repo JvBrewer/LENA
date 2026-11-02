@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>AgroPilot — теплица сейчас</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B120E}
+a{color:#C8F169}a:hover{color:#E2FFA0}
+.card{background:#121C16;border:1px solid rgba(236,243,236,.08);border-radius:24px;padding:24px;box-sizing:border-box;min-width:0}
+.lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#A9B8AC;font-weight:600}
+.num{font-family:Unbounded,sans-serif;font-weight:600;letter-spacing:-.02em}
+.btn{font:600 15px Manrope,sans-serif;border:0;border-radius:14px;padding:12px 18px;min-height:44px;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0B120E; color: #ECF3EC; font-family: Manrope, sans-serif; padding: 28px 32px 48px; box-sizing: border-box">
+<div style="max-width: 1376px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+
+<!-- шапка -->
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+  <div style="display: flex; align-items: center; gap: 14px">
+    <div style="width: 44px; height: 44px; border-radius: 14px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B120E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>
+    </div>
+    <div>
+      <div class="num" style="font-size: 20px">AgroPilot</div>
+      <div style="font-size: 13px; color: #A9B8AC">Теплица №1 · 1 м² · Москва</div>
+    </div>
+  </div>
+  <nav aria-label="Разделы" style="display: flex; flex-wrap: wrap; gap: 6px; background: #121C16; border: 1px solid rgba(236,243,236,.08); border-radius: 16px; padding: 5px">
+    <a href="#" style="text-decoration: none; color: #0B120E; background: {{accent}}; border-radius: 12px; padding: 10px 16px; font-weight: 700; font-size: 14px">Теплица</a>
+    <a href="#" style="text-decoration: none; color: #ECF3EC; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 14px">Задачи</a>
+    <a href="#" style="text-decoration: none; color: #ECF3EC; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 14px">Энергия</a>
+    <a href="#" style="text-decoration: none; color: #ECF3EC; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 14px">AI-агроном</a>
+    <a href="#" style="text-decoration: none; color: #ECF3EC; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 14px">История</a>
+  </nav>
+  <div style="display: flex; align-items: center; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 8px; border: 1px solid rgba(200,241,105,.35); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600">
+      <span style="width: 8px; height: 8px; border-radius: 50%; background: {{accent}}"></span>Автопилот ведёт
+    </div>
+    <button class="btn" aria-label="Настройки" style="background: #121C16; color: #ECF3EC; border: 1px solid rgba(236,243,236,.12); width: 44px; padding: 0; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- герой: культура и стадии -->
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: 20px">
+  <div class="card" style="padding: 32px; display: flex; flex-direction: column; gap: 22px; background: radial-gradient(120% 140% at 100% 0%, rgba(200,241,105,.16), rgba(18,28,22,0) 55%), #121C16">
+    <div style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+      <div>
+        <div class="lbl">Растёт сейчас</div>
+        <h1 class="num" style="margin: 8px 0 0; font-size: 46px; line-height: 1.05">Клубника<br>ремонтантная</h1>
+      </div>
+      <div style="text-align: right">
+        <div class="num" style="font-size: 64px; line-height: 1; color: {{accent}}">36</div>
+        <div style="color: #A9B8AC; font-size: 14px">день из ~111</div>
+      </div>
+    </div>
+    <div>
+      <div style="display: grid; grid-template-columns: 10fr 14fr 12fr 75fr; gap: 6px">
+        <div style="height: 10px; border-radius: 6px; background: {{accent}}"></div>
+        <div style="height: 10px; border-radius: 6px; background: {{accent}}"></div>
+        <div style="height: 10px; border-radius: 6px; background: {{accent}}"></div>
+        <div style="height: 10px; border-radius: 6px; background: linear-gradient(90deg, {{accent}} 4%, rgba(236,243,236,.12) 4%)"></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 10fr 14fr 12fr 75fr; gap: 6px; margin-top: 10px; font-size: 13px; color: #A9B8AC">
+        <span>Укоренение</span><span>Куст</span><span>Цветение</span><span style="color: #ECF3EC; font-weight: 700">Плодоношение волнами →</span>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+      <div style="background: rgba(11,18,14,.55); border-radius: 16px; padding: 14px 16px">
+        <div class="lbl">Первые ягоды</div>
+        <div class="num" style="font-size: 22px; margin-top: 6px">через 5 дней</div>
+      </div>
+      <div style="background: rgba(11,18,14,.55); border-radius: 16px; padding: 14px 16px">
+        <div class="lbl">Ожидаем урожай</div>
+        <div class="num" style="font-size: 22px; margin-top: 6px">~3 кг</div>
+      </div>
+      <div style="background: rgba(11,18,14,.55); border-radius: 16px; padding: 14px 16px">
+        <div class="lbl">Здоровье</div>
+        <div class="num" style="font-size: 22px; margin-top: 6px; color: {{accent}}">отличное</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI сейчас -->
+  <div class="card" style="padding: 28px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <div class="lbl">Что делает AI</div>
+      <span style="font-size: 13px; color: #A9B8AC">обновлено 10:42</span>
+    </div>
+    <div class="num" style="font-size: 28px; line-height: 1.2">Всё под контролем. Цветки опыляю вентилятором.</div>
+    <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0">
+      <li style="display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(236,243,236,.08)">
+        <span style="color: #A9B8AC; font-size: 14px">10:30</span><span style="font-size: 15px">Опыление: вентилятор покачивает цветки 1 минуту</span>
+      </li>
+      <li style="display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(236,243,236,.08)">
+        <span style="color: #A9B8AC; font-size: 14px">09:55</span><span style="font-size: 15px">Полив 0,6 л: почва подсохла до 59 %</span>
+      </li>
+      <li style="display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(236,243,236,.08)">
+        <span style="color: #A9B8AC; font-size: 14px">07:10</span><span style="font-size: 15px">Утро пасмурное — досветка 60 %, чтобы добрать свет</span>
+      </li>
+    </ol>
+    <a href="#" style="margin-top: auto; font-weight: 700; text-decoration: none">Спросить агронома →</a>
+  </div>
+</section>
+
+<!-- задачи + климат -->
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 20px">
+  <div class="card" style="border: 2px solid {{accent}}; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <div class="num" style="font-size: 22px">Сделайте сегодня</div>
+      <span style="font-size: 14px; color: #A9B8AC">2 задачи · ~10 минут</span>
+    </div>
+    <div style="display: flex; gap: 14px; align-items: center; background: #182620; border-radius: 18px; padding: 16px">
+      <div style="flex: 1; min-width: 0">
+        <div style="font-weight: 700; font-size: 16px">Опылите цветки кисточкой</div>
+        <div style="color: #A9B8AC; font-size: 14px; margin-top: 4px">11–14 ч, мягко по центру каждого раскрытого цветка</div>
+      </div>
+      <button class="btn" style="background: {{accent}}; color: #0B120E">Готово</button>
+    </div>
+    <div style="display: flex; gap: 14px; align-items: center; background: #182620; border-radius: 18px; padding: 16px">
+      <div style="flex: 1; min-width: 0">
+        <div style="font-weight: 700; font-size: 16px">Срежьте усы у основания</div>
+        <div style="color: #A9B8AC; font-size: 14px; margin-top: 4px">Они отнимают силы у ягод</div>
+      </div>
+      <button class="btn" style="background: {{accent}}; color: #0B120E">Готово</button>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+    <div class="card" style="padding: 20px">
+      <div style="display: flex; justify-content: space-between"><span class="lbl">Воздух</span><span style="font-size: 13px; color: #A9B8AC">цель 22°</span></div>
+      <div class="num" style="font-size: 40px; margin: 8px 0 6px">22,4°</div>
+      <svg width="100%" height="34" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 C30 22 45 12 70 14 S110 26 135 18 170 8 200 12" fill="none" stroke="#C8F169" stroke-width="2.5"/></svg>
+    </div>
+    <div class="card" style="padding: 20px">
+      <div style="display: flex; justify-content: space-between"><span class="lbl">Влажность</span><span style="font-size: 13px; color: #A9B8AC">норма 60–75</span></div>
+      <div class="num" style="font-size: 40px; margin: 8px 0 6px">68 %</div>
+      <svg width="100%" height="34" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 C25 18 50 22 80 20 S130 12 160 16 185 20 200 18" fill="none" stroke="#6CB8FF" stroke-width="2.5"/></svg>
+    </div>
+    <div class="card" style="padding: 20px">
+      <div style="display: flex; justify-content: space-between"><span class="lbl">Почва</span><span style="font-size: 13px; color: #A9B8AC">норма 60–75</span></div>
+      <div class="num" style="font-size: 40px; margin: 8px 0 6px">64 %</div>
+      <svg width="100%" height="34" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 L60 22 L64 6 L130 20 L134 8 L200 16" fill="none" stroke="#6CB8FF" stroke-width="2.5" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="card" style="padding: 20px">
+      <div style="display: flex; justify-content: space-between"><span class="lbl">CO₂</span><span style="font-size: 13px; color: #A9B8AC">ppm</span></div>
+      <div class="num" style="font-size: 40px; margin: 8px 0 6px">610</div>
+      <svg width="100%" height="34" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 C40 14 70 20 100 22 S160 18 200 20" fill="none" stroke="#A9B8AC" stroke-width="2.5"/></svg>
+    </div>
+  </div>
+</section>
+
+<!-- свет, энергия, камера -->
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 20px">
+  <div class="card" style="display: flex; gap: 24px; align-items: center">
+    <svg width="148" height="148" viewBox="0 0 148 148" role="img" aria-label="Свет за сутки: 12,4 из 18 моль на квадратный метр">
+      <circle cx="74" cy="74" r="60" fill="none" stroke="rgba(236,243,236,.1)" stroke-width="14"/>
+      <circle cx="74" cy="74" r="60" fill="none" stroke="#FFB54A" stroke-width="14" stroke-linecap="round" stroke-dasharray="259 377" transform="rotate(-90 74 74)"/>
+      <circle cx="74" cy="74" r="60" fill="none" stroke="#C8F169" stroke-width="14" stroke-linecap="round" stroke-dasharray="40 377" stroke-dashoffset="-200" transform="rotate(-90 74 74)"/>
+      <text x="74" y="72" text-anchor="middle" font-family="Unbounded" font-weight="600" font-size="28" fill="#ECF3EC">12,4</text>
+      <text x="74" y="94" text-anchor="middle" font-family="Manrope" font-size="13" fill="#A9B8AC">из 18 моль</text>
+    </svg>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div class="lbl">Свет за сутки</div>
+      <div style="font-size: 15px; line-height: 1.5">Солнце дало 10,2 моль, досветка — 2,2. До нормы осталось 5,6 — доберу к 18:00.</div>
+      <div style="display: flex; gap: 14px; font-size: 13px; color: #A9B8AC"><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #FFB54A; margin-right: 6px"></span>солнце</span><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #C8F169; margin-right: 6px"></span>фитолампа</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div class="lbl">Энергия</div>
+      <span style="font-size: 13px; font-weight: 700; color: #0B120E; background: #FFB54A; border-radius: 999px; padding: 4px 10px">Норма</span>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: center; gap: 6px; text-align: center">
+      <div><div class="num" style="font-size: 26px; color: #FFB54A">186</div><div style="font-size: 13px; color: #A9B8AC">Вт солнце</div></div>
+      <svg width="28" height="14" viewBox="0 0 28 14" aria-hidden="true"><path d="M2 7h22m-6-5 6 5-6 5" fill="none" stroke="#FFB54A" stroke-width="2" stroke-linecap="round"/></svg>
+      <div><div class="num" style="font-size: 26px">82 %</div><div style="font-size: 13px; color: #A9B8AC">АКБ · 31 ч</div></div>
+      <svg width="28" height="14" viewBox="0 0 28 14" aria-hidden="true"><path d="M2 7h22m-6-5 6 5-6 5" fill="none" stroke="#ECF3EC" stroke-width="2" stroke-linecap="round"/></svg>
+      <div><div class="num" style="font-size: 26px">74</div><div style="font-size: 13px; color: #A9B8AC">Вт теплица</div></div>
+    </div>
+    <div>
+      <div style="display: flex; align-items: flex-end; gap: 4px; height: 64px" aria-hidden="true">
+        <div style="flex: 1; height: 4%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 4%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 18%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 38%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 62%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 80%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 92%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 100%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 88%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 70%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 44%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 20%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 4%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 4%; background: #FFB54A; border-radius: 3px"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #A9B8AC; margin-top: 6px"><span>сейчас</span><span>прогноз выработки на сутки · 1,2 кВт·ч</span><span>+24 ч</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between"><span class="lbl">Камера</span><span style="font-size: 13px; color: #A9B8AC">снимок 10:30</span></div>
+    <div style="height: 150px; border-radius: 16px; background: repeating-linear-gradient(135deg, #182620 0 14px, #1C2C24 14px 28px); display: flex; align-items: center; justify-content: center; color: #A9B8AC; font-size: 14px">[снимок с камеры теплицы]</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <span style="font-size: 13px; background: #182620; border-radius: 999px; padding: 6px 12px">зелень 71 %</span>
+      <span style="font-size: 13px; background: #182620; border-radius: 999px; padding: 6px 12px">пятен нет</span>
+      <span style="font-size: 13px; background: #182620; border-radius: 999px; padding: 6px 12px">цветков: 14</span>
+    </div>
+  </div>
+</section>
+
+<!-- оборудование -->
+<section class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+  <span class="lbl" style="margin-right: 8px">Оборудование</span>
+  <span style="display: inline-flex; align-items: center; gap: 8px; background: #182620; border-radius: 12px; padding: 10px 14px; font-size: 14px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{accent}}"></span>Вентилятор · опыление</span>
+  <span style="display: inline-flex; align-items: center; gap: 8px; background: #182620; border-radius: 12px; padding: 10px 14px; font-size: 14px"><span style="width: 8px; height: 8px; border-radius: 50%; background: rgba(236,243,236,.25)"></span>Полив</span>
+  <span style="display: inline-flex; align-items: center; gap: 8px; background: #182620; border-radius: 12px; padding: 10px 14px; font-size: 14px"><span style="width: 8px; height: 8px; border-radius: 50%; background: rgba(236,243,236,.25)"></span>Обогрев</span>
+  <span style="display: inline-flex; align-items: center; gap: 8px; background: #182620; border-radius: 12px; padding: 10px 14px; font-size: 14px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{accent}}"></span>Фитосвет 60 %</span>
+  <span style="display: inline-flex; align-items: center; gap: 8px; background: #182620; border-radius: 12px; padding: 10px 14px; font-size: 14px"><span style="width: 8px; height: 8px; border-radius: 50%; background: rgba(236,243,236,.25)"></span>Увлажнитель</span>
+  <span style="display: inline-flex; align-items: center; gap: 8px; background: #182620; border-radius: 12px; padding: 10px 14px; font-size: 14px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #6CB8FF"></span>Бак 14 из 20 л</span>
+  <span style="margin-left: auto; font-size: 13px; color: #A9B8AC">Защитный слой работает · Telegram подключён</span>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F169","options":["#C8F169","#7CF2B4","#FFD84A","#9BD2FF"]},"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#C8F169' };
+  }
+}
+</script>
+</body>
+</html>

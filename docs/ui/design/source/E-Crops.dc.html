@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сад — выбор культуры</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5C3A}a:hover{color:#123D26}
+.ser{font-family:'Playfair Display',serif;font-weight:600;letter-spacing:-.01em}
+.crop{font-family:Nunito,sans-serif;text-align:left;color:#1B2A20;border:0;border-radius:22px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 16px 20px -14px rgba(255,255,255,.55),0 2px 0 rgba(70,52,20,.10),0 12px 22px -12px rgba(70,52,20,.38)}
+.name{font-weight:800;font-size:16px}
+.meta{font-size:13px;color:#4E5E52;font-weight:700}
+.badge{font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;align-self:flex-start;margin-top:6px}
+.seg{font:800 14px Nunito,sans-serif;border:0;border-radius:12px;min-height:40px;padding:0 14px;cursor:pointer;background:transparent;color:#4E5E52}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;min-height:48px;justify-content:center;text-decoration:none;color:#4E5E52;font-size:12px;font-weight:800}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2E9; color: #1B2A20; font-family: Nunito, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; overflow: hidden; padding: 22px 18px 0; display: flex; flex-direction: column; gap: 12px">
+    <header>
+      <div class="ser" style="font-size: 30px; line-height: 1.1">Что вырастим?</div>
+      <div style="font-size: 15px; color: #4E5E52; font-weight: 700; margin-top: 4px">Выберите — дальше AI ведёт сам и подскажет, что сделать руками</div>
+    </header>
+    <div role="group" aria-label="Фильтр" style="display: flex; gap: 4px; background: #ECE5D3; border-radius: 16px; padding: 4px; box-shadow: inset 0 2px 5px rgba(70,52,20,.16), 0 1px 0 rgba(255,255,255,.85)">
+      <button class="seg" style="background: #F6F2E9; color: #1F5C3A; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 2px 0 rgba(70,52,20,.15), 0 6px 10px -6px rgba(70,52,20,.35)">Подходит сейчас</button>
+      <button class="seg">Быстро</button>
+      <button class="seg">Все</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <button class="crop" style="background: #D9F2E2">
+        <svg width="60" height="54" viewBox="0 0 60 54" aria-hidden="true"><defs><linearGradient id="trayG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B98B5E"/><stop offset="1" stop-color="#7A5432"/></linearGradient></defs><ellipse cx="30" cy="50" rx="24" ry="3" fill="rgba(31,60,40,.2)"/><path d="M14 22v18M22 18v22M30 16v24M38 18v22M46 22v18" stroke="#3E8E60" stroke-width="2.5" stroke-linecap="round"/><path d="M14 22c-5 0-7-3-7-6 4 0 7 2 7 6zM22 18c0-5 3-7 7-7 0 4-3 7-7 7zM30 16c-5 0-7-3-7-7 4 0 7 3 7 7zM38 18c0-5 3-7 7-7 0 4-3 7-7 7zM46 22c5 0 7-3 7-6-4 0-7 2-7 6z" fill="#6CC18F"/><rect x="6" y="38" width="48" height="10" rx="4" fill="url(#trayG)"/></svg>
+        <span class="name">Микрозелень</span><span class="meta">10 дней · мало света</span>
+        <span class="badge" style="background: #1F5C3A; color: #F6F2E9">сажать сейчас</span>
+      </button>
+      <button class="crop" style="background: #ECE5D3">
+        <svg width="60" height="54" viewBox="0 0 60 54" aria-hidden="true"><defs><radialGradient id="capG" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#E9E1D2"/><stop offset="1" stop-color="#A89A84"/></radialGradient></defs><ellipse cx="30" cy="50" rx="22" ry="3" fill="rgba(31,60,40,.2)"/><path d="M22 30c0 8 2 14 4 18h8c2-4 4-10 4-18z" fill="#F1EBDE"/><path d="M8 30c0-12 10-20 22-20s22 8 22 20z" fill="url(#capG)"/><path d="M14 30c4 3 28 3 32 0" stroke="#8F826D" stroke-width="1.5" fill="none"/></svg>
+        <span class="name">Вешенка</span><span class="meta">6 недель · без света</span>
+        <span class="badge" style="background: #1F5C3A; color: #F6F2E9">сажать сейчас</span>
+      </button>
+      <button class="crop" style="background: #E3EDDC">
+        <svg width="60" height="54" viewBox="0 0 60 54" aria-hidden="true"><defs><radialGradient id="letG" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#C6EBA0"/><stop offset="1" stop-color="#5DA552"/></radialGradient></defs><ellipse cx="30" cy="50" rx="22" ry="3" fill="rgba(31,60,40,.2)"/><circle cx="18" cy="34" r="12" fill="#6DB35D"/><circle cx="42" cy="34" r="12" fill="#6DB35D"/><circle cx="30" cy="30" r="16" fill="url(#letG)"/><path d="M30 18v24M22 26l8 6 8-6" stroke="#4E8E43" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+        <span class="name">Салат</span><span class="meta">40 дней · прохлада</span>
+        <span class="badge" style="background: #FBEFC4; color: #6B4600">с досветкой</span>
+      </button>
+      <button class="crop" style="background: #FCE3D0">
+        <svg width="60" height="54" viewBox="0 0 60 54" aria-hidden="true"><defs><radialGradient id="radG" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#FF8DA1"/><stop offset="1" stop-color="#C2304F"/></radialGradient></defs><ellipse cx="30" cy="50" rx="18" ry="3" fill="rgba(31,60,40,.2)"/><path d="M30 16c-6-8-14-8-16-4 4 2 10 4 16 4zM30 16c6-8 14-8 16-4-4 2-10 4-16 4zM30 16V6" stroke="#3E8E60" stroke-width="2.5" fill="#6CC18F" stroke-linecap="round"/><circle cx="30" cy="30" r="13" fill="url(#radG)"/><path d="M30 43v6" stroke="#E6C9B8" stroke-width="2" stroke-linecap="round"/><ellipse cx="25" cy="25" rx="3" ry="4" fill="rgba(255,255,255,.55)"/></svg>
+        <span class="name">Редис</span><span class="meta">30 дней · короткий день</span>
+        <span class="badge" style="background: #FBEFC4; color: #6B4600">с досветкой</span>
+      </button>
+      <button class="crop" style="background: #FCE3D0">
+        <svg width="60" height="54" viewBox="0 0 60 54" aria-hidden="true"><defs><radialGradient id="strG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FF8A80"/><stop offset="1" stop-color="#C02B36"/></radialGradient></defs><ellipse cx="30" cy="50" rx="16" ry="3" fill="rgba(31,60,40,.2)"/><path d="M30 14c10 0 17 6 17 14 0 10-9 17-17 20-8-3-17-10-17-20 0-8 7-14 17-14z" fill="url(#strG)"/><path d="M20 14l10 6 10-6-5-4-5 3-5-3z" fill="#3E8E60"/><g fill="#FFE08A"><circle cx="24" cy="26" r="1.3"/><circle cx="33" cy="25" r="1.3"/><circle cx="40" cy="30" r="1.3"/><circle cx="27" cy="34" r="1.3"/><circle cx="35" cy="37" r="1.3"/><circle cx="21" cy="33" r="1.3"/></g><ellipse cx="23" cy="22" rx="3" ry="4" fill="rgba(255,255,255,.45)"/></svg>
+        <span class="name">Клубника</span><span class="meta">3,5 месяца · опыление</span>
+        <span class="badge" style="background: #ECE5D3; color: #4E5E52">с мая</span>
+      </button>
+      <button class="crop" style="background: #E3EDDC">
+        <svg width="60" height="54" viewBox="0 0 60 54" aria-hidden="true"><defs><linearGradient id="cucG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD07A"/><stop offset="1" stop-color="#2F7A40"/></linearGradient></defs><ellipse cx="30" cy="50" rx="22" ry="3" fill="rgba(31,60,40,.2)"/><rect x="8" y="22" width="44" height="18" rx="9" transform="rotate(-12 30 31)" fill="url(#cucG)"/><g fill="#CFEFB8" transform="rotate(-12 30 31)"><circle cx="16" cy="28" r="1.2"/><circle cx="24" cy="26" r="1.2"/><circle cx="32" cy="28" r="1.2"/><circle cx="40" cy="26" r="1.2"/></g><path d="M50 22c3-3 6-3 6 0" stroke="#3E8E60" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        <span class="name">Огурец</span><span class="meta">10 недель · шпалера</span>
+        <span class="badge" style="background: #ECE5D3; color: #4E5E52">лето</span>
+      </button>
+    </div>
+    <div style="font-size: 14px; color: #4E5E52; font-weight: 700; text-align: center">Ещё: базилик, рассада томатов и перцев</div>
+  </div>
+
+  <nav aria-label="Разделы" style="display: flex; justify-content: space-around; padding: 8px 8px 22px; background: #E9E2D0; box-shadow: 0 -10px 22px -12px rgba(70,52,20,.35), inset 0 1px 0 rgba(255,255,255,.75); border-radius: 26px 26px 0 0">
+    <a class="tab" href="Variant-E-Garden.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Теплица</a>
+    <a class="tab" href="E-Agronomist.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Агроном</a>
+    <a class="tab" href="E-Energy.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>Энергия</a>
+    <a class="tab" href="E-Crops.dc.html" style="color: #1F5C3A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Культуры</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

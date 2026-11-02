@@ -14,6 +14,7 @@ def run_sim(days=8, scenario="outdoor_now", **gh_over):
     cfg = copy.deepcopy(config())
     cfg["mode"] = "sim"
     cfg["sim"]["scenario"] = scenario
+    cfg["sim"]["start"] = "2026-10-25 07:00"     # фиксированная осень: результат не зависит от сегодняшней даты
     cfg["greenhouse"].update(gh_over)
     gh = Greenhouse(cfg)
     gh.start("lettuce")

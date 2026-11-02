@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вариант D — Дружелюбный</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1D6B4A}a:hover{color:#124A32}
+.h{font-weight:900;letter-spacing:-.01em}
+.pill{border-radius:24px;padding:14px 16px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;min-height:48px;justify-content:center;text-decoration:none;color:#5A6873;font-size:12px;font-weight:800}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFF8EE; color: #1D2B36; font-family: Nunito, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; overflow: hidden; padding: 22px 18px 0; display: flex; flex-direction: column; gap: 14px">
+    <header style="display: flex; justify-content: space-between; align-items: center">
+      <div class="h" style="font-size: 24px">Привет!</div>
+      <div style="font-size: 14px; font-weight: 800; background: #CFF5E1; color: #1D6B4A; border-radius: 999px; padding: 7px 14px">Теплица в порядке</div>
+    </header>
+
+    <section style="background: #CFF5E1; border-radius: 32px; padding: 18px; display: flex; align-items: center; gap: 14px">
+      <svg width="112" height="120" viewBox="0 0 112 120" role="img" aria-label="Растение в горшке">
+        <path d="M56 70V34" stroke="#2C8A5E" stroke-width="5" stroke-linecap="round"/>
+        <path d="M56 50C56 34 44 26 28 26c0 16 12 24 28 24z" fill="#3FB27F"/>
+        <path d="M56 42c0-14 11-22 26-22 0 14-11 22-26 22z" fill="#5FD39A"/>
+        <circle cx="74" cy="58" r="8" fill="#FF6B6B"/><path d="M72 50l2 2 3-3" stroke="#2C8A5E" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M24 70h64l-8 44H32z" fill="#F2A65A"/>
+        <rect x="20" y="64" width="72" height="12" rx="6" fill="#E08A3C"/>
+      </svg>
+      <div>
+        <div style="font-size: 14px; font-weight: 800; color: #1D6B4A">День 36 из 111</div>
+        <div class="h" style="font-size: 26px; line-height: 1.1">Клубника растёт отлично</div>
+        <div style="font-size: 15px; font-weight: 700; margin-top: 6px">Ягоды — через 5 дней</div>
+      </div>
+    </section>
+
+    <section style="background: #FFFFFF; border-radius: 28px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 0 #F1E6D6">
+      <div class="h" style="font-size: 19px">Твоя помощь сегодня</div>
+      <button style="font-family: Nunito, sans-serif; display: flex; align-items: center; gap: 12px; background: #FFF1B8; border: 0; border-radius: 20px; padding: 12px 14px; min-height: 60px; text-align: left; cursor: pointer; color: #1D2B36">
+        <span style="width: 36px; height: 36px; border-radius: 50%; border: 3px solid #1D2B36; flex: none"></span>
+        <span><b style="font-size: 16px">Опылить цветки кисточкой</b><br><span style="font-size: 14px">с 11 до 14 часов</span></span>
+      </button>
+      <button style="font-family: Nunito, sans-serif; display: flex; align-items: center; gap: 12px; background: #D6ECFF; border: 0; border-radius: 20px; padding: 12px 14px; min-height: 60px; text-align: left; cursor: pointer; color: #1D2B36">
+        <span style="width: 36px; height: 36px; border-radius: 50%; border: 3px solid #1D2B36; flex: none"></span>
+        <span><b style="font-size: 16px">Срезать усы</b><br><span style="font-size: 14px">они мешают ягодам</span></span>
+      </button>
+    </section>
+
+    <section style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center">
+      <div class="pill" style="background: #FFE1C9; padding: 12px 6px"><div style="font-size: 12px; font-weight: 800">Тепло</div><div class="h" style="font-size: 20px">22°</div></div>
+      <div class="pill" style="background: #D6ECFF; padding: 12px 6px"><div style="font-size: 12px; font-weight: 800">Воздух</div><div class="h" style="font-size: 20px">68%</div></div>
+      <div class="pill" style="background: #D6ECFF; padding: 12px 6px"><div style="font-size: 12px; font-weight: 800">Земля</div><div class="h" style="font-size: 20px">64%</div></div>
+      <div class="pill" style="background: #FFF1B8; padding: 12px 6px"><div style="font-size: 12px; font-weight: 800">Солнце</div><div class="h" style="font-size: 20px">82%</div></div>
+    </section>
+  </div>
+
+  <nav aria-label="Разделы" style="display: flex; justify-content: space-around; padding: 8px 8px 22px; background: #FFFFFF; border-radius: 28px 28px 0 0">
+    <a class="tab" href="#" style="color: #1D6B4A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Теплица</a>
+    <a class="tab" href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Спросить</a>
+    <a class="tab" href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>Энергия</a>
+    <a class="tab" href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Посадить</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

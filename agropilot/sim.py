@@ -210,6 +210,7 @@ class SimHardware(Hardware):
         self.g, self.e = g, e
         self.rng = random.Random(s.get("seed", 7))
         self.lat = s.get("latitude", 55.75)
+        self.start_override = s.get("start")
         self.set_scenario(s.get("scenario", "outdoor_spring"))
         self.plant: Optional[Plant] = None
         self.plant_ctx = {"in_harvest": False, "risks": {}, "soil_range": (60, 80)}
@@ -222,7 +223,10 @@ class SimHardware(Hardware):
         sc = SCENARIOS[name]
         msk = timezone(timedelta(hours=3))
         now = datetime.now(msk)
-        if sc["start"]:
+        fixed = getattr(self, "start_override", None)         # sim.start: "2026-10-20 18:00" — для повторяемых тестов
+        if fixed:
+            start = datetime.strptime(fixed, "%Y-%m-%d %H:%M").replace(tzinfo=msk)
+        elif sc["start"]:
             mm, dd = map(int, sc["start"].split("-"))
             start = datetime(now.year, mm, dd, 7, 0, tzinfo=msk)
         else:

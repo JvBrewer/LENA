@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сад — энергия</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5C3A}a:hover{color:#123D26}
+.ser{font-family:'Playfair Display',serif;font-weight:600;letter-spacing:-.01em}
+.lbl{font-size:13px;font-weight:800;color:#4E5E52}
+.card{background:#ECE5D3;border-radius:22px;padding:14px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 16px 20px -14px rgba(255,255,255,.55),0 2px 0 rgba(70,52,20,.10),0 12px 22px -12px rgba(70,52,20,.38)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;min-height:48px;justify-content:center;text-decoration:none;color:#4E5E52;font-size:12px;font-weight:800}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2E9; color: #1B2A20; font-family: Nunito, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; overflow: hidden; padding: 22px 18px 0; display: flex; flex-direction: column; gap: 12px">
+    <header style="display: flex; justify-content: space-between; align-items: center">
+      <div class="ser" style="font-size: 28px">Энергия</div>
+      <span style="font-size: 14px; font-weight: 800; color: #6B4600; background: #FBEFC4; border-radius: 999px; padding: 8px 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 2px 0 rgba(138,90,0,.18)">Режим: норма</span>
+    </header>
+
+    <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div class="card" style="background: #FBEFC4"><div class="lbl" style="color: #6B4600">Солнце</div><div class="ser" style="font-size: 30px">186 Вт</div></div>
+      <div class="card" style="background: #DCEBF7"><div class="lbl" style="color: #1E4F7A">Ветер</div><div class="ser" style="font-size: 30px">0 Вт</div><div style="font-size: 13px; color: #4E5E52">штиль</div></div>
+    </section>
+    <svg width="354" height="26" viewBox="0 0 354 26" aria-hidden="true" style="margin: -4px 0"><path d="M88 0 V12 H177 V26 M266 0 V12 H177" fill="none" stroke="#C99A3A" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/></svg>
+
+    <section class="card" style="display: flex; align-items: center; gap: 16px; padding: 16px 18px; background: linear-gradient(160deg, #E7F8ED, #CBEAD6)">
+      <svg width="64" height="96" viewBox="0 0 64 96" role="img" aria-label="Аккумулятор заряжен на 82 процента">
+        <defs><linearGradient id="bodyE" x1="0" x2="1"><stop offset="0" stop-color="#F6F2E9"/><stop offset="1" stop-color="#D9D1BC"/></linearGradient><linearGradient id="fillE" x1="0" x2="1"><stop offset="0" stop-color="#4AA370"/><stop offset="1" stop-color="#1F5C3A"/></linearGradient></defs>
+        <rect x="22" y="2" width="20" height="8" rx="3" fill="#B9AE92"/>
+        <rect x="6" y="8" width="52" height="84" rx="12" fill="url(#bodyE)" stroke="#B9AE92" stroke-width="2"/>
+        <rect x="12" y="27" width="40" height="59" rx="7" fill="url(#fillE)"/>
+        <rect x="15" y="30" width="6" height="52" rx="3" fill="rgba(255,255,255,.35)"/>
+      </svg>
+      <div style="flex: 1">
+        <div class="lbl" style="color: #1F5C3A">Аккумулятор</div>
+        <div class="ser" style="font-size: 40px; line-height: 1.1">82%</div>
+        <div style="font-size: 14px; font-weight: 700">заряжается, +112 Вт</div>
+      </div>
+    </section>
+    <svg width="354" height="22" viewBox="0 0 354 22" aria-hidden="true" style="margin: -4px 0"><path d="M177 0 V22" fill="none" stroke="#2F7A50" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/></svg>
+
+    <section style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px">
+      <div class="card"><div class="lbl">Теплица берёт</div><div class="ser" style="font-size: 30px">74 Вт</div><div style="font-size: 13px; color: #4E5E52">свет 60 · вентилятор 3 · автоматика 11</div></div>
+      <div class="card" style="background: transparent; box-shadow: inset 0 2px 5px rgba(70,52,20,.16), 0 1px 0 rgba(255,255,255,.85)"><div class="lbl">Сеть</div><div style="font-size: 16px; font-weight: 800; margin-top: 6px">в резерве</div><div style="font-size: 13px; color: #4E5E52">не нужна</div></div>
+    </section>
+
+    <section class="card" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 18px">
+      <div><div class="lbl">Без солнца продержимся</div><div class="ser" style="font-size: 30px">31 час</div></div>
+      <div style="text-align: right; font-size: 13px; color: #4E5E52; font-weight: 700">на сутки:<br>выработка <b style="color: #6B4600">1,2</b> кВт·ч<br>расход <b style="color: #1B2A20">1,1</b> кВт·ч</div>
+    </section>
+
+    <section class="card" style="padding: 14px 16px">
+      <div style="display: flex; justify-content: space-between"><span class="lbl">Солнце на сутки вперёд</span><span style="font-size: 12px; color: #4E5E52; font-weight: 700">по прогнозу</span></div>
+      <div style="display: flex; align-items: flex-end; gap: 5px; height: 56px; margin-top: 10px" aria-hidden="true">
+        <div style="flex: 1; height: 8%; background: #E8C25A; border-radius: 4px"></div><div style="flex: 1; height: 32%; background: #E8C25A; border-radius: 4px"></div><div style="flex: 1; height: 60%; background: #E8C25A; border-radius: 4px"></div><div style="flex: 1; height: 84%; background: #E8C25A; border-radius: 4px"></div><div style="flex: 1; height: 100%; background: #E8C25A; border-radius: 4px"></div><div style="flex: 1; height: 90%; background: #E8C25A; border-radius: 4px"></div><div style="flex: 1; height: 62%; background: #E8C25A; border-radius: 4px"></div><div style="flex: 1; height: 32%; background: #E8C25A; border-radius: 4px"></div><div style="flex: 1; height: 10%; background: #E8C25A; border-radius: 4px"></div><div style="flex: 1; height: 4%; background: #CFC6AF; border-radius: 4px"></div><div style="flex: 1; height: 4%; background: #CFC6AF; border-radius: 4px"></div><div style="flex: 1; height: 4%; background: #CFC6AF; border-radius: 4px"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #4E5E52; font-weight: 700; margin-top: 6px"><span>10:00</span><span>16:00</span><span>22:00</span><span>утро</span></div>
+    </section>
+  </div>
+
+  <nav aria-label="Разделы" style="display: flex; justify-content: space-around; padding: 8px 8px 22px; background: #E9E2D0; box-shadow: 0 -10px 22px -12px rgba(70,52,20,.35), inset 0 1px 0 rgba(255,255,255,.75); border-radius: 26px 26px 0 0">
+    <a class="tab" href="Variant-E-Garden.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Теплица</a>
+    <a class="tab" href="E-Agronomist.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Агроном</a>
+    <a class="tab" href="E-Energy.dc.html" style="color: #1F5C3A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>Энергия</a>
+    <a class="tab" href="E-Crops.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Культуры</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

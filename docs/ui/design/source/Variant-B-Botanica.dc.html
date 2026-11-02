@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вариант B — Ботаника</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5C3A}a:hover{color:#123D26}
+.ser{font-family:'Playfair Display',serif;font-weight:600}
+.lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5B6B5F;font-weight:700}
+.tile{background:#FFFFFF;border:1px solid #DCE3D6;border-radius:18px;padding:14px 16px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;min-height:48px;justify-content:center;text-decoration:none;color:#5B6B5F;font-size:11px;font-weight:600}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F1E8; color: #18241C; font-family: Manrope, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; overflow: hidden; padding: 22px 20px 0; display: flex; flex-direction: column; gap: 16px">
+    <header style="display: flex; justify-content: space-between; align-items: center">
+      <div>
+        <div style="font-size: 13px; color: #5B6B5F">Пятница, 30 октября</div>
+        <div class="ser" style="font-size: 22px">Доброе утро</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 7px; background: #E3ECDD; border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 700; color: #1F5C3A">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: {{accent}}"></span>Всё в порядке
+      </div>
+    </header>
+
+    <section style="background: {{accent}}; color: #F4F1E8; border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+      <div class="lbl" style="color: rgba(244,241,232,.8)">День 36 · плодоношение</div>
+      <div class="ser" style="font-size: 36px; line-height: 1.05">Клубника<br>ремонтантная</div>
+      <div style="height: 6px; border-radius: 4px; background: rgba(244,241,232,.25)"><div style="width: 32%; height: 6px; border-radius: 4px; background: #F4F1E8"></div></div>
+      <div style="font-size: 14px">Первые ягоды — через 5 дней</div>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #DCE3D6; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <div class="ser" style="font-size: 18px">Сегодня от вас</div>
+      <label style="display: flex; align-items: center; gap: 12px; min-height: 44px">
+        <input type="checkbox" style="width: 22px; height: 22px; accent-color: #1F5C3A">
+        <span><b style="font-size: 15px">Опылить цветки кисточкой</b><br><span style="font-size: 13px; color: #5B6B5F">с 11 до 14 часов</span></span>
+      </label>
+      <div style="height: 1px; background: #E8ECE3"></div>
+      <label style="display: flex; align-items: center; gap: 12px; min-height: 44px">
+        <input type="checkbox" style="width: 22px; height: 22px; accent-color: #1F5C3A">
+        <span><b style="font-size: 15px">Срезать усы</b><br><span style="font-size: 13px; color: #5B6B5F">у основания, у всех кустов</span></span>
+      </label>
+    </section>
+
+    <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div class="tile"><div class="lbl">Воздух</div><div class="ser" style="font-size: 30px">22,4°</div><div style="font-size: 12px; color: #5B6B5F">цель 22°</div></div>
+      <div class="tile"><div class="lbl">Влажность</div><div class="ser" style="font-size: 30px">68%</div><div style="font-size: 12px; color: #5B6B5F">норма</div></div>
+      <div class="tile"><div class="lbl">Почва</div><div class="ser" style="font-size: 30px; color: #1E5F99">64%</div><div style="font-size: 12px; color: #5B6B5F">полита в 9:55</div></div>
+      <div class="tile"><div class="lbl">Энергия</div><div class="ser" style="font-size: 30px; color: #9A5B00">82%</div><div style="font-size: 12px; color: #5B6B5F">солнце 186 Вт</div></div>
+    </section>
+  </div>
+
+  <nav aria-label="Разделы" style="display: flex; justify-content: space-around; padding: 8px 8px 22px; background: #FFFFFF; border-top: 1px solid #DCE3D6">
+    <a class="tab" href="#" style="color: #1F5C3A"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Теплица</a>
+    <a class="tab" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Агроном</a>
+    <a class="tab" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Энергия</a>
+    <a class="tab" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Культуры</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1F5C3A","options":["#1F5C3A","#2E4A3B","#6B4F2A","#2C4A6B"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#1F5C3A' };
+  }
+}
+</script>
+</body>
+</html>

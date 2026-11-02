@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>AgroPilot — энергия</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8F169}a:hover{color:#E2FFA0}
+.num{font-family:Unbounded,sans-serif;font-weight:600;letter-spacing:-.02em}
+.lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#A9B8AC;font-weight:600}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;min-height:48px;justify-content:center;text-decoration:none;color:#A9B8AC;font-size:11px;font-weight:600}
+.node{background:#121C16;border:1px solid rgba(236,243,236,.08);border-radius:18px;padding:12px 14px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B120E; color: #ECF3EC; font-family: Manrope, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; overflow: hidden; padding: 20px 18px 0; display: flex; flex-direction: column; gap: 14px">
+    <header style="display: flex; justify-content: space-between; align-items: center">
+      <div class="num" style="font-size: 22px">Энергия</div>
+      <span style="font-size: 13px; font-weight: 700; color: #0B120E; background: #FFB54A; border-radius: 999px; padding: 6px 12px">Режим: норма</span>
+    </header>
+
+    <!-- поток энергии -->
+    <section style="display: flex; flex-direction: column; align-items: stretch; gap: 0">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <div class="node" style="border-color: rgba(255,181,74,.45)"><div class="lbl">Солнце</div><div class="num" style="font-size: 26px; color: #FFB54A; margin-top: 4px">186 Вт</div></div>
+        <div class="node"><div class="lbl">Ветер</div><div class="num" style="font-size: 26px; margin-top: 4px; color: #A9B8AC">0 Вт</div></div>
+      </div>
+      <svg width="354" height="34" viewBox="0 0 354 34" aria-hidden="true"><path d="M88 0 V14 H177 V34 M266 0 V14 H177" fill="none" stroke="#FFB54A" stroke-width="2.5" stroke-dasharray="6 6"/></svg>
+      <div class="node" style="display: flex; align-items: center; gap: 14px; padding: 16px">
+        <svg width="56" height="28" viewBox="0 0 56 28" role="img" aria-label="Заряд 82 процента"><rect x="1" y="1" width="48" height="26" rx="6" fill="none" stroke="#ECF3EC" stroke-width="2"/><rect x="51" y="9" width="4" height="10" rx="1.5" fill="#ECF3EC"/><rect x="5" y="5" width="33" height="18" rx="3" fill="{{accent}}"/></svg>
+        <div style="flex: 1"><div class="lbl">Аккумулятор</div><div class="num" style="font-size: 26px; margin-top: 2px">82 %</div></div>
+        <div style="text-align: right; font-size: 13px; color: #A9B8AC">заряжается<br><b style="color: #ECF3EC">+112 Вт</b></div>
+      </div>
+      <svg width="354" height="28" viewBox="0 0 354 28" aria-hidden="true"><path d="M177 0 V28" fill="none" stroke="#ECF3EC" stroke-width="2.5" stroke-dasharray="6 6"/></svg>
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px">
+        <div class="node"><div class="lbl">Теплица берёт</div><div class="num" style="font-size: 26px; margin-top: 4px">74 Вт</div><div style="font-size: 12px; color: #A9B8AC">свет 60 · вентилятор 3 · контроллер 11</div></div>
+        <div class="node" style="border-style: dashed"><div class="lbl">Сеть</div><div style="font-size: 14px; font-weight: 700; margin-top: 8px">резерв</div><div style="font-size: 12px; color: #A9B8AC">не нужна</div></div>
+      </div>
+    </section>
+
+    <!-- автономность -->
+    <section class="node" style="display: flex; justify-content: space-between; align-items: center; padding: 16px">
+      <div><div class="lbl">Без солнца продержимся</div><div class="num" style="font-size: 30px; margin-top: 4px">31 час</div></div>
+      <div style="text-align: right; font-size: 13px; color: #A9B8AC">прогноз на сутки<br><b style="color: #FFB54A">+1,2</b> / <b style="color: #ECF3EC">−1,1</b> кВт·ч</div>
+    </section>
+
+    <!-- прогноз -->
+    <section class="node" style="padding: 16px">
+      <div style="display: flex; justify-content: space-between"><span class="lbl">Выработка, 24 ч</span><span style="font-size: 12px; color: #A9B8AC">по прогнозу погоды</span></div>
+      <div style="display: flex; align-items: flex-end; gap: 4px; height: 70px; margin-top: 12px" aria-hidden="true">
+        <div style="flex: 1; height: 6%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 30%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 58%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 82%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 100%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 90%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 64%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 34%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 10%; background: #FFB54A; border-radius: 3px"></div><div style="flex: 1; height: 4%; background: rgba(236,243,236,.15); border-radius: 3px"></div><div style="flex: 1; height: 4%; background: rgba(236,243,236,.15); border-radius: 3px"></div><div style="flex: 1; height: 4%; background: rgba(236,243,236,.15); border-radius: 3px"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: #A9B8AC; margin-top: 6px"><span>10:00</span><span>16:00</span><span>22:00</span><span>утро</span></div>
+    </section>
+
+    <!-- AI-сервер -->
+    <section class="node" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A9B8AC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <div style="flex: 1"><div style="font-size: 14px; font-weight: 700">AI-сервер спит</div><div style="font-size: 12px; color: #A9B8AC">проснётся, когда АКБ будет полной · 2 Вт</div></div>
+      <button style="font: 600 13px Manrope, sans-serif; background: transparent; color: #ECF3EC; border: 1px solid rgba(236,243,236,.2); border-radius: 12px; min-height: 44px; padding: 0 12px; cursor: pointer">Разбудить</button>
+    </section>
+  </div>
+
+  <nav aria-label="Разделы" style="display: flex; justify-content: space-around; padding: 8px 8px 22px; background: #0E1712; border-top: 1px solid rgba(236,243,236,.08)">
+    <a class="tab" href="Phone-Home.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Теплица</a>
+    <a class="tab" href="Phone-Agronomist.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Агроном</a>
+    <a class="tab" href="Phone-Energy.dc.html" style="color: {{accent}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Энергия</a>
+    <a class="tab" href="Phone-Crops.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Культуры</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F169","options":["#C8F169","#7CF2B4","#FFD84A","#9BD2FF"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#C8F169' };
+  }
+}
+</script>
+</body>
+</html>

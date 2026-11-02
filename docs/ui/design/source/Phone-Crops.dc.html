@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>AgroPilot — выбор культуры</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8F169}a:hover{color:#E2FFA0}
+.num{font-family:Unbounded,sans-serif;font-weight:600;letter-spacing:-.02em}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;min-height:48px;justify-content:center;text-decoration:none;color:#A9B8AC;font-size:11px;font-weight:600}
+.crop{font-family:Manrope,sans-serif;text-align:left;color:#ECF3EC;background:#121C16;border:1px solid rgba(236,243,236,.08);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:8px;cursor:pointer;min-height:118px}
+.glyph{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.meta{font-size:12px;color:#A9B8AC}
+.ok{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;align-self:flex-start}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B120E; color: #ECF3EC; font-family: Manrope, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; overflow: hidden; padding: 20px 18px 0; display: flex; flex-direction: column; gap: 14px">
+    <header>
+      <div class="num" style="font-size: 26px; line-height: 1.15">Что вырастим?</div>
+      <div style="font-size: 14px; color: #A9B8AC; margin-top: 6px">Выберите — дальше AI ведёт сам и скажет, что сделать руками</div>
+    </header>
+    <div role="group" aria-label="Фильтр" style="display: flex; gap: 8px">
+      <button style="font: 700 13px Manrope, sans-serif; background: {{accent}}; color: #0B120E; border: 0; border-radius: 999px; min-height: 36px; padding: 0 14px; cursor: pointer">Подходит сейчас</button>
+      <button style="font: 600 13px Manrope, sans-serif; background: #121C16; color: #ECF3EC; border: 1px solid rgba(236,243,236,.12); border-radius: 999px; min-height: 36px; padding: 0 14px; cursor: pointer">Быстро</button>
+      <button style="font: 600 13px Manrope, sans-serif; background: #121C16; color: #ECF3EC; border: 1px solid rgba(236,243,236,.12); border-radius: 999px; min-height: 36px; padding: 0 14px; cursor: pointer">Все 8</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <button class="crop" style="border: 2px solid {{accent}}">
+        <div style="display: flex; justify-content: space-between; width: 100%"><span class="glyph" style="background: rgba(200,241,105,.16)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 21v-6M12 21v-9M18 21v-6"/><path d="M6 15c-2-1-3-3-3-5 2 0 3 2 3 5zM12 12c0-3 2-5 5-5 0 3-2 5-5 5zM18 15c2-1 3-3 3-5-2 0-3 2-3 5z"/></svg></span><span class="ok" style="background: {{accent}}; color: #0B120E">сейчас</span></div>
+        <div style="font-weight: 700; font-size: 16px">Микрозелень</div>
+        <div class="meta">10 дней · мало света</div>
+      </button>
+      <button class="crop">
+        <div style="display: flex; justify-content: space-between; width: 100%"><span class="glyph" style="background: rgba(255,181,74,.16)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFB54A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12c0-4 4-7 9-7s9 3 9 7H3z"/><path d="M10 12v7a2 2 0 0 0 4 0v-7"/></svg></span><span class="ok" style="background: {{accent}}; color: #0B120E">сейчас</span></div>
+        <div style="font-weight: 700; font-size: 16px">Вешенка</div>
+        <div class="meta">6 недель · без света</div>
+      </button>
+      <button class="crop">
+        <div style="display: flex; justify-content: space-between; width: 100%"><span class="glyph" style="background: rgba(124,242,180,.14)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7CF2B4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21C7 18 4 14 4 9a8 8 0 0 1 16 0c0 5-3 9-8 12z"/><path d="M12 21V9"/></svg></span><span class="ok" style="background: #182620; color: #ECF3EC">с досветкой</span></div>
+        <div style="font-weight: 700; font-size: 16px">Салат</div>
+        <div class="meta">40 дней · прохлада</div>
+      </button>
+      <button class="crop">
+        <div style="display: flex; justify-content: space-between; width: 100%"><span class="glyph" style="background: rgba(255,122,89,.16)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8A6B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M12 8V3M9 5l3-2 3 2"/></svg></span><span class="ok" style="background: #182620; color: #ECF3EC">с досветкой</span></div>
+        <div style="font-weight: 700; font-size: 16px">Редис</div>
+        <div class="meta">30 дней · короткий день</div>
+      </button>
+      <button class="crop">
+        <div style="display: flex; justify-content: space-between; width: 100%"><span class="glyph" style="background: rgba(255,122,89,.16)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8A6B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-5-3-7-7-7-11a5 5 0 0 1 7-4 5 5 0 0 1 7 4c0 4-2 8-7 11z"/><path d="M9 4l3 2 3-2"/></svg></span><span class="ok" style="background: transparent; color: #A9B8AC; border: 1px solid rgba(236,243,236,.2)">с мая</span></div>
+        <div style="font-weight: 700; font-size: 16px">Клубника</div>
+        <div class="meta">3,5 месяца · опыление</div>
+      </button>
+      <button class="crop">
+        <div style="display: flex; justify-content: space-between; width: 100%"><span class="glyph" style="background: rgba(124,242,180,.14)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7CF2B4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="4"/><path d="M10 8h.01M14 12h.01M10 16h.01"/></svg></span><span class="ok" style="background: transparent; color: #A9B8AC; border: 1px solid rgba(236,243,236,.2)">лето</span></div>
+        <div style="font-weight: 700; font-size: 16px">Огурец</div>
+        <div class="meta">10 недель · шпалера</div>
+      </button>
+    </div>
+    <div style="font-size: 13px; color: #A9B8AC; text-align: center">Ещё: базилик, рассада томатов и перцев</div>
+  </div>
+
+  <nav aria-label="Разделы" style="display: flex; justify-content: space-around; padding: 8px 8px 22px; background: #0E1712; border-top: 1px solid rgba(236,243,236,.08)">
+    <a class="tab" href="Phone-Home.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Теплица</a>
+    <a class="tab" href="Phone-Agronomist.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Агроном</a>
+    <a class="tab" href="Phone-Energy.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Энергия</a>
+    <a class="tab" href="Phone-Crops.dc.html" style="color: {{accent}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Культуры</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#C8F169","options":["#C8F169","#7CF2B4","#FFD84A","#9BD2FF"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#C8F169' };
+  }
+}
+</script>
+</body>
+</html>

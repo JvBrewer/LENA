@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вариант E — Сад, телефон</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5C3A}a:hover{color:#123D26}
+.ser{font-family:'Playfair Display',serif;font-weight:600;letter-spacing:-.01em}
+.lbl{font-size:13px;font-weight:800;color:#4E5E52}
+.tile{background:#ECE5D3;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 16px 20px -14px rgba(255,255,255,.55),0 2px 0 rgba(70,52,20,.10),0 12px 22px -12px rgba(70,52,20,.38)}
+.chip{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.06)}
+.task{font-family:Nunito,sans-serif;display:flex;align-items:center;gap:12px;border:0;border-radius:18px;padding:10px 12px;min-height:60px;text-align:left;cursor:pointer;color:#1B2A20;width:100%;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 rgba(70,52,20,.14),0 8px 14px -8px rgba(70,52,20,.3)}
+.dot{width:32px;height:32px;border-radius:50%;border:2.5px solid #1F5C3A;flex:none;background:rgba(255,255,255,.4);box-shadow:inset 0 2px 4px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.8)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;min-height:48px;justify-content:center;text-decoration:none;color:#4E5E52;font-size:12px;font-weight:800}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2E9; color: #1B2A20; font-family: Nunito, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex: 1; overflow: hidden; padding: 22px 18px 0; display: flex; flex-direction: column; gap: 14px">
+    <header style="display: flex; justify-content: space-between; align-items: center">
+      <div>
+        <div style="font-size: 14px; font-weight: 700; color: #4E5E52">Пятница, 30 октября</div>
+        <div class="ser" style="font-size: 26px">Доброе утро</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 7px; background: #D9F2E2; border-radius: 999px; padding: 8px 13px; font-size: 13px; font-weight: 800; color: #1F5C3A">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: {{accent}}"></span>Всё в порядке
+      </div>
+    </header>
+
+    <section style="background: linear-gradient(160deg, #E7F8ED, #CBEAD6); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -3px 0 rgba(31,92,58,.10), 0 16px 26px -14px rgba(31,92,58,.45); border-radius: 30px; padding: 16px 18px 16px 10px; display: flex; align-items: center; gap: 8px">
+      <svg width="104" height="112" viewBox="0 0 112 120" role="img" aria-label="Куст клубники в горшке" style="flex: none">
+        <defs><linearGradient id="potE" x1="0" x2="1"><stop offset="0" stop-color="#EBA86A"/><stop offset="1" stop-color="#B9692F"/></linearGradient><linearGradient id="rimE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DB9152"/><stop offset="1" stop-color="#A9622B"/></linearGradient><linearGradient id="leafA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4AA370"/><stop offset="1" stop-color="#215A3A"/></linearGradient><linearGradient id="leafB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FD0A0"/><stop offset="1" stop-color="#3C8A5D"/></linearGradient><radialGradient id="berryE" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#FF8A80"/><stop offset="1" stop-color="#C02B36"/></radialGradient></defs><ellipse cx="56" cy="115" rx="34" ry="4" fill="rgba(31,60,40,.25)"/><path d="M56 72V36" stroke="#1F5C3A" stroke-width="5" stroke-linecap="round"/>
+        <path d="M56 52C56 36 44 28 28 28c0 16 12 24 28 24z" fill="url(#leafA)"/>
+        <path d="M56 44c0-14 11-22 26-22 0 14-11 22-26 22z" fill="url(#leafB)"/>
+        <path d="M70 52c5 0 9 4 9 9 0 6-5 10-9 12-4-2-9-6-9-12 0-5 4-9 9-9z" fill="url(#berryE)"/><ellipse cx="66.5" cy="58" rx="2.2" ry="3" fill="rgba(255,255,255,.7)"/>
+        <path d="M66 52l4 3 4-3" stroke="#1F5C3A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M26 74h60l-7 40H33z" fill="url(#potE)"/>
+        <rect x="22" y="68" width="68" height="12" rx="6" fill="url(#rimE)"/>
+      </svg>
+      <div style="flex: 1; min-width: 0">
+        <div class="lbl" style="color: #1F5C3A">День 36 из 111 · плодоношение</div>
+        <div class="ser" style="font-size: 30px; line-height: 1.05; margin: 4px 0 8px">Клубника</div>
+        <div style="height: 7px; border-radius: 4px; background: rgba(31,92,58,.18)"><div style="width: 32%; height: 7px; border-radius: 4px; background: {{accent}}"></div></div>
+        <div style="font-size: 15px; font-weight: 700; margin-top: 8px">Ягоды — через 5 дней</div>
+      </div>
+    </section>
+
+    <section style="background: #E3EDDC; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 2px 0 rgba(70,52,20,.08), 0 14px 24px -14px rgba(70,52,20,.38); border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <div class="ser" style="font-size: 20px">Сегодня от вас</div>
+        <span style="font-size: 13px; font-weight: 700; color: #4E5E52">≈ 10 минут</span>
+      </div>
+      <button class="task" style="background: #FBEFC4">
+        <span class="dot"></span>
+        <span><b style="font-size: 16px">Опылить цветки кисточкой</b><br><span style="font-size: 14px; color: #4E5E52">с 11 до 14 часов</span></span>
+      </button>
+      <button class="task" style="background: #DCEBF7">
+        <span class="dot"></span>
+        <span><b style="font-size: 16px">Срезать усы</b><br><span style="font-size: 14px; color: #4E5E52">они отнимают силы у ягод</span></span>
+      </button>
+    </section>
+
+    <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div class="tile" style="background: #FCE3D0">
+        <span class="chip" style="background: rgba(156,74,18,.12)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9C4A12" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></span>
+        <span class="lbl">Воздух</span><span class="ser" style="font-size: 30px">22,4°</span><span style="font-size: 13px; color: #4E5E52">цель 22°</span>
+      </div>
+      <div class="tile" style="background: #DCEBF7">
+        <span class="chip" style="background: rgba(30,95,153,.12)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5F99" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></span>
+        <span class="lbl">Почва</span><span class="ser" style="font-size: 30px">64%</span><span style="font-size: 13px; color: #4E5E52">полита в 9:55</span>
+      </div>
+      <div class="tile" style="background: #DCEBF7">
+        <span class="chip" style="background: rgba(30,95,153,.12)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E5F99" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 14a4 4 0 0 1 4-4 6 6 0 0 1 11 2 3 3 0 0 1-1 6H8a4 4 0 0 1-4-4z"/></svg></span>
+        <span class="lbl">Влажность</span><span class="ser" style="font-size: 30px">68%</span><span style="font-size: 13px; color: #4E5E52">в норме</span>
+      </div>
+      <div class="tile" style="background: #FBEFC4">
+        <span class="chip" style="background: rgba(138,90,0,.12)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A5A00" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg></span>
+        <span class="lbl">Энергия</span><span class="ser" style="font-size: 30px">82%</span><span style="font-size: 13px; color: #4E5E52">солнце 186 Вт</span>
+      </div>
+    </section>
+  </div>
+
+  <nav aria-label="Разделы" style="display: flex; justify-content: space-around; padding: 8px 8px 22px; background: #E9E2D0; box-shadow: 0 -10px 22px -12px rgba(70,52,20,.35), inset 0 1px 0 rgba(255,255,255,.75); border-radius: 26px 26px 0 0">
+    <a class="tab" href="Variant-E-Garden.dc.html" style="color: #1F5C3A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Теплица</a>
+    <a class="tab" href="E-Agronomist.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Агроном</a>
+    <a class="tab" href="E-Energy.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>Энергия</a>
+    <a class="tab" href="E-Crops.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Культуры</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1F5C3A","options":["#1F5C3A","#2F7A50","#B5432F","#2C4A6B"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#1F5C3A' };
+  }
+}
+</script>
+</body>
+</html>

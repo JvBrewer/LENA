@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сад — агроном</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5C3A}a:hover{color:#123D26}
+.ser{font-family:'Playfair Display',serif;font-weight:600;letter-spacing:-.01em}
+.card{background:#ECE5D3;border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 16px 20px -14px rgba(255,255,255,.55),0 2px 0 rgba(70,52,20,.10),0 12px 22px -12px rgba(70,52,20,.38)}
+.tag{font-size:13px;font-weight:800;border-radius:10px;padding:5px 9px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.06)}
+.btn{font:800 15px Nunito,sans-serif;border:0;border-radius:14px;min-height:46px;padding:0 16px;cursor:pointer}
+.qchip{font:800 13px Nunito,sans-serif;color:#1F5C3A;background:#E3EDDC;border:0;border-radius:999px;min-height:38px;padding:0 14px;white-space:nowrap;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 0 rgba(31,92,58,.15)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;min-height:48px;justify-content:center;text-decoration:none;color:#4E5E52;font-size:12px;font-weight:800}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F2E9; color: #1B2A20; font-family: Nunito, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="padding: 22px 18px 12px; display: flex; align-items: center; gap: 12px">
+    <div style="width: 46px; height: 46px; border-radius: 16px; background: {{accent}}; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 0 rgba(18,61,38,.55), 0 10px 16px -8px rgba(18,61,38,.5)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F6F2E9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>
+    </div>
+    <div>
+      <div class="ser" style="font-size: 24px">Агроном</div>
+      <div style="font-size: 13px; font-weight: 700; color: #4E5E52">видит датчики и камеру · отвечает на вашем сервере</div>
+    </div>
+  </header>
+
+  <div style="flex: 1; overflow: hidden; padding: 6px 18px 12px; display: flex; flex-direction: column; gap: 12px">
+    <div style="align-self: flex-end; max-width: 78%; background: {{accent}}; color: #F6F2E9; border-radius: 22px 22px 6px 22px; padding: 12px 15px; font-size: 16px; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 0 rgba(18,61,38,.45), 0 10px 16px -10px rgba(18,61,38,.5)">Почему у пары листьев покраснели края?</div>
+
+    <div class="card" style="align-self: flex-start; max-width: 92%; border-radius: 22px 22px 22px 6px; padding: 14px 15px; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 16px; line-height: 1.45">Так стареют нижние листья клубники — если покраснели только старые, это нормально. Но ночью было <b>11°</b> при цели 12°, а калий давали 12 дней назад.</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <span class="tag" style="background: #FCE3D0; color: #7A3A0E">ночь 11°</span>
+        <span class="tag" style="background: #FBEFC4; color: #6B4600">калий 12 дн. назад</span>
+        <span class="tag" style="background: #D9F2E2; color: #1F5C3A">на фото пятен нет</span>
+      </div>
+      <div style="font-size: 16px; line-height: 1.45">Предлагаю подкормить калием завтра и поднять ночную цель на 1°.</div>
+      <div style="display: flex; gap: 8px">
+        <button class="btn" style="background: {{accent}}; color: #F6F2E9; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 0 rgba(18,61,38,.55)">Сделать так</button>
+        <button class="btn" style="background: #F6F2E9; color: #1B2A20; box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 3px 0 rgba(70,52,20,.18)">Не надо</button>
+      </div>
+    </div>
+
+    <div class="card" style="align-self: flex-start; max-width: 92%; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px">
+      <div style="width: 64px; height: 64px; border-radius: 14px; flex: none; background: linear-gradient(160deg, #CBEAD6, #9FD3B3); display: flex; align-items: center; justify-content: center; color: #1F5C3A; font-size: 11px; font-weight: 800; box-shadow: inset 0 2px 4px rgba(0,0,0,.12)">[фото]</div>
+      <div><div style="font-size: 15px; font-weight: 800">Снимок 10:30 проверен</div><div style="font-size: 14px; color: #4E5E52">болезней не видно · 14 цветков</div></div>
+    </div>
+  </div>
+
+  <div style="padding: 0 18px 10px; display: flex; gap: 8px; overflow: hidden">
+    <button class="qchip">Когда сбор?</button>
+    <button class="qchip">Хватит энергии?</button>
+    <button class="qchip">Что с поливом?</button>
+  </div>
+  <form style="margin: 0 18px 14px; display: flex; gap: 8px; align-items: center; background: #ECE5D3; border-radius: 20px; padding: 6px 6px 6px 16px; box-shadow: inset 0 2px 5px rgba(70,52,20,.18), 0 1px 0 rgba(255,255,255,.85)">
+    <label for="qe" style="position: absolute; left: -9999px">Вопрос агроному</label>
+    <input id="qe" type="text" placeholder="Спросите о теплице…" style="flex: 1; min-width: 0; background: transparent; border: 0; color: #1B2A20; font: 600 16px Nunito, sans-serif; outline: none; min-height: 42px">
+    <button type="button" aria-label="Прикрепить фото" style="width: 44px; height: 44px; border-radius: 14px; border: 0; background: #F6F2E9; color: #1F5C3A; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 2px 0 rgba(70,52,20,.18)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    <button type="button" aria-label="Отправить" style="width: 44px; height: 44px; border-radius: 14px; border: 0; background: {{accent}}; color: #F6F2E9; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 0 rgba(18,61,38,.55)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+
+  <nav aria-label="Разделы" style="display: flex; justify-content: space-around; padding: 8px 8px 22px; background: #E9E2D0; box-shadow: 0 -10px 22px -12px rgba(70,52,20,.35), inset 0 1px 0 rgba(255,255,255,.75); border-radius: 26px 26px 0 0">
+    <a class="tab" href="Variant-E-Garden.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C12 6 8 4 4 4c0 4 2 7 8 7z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>Теплица</a>
+    <a class="tab" href="E-Agronomist.dc.html" style="color: #1F5C3A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Агроном</a>
+    <a class="tab" href="E-Energy.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>Энергия</a>
+    <a class="tab" href="E-Crops.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Культуры</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1F5C3A","options":["#1F5C3A","#2F7A50","#B5432F","#2C4A6B"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#1F5C3A' };
+  }
+}
+</script>
+</body>
+</html>
