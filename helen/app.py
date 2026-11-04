@@ -67,6 +67,8 @@ class Greenhouse:
         from .robot import Robot
         self.robot = Robot(cfg, self.hw if self.mode == "sim" else None,
                            floor_m2=float(cfg["greenhouse"].get("floor_m2", 1.0)))
+        from .alice import Alice
+        self.alice = Alice(self, cfg.setdefault("alice", {}), data, persist=real)   # голос через Яндекс Станцию
         self.speed = float(cfg.get("sim", {}).get("speed", 120))
         self.paused = False
         self.history = deque(maxlen=6000)    # точка раз в 10 мин модельного времени ≈ 40 суток
@@ -692,6 +694,8 @@ def make_handler(gh: Greenhouse):
             elif u.path == "/api/robot/live":
                 with gh.lock:
                     self._json(gh.robot.live_state())
+            elif u.path == "/api/alice":
+                self._json(gh.alice.status())
             elif u.path == "/api/calibration":
                 self._json(gh.calibration())
             elif u.path == "/api/history":
@@ -759,6 +763,15 @@ def make_handler(gh: Greenhouse):
                     self._json(tgm.wizard(gh, u.path.rsplit("/", 1)[-1], b))
                 elif u.path == "/api/robot":
                     self._json(gh.robot_cmd(b))
+                elif u.path == "/api/alice":
+                    act = b.get("action")
+                    if act == "pin":
+                        self._json({"ok": True, "pin": gh.alice.new_pin()})
+                    elif act == "unlink":
+                        gh.alice.unlink()
+                        self._json({"ok": True})
+                    else:
+                        raise ValueError("unknown alice action")
                 elif u.path == "/api/override":
                     gh.override(b["device"], b.get("value"), float(b.get("minutes", 30)))
                     self._json({"ok": True})
@@ -790,6 +803,14 @@ def main():
         print("Telegram-бот включён: чатов-хозяев %d" % len(gh.bot.chat_ids))
     host = cfg["http"].get("host", "0.0.0.0")
     port = a.port or cfg["http"].get("port", 8090)
+    if gh.alice.enabled:
+        # голосовой порт — отдельный: только адреса для Яндекса, основной интерфейс в интернет не попадает
+        from .alice import make_alice_handler
+        vport = int(cfg["alice"].get("port", 8091))
+        vsrv = ThreadingHTTPServer((host, vport), make_alice_handler(gh.alice))
+        threading.Thread(target=vsrv.serve_forever, daemon=True).start()
+        threading.Thread(target=gh.alice.notify_loop, daemon=True).start()
+        print("Голос (Яндекс Алиса): порт %d" % vport)
     srv = ThreadingHTTPServer((host, port), make_handler(gh))
     print("HELEN (%s) — http://%s:%d" % (gh.mode, "localhost" if host == "0.0.0.0" else host, port))
     srv.serve_forever()

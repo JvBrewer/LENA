@@ -1071,10 +1071,31 @@ async function loadCalib(){
       +(r.k_mass_w_k!=null?row(T("calMass"), r.k_mass_w_k+" "+T("calWK")):"")+row(T("calC"), r.c_kj_k+" "+T("calKJK"))+row(T("calFrost"), "+"+r.frost_margin_c+" °C")
       +row(T("calData"), `${r.nights} / ${r.samples} · R² ${r.r2}`) : ""}`;
 }
+async function loadAlice(){
+  const el=$("alicebox"); if(!el) return;
+  let a; try{ a=await api("/api/alice"); }catch(e){ return; }
+  const ru=lang==="ru", when=t=>t?new Date(t*1000).toLocaleString(ru?"ru-RU":"en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):(ru?"ещё не было":"never");
+  const row=(k,v)=>`<div style="margin:0 0 8px"><div class="ink2" style="font-size:12px">${k}</div><code style="display:block;user-select:all;word-break:break-all;font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.05)">${esc(v)}</code></div>`;
+  el.innerHTML=`<h4 style="margin:0 0 6px">${ru?"Что вставить в консоль Яндекс Диалогов":"What to paste into Yandex Dialogs console"}</h4>
+    <p class="ink2" style="font-size:13px;margin:0 0 8px">${a.enabled?(ru?"Голосовой порт ":"Voice port ")+a.port:(ru?"Голос выключен — включите выше и перезапустите HELEN.":"Voice is off — enable above and restart HELEN.")}
+     · ${a.linked?(ru?"«Дом с Алисой» привязан":"Yandex home linked"):(ru?"«Дом с Алисой» не привязан":"Yandex home not linked")}
+     · ${ru?"последний разговор":"last dialog"}: ${when(a.last.dialog)}${a.last.notify_error?" · "+esc(a.last.notify_error):""}</p>
+    ${row(ru?"Навык-диалог, Webhook URL":"Dialog skill, webhook URL", a.urls.dialog)}
+    ${row(ru?"Умный дом, Endpoint URL":"Smart home, endpoint URL", a.urls.home)}
+    ${row(ru?"Авторизация, URL":"Authorization URL", a.urls.authorize)}
+    ${row(ru?"Получение токена, URL":"Token URL", a.urls.token)}
+    ${row("Client ID", a.client_id)}${row("Client secret", a.client_secret)}
+    <p style="margin:10px 0 0"><button class="btn ghost sm" type="button" id="alPin">${ru?"Код привязки":"Link code"}</button>
+    ${a.linked?`<button class="btn ghost sm" type="button" id="alUnlink">${ru?"Отвязать":"Unlink"}</button>`:""}
+    <b id="alPinRes" style="font-size:22px;letter-spacing:4px;margin-left:8px">${a.pin||""}</b></p>
+    <p class="ink2" style="font-size:12px;margin:4px 0 0">${ru?"Код действует 15 минут и нужен один раз — когда в «Доме с Алисой» добавляете теплицу. Подробно — docs/voice/README.md.":"The code is valid for 15 minutes and is needed once, when adding the greenhouse in the Yandex home app. See docs/voice/README.md."}</p>`;
+  $("alPin").onclick=async()=>{ const r=await api("/api/alice",{action:"pin"}); $("alPinRes").textContent=r.pin; };
+  if($("alUnlink")) $("alUnlink").onclick=async()=>{ await api("/api/alice",{action:"unlink"}); loadAlice(); };
+}
 function renderSettings(){
   if(!SET) return;
-  $("setGroups").innerHTML = SET.schema.map(g=>`<div class="card"><h3>${g.icon} ${esc(LL(g))}</h3>${g.fields.map(f=>fieldHtml(f, SET.values[f.key])).join("")}${g.id==="telegram"?wizardHtml():""}${g.id==="greenhouse"?`<div id="calib" style="margin-top:14px"></div>`:""}</div>`).join("");
-  loadCalib();
+  $("setGroups").innerHTML = SET.schema.map(g=>`<div class="card"><h3>${g.icon} ${esc(LL(g))}</h3>${g.fields.map(f=>fieldHtml(f, SET.values[f.key])).join("")}${g.id==="telegram"?wizardHtml():""}${g.id==="greenhouse"?`<div id="calib" style="margin-top:14px"></div>`:""}${g.id==="alice"?`<div id="alicebox" style="margin-top:14px"></div>`:""}</div>`).join("");
+  loadCalib(); loadAlice();
   const rp=SET.restart_pending||[]; $("setBanner").classList.toggle("hidden", !rp.length); $("setBanner").textContent=T("restartNote");
   $("setGroups").querySelectorAll("[data-k]").forEach(el=>{
     const ev = el.type==="checkbox"||el.tagName==="SELECT" ? "change" : "input";
