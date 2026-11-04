@@ -4,9 +4,9 @@ import pty
 import time
 import unittest
 
-from phytonom.io import make_driver
-from phytonom.io.base import Point
-from phytonom.io.vedirect import FrameReader, soc_from_voltage
+from helen.io import make_driver
+from helen.io.base import Point
+from helen.io.vedirect import FrameReader, soc_from_voltage
 
 
 def frame(fields):

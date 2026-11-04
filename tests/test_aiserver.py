@@ -3,7 +3,7 @@ import unittest
 
 from tests.helpers import config, ts
 
-from phytonom.aiserver import decide, ServerStatus, DEFAULTS, AIServerManager
+from helen.aiserver import decide, ServerStatus, DEFAULTS, AIServerManager
 
 C = dict(DEFAULTS)
 
@@ -113,7 +113,7 @@ class ManagerSimTest(unittest.TestCase):
             def setsockopt(self, *a): pass
             def sendto(self, data, addr): sent.append((data, addr))
 
-        import phytonom.aiserver as mod
+        import helen.aiserver as mod
         orig = mod.socket.socket
         mod.socket.socket = FakeSock
         try:

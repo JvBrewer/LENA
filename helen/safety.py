@@ -1,18 +1,18 @@
-"""phytonom-safety — независимый защитный слой (отдельный процесс, любой Linux).
+"""helen-safety — независимый защитный слой (отдельный процесс, любой Linux).
 
-Работает параллельно с основной программой Phytonom, но не зависит от неё:
+Работает параллельно с основной программой HELEN, но не зависит от неё:
 у него свои подключения к датчикам и реле через те же драйверы (MQTT, Modbus, 1-Wire).
 
 1. Аварийные пороги — действуют всегда:
    перегрев → обогрев выкл, вентилятор вкл, форточка открыта;
    заморозок → обогрев вкл, форточка закрыта;
    насос работает дольше лимита → выключить.
-2. Сторожевой таймер: Phytonom каждые несколько секунд обновляет файл-пульс.
+2. Сторожевой таймер: HELEN каждые несколько секунд обновляет файл-пульс.
    Если пульса нет дольше heartbeat_s (основная программа упала, зависла, обновляется),
    включается простой резервный режим: термостат и полив по порогу.
 3. Состояние пишется в data/safety_state.json — основная программа показывает его в интерфейсе.
 
-Запуск:  python3 -m phytonom.safety [--config config.yaml] [--hardware hardware/xxx.yaml]
+Запуск:  python3 -m helen.safety [--config config.yaml] [--hardware hardware/xxx.yaml]
 Для Wiren Board дополнительно можно включить правила WB-Rules (wb-rules/) — ещё один
 уровень защиты внутри самого контроллера.
 """
@@ -107,7 +107,7 @@ class SafetyService:
         self.travel = float((hw.get("window") or {}).get("travel_s", 20))
         self.drivers = {}
         for n, c in (hw.get("drivers") or {}).items():
-            c = dict(c, client_id="phytonom-safety-" + n, read_actuators=True)
+            c = dict(c, client_id="helen-safety-" + n, read_actuators=True)
             self.drivers[n] = make_driver(n, c)
         for n, d in self.drivers.items():
             d.start([p for p in list(self.sensors.values()) + list(self.act.values()) if p.driver == n])
@@ -176,19 +176,19 @@ class SafetyService:
         return status
 
     def run(self, every_s: float = 5.0) -> None:
-        print("phytonom-safety: защитный слой запущен")
+        print("helen-safety: защитный слой запущен")
         while True:
             try:
                 s = self.step()
                 if s["alarm"] or s["fallback"]:
                     print(time.strftime("%H:%M:%S"), "резервный режим" if s["fallback"] else "", s["alarm"])
             except Exception as e:
-                print("phytonom-safety: ошибка шага:", e)
+                print("helen-safety: ошибка шага:", e)
             time.sleep(every_s)
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Phytonom — независимый защитный слой")
+    ap = argparse.ArgumentParser(description="Независимый защитный слой HELEN")
     ap.add_argument("--config")
     ap.add_argument("--hardware")
     a = ap.parse_args()

@@ -5,9 +5,9 @@ import unittest
 
 from tests.helpers import profiles, ts
 
-from phytonom.profile import load_profile, ProfileError
-from phytonom.engine import GrowEngine
-from phytonom.hardware import Readings, VisionResult
+from helen.profile import load_profile, ProfileError
+from helen.engine import GrowEngine
+from helen.hardware import Readings, VisionResult
 
 
 class ProfilesTest(unittest.TestCase):

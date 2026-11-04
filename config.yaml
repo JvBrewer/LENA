@@ -1,4 +1,4 @@
-# Phytonom: настройки
+# HELEN: настройки
 # mode: sim   — встроенный симулятор теплицы (работает без железа)
 #       field — реальная теплица; какое железо — описано в hardware_file
 mode: sim
@@ -85,7 +85,7 @@ ai_server:
   host: ""                      # IP сервера, например 192.168.1.50
   mac: ""                       # MAC сетевой карты, например 00:1a:2b:3c:4d:5e
   agent_port: 8099
-  token_env: PHYTONOM_AGENT_TOKEN
+  token_env: HELEN_AGENT_TOKEN
   power_w: {"off": 2, "waking": 140, "online": 95, "busy": 230, "shutting_down": 70}   # Вт по состояниям
   max_session_min: 45
   cooldown_min: 60
@@ -111,10 +111,10 @@ llm:
 
 # Telegram: теплица пишет хозяину (задачи с кнопкой «Готово», тревоги, утренняя сводка) и отвечает на вопросы.
 # 1. В Telegram откройте @BotFather → /newbot → получите токен.
-# 2. Положите токен в переменную окружения PHYTONOM_TG_TOKEN (в файле сервиса) — не в этот файл.
-# 3. Включите enabled, перезапустите Phytonom и напишите боту что угодно: он ответит номером чата.
+# 2. Положите токен в переменную окружения HELEN_TG_TOKEN (в файле сервиса) — не в этот файл.
+# 3. Включите enabled, перезапустите HELEN и напишите боту что угодно: он ответит номером чата.
 # 4. Впишите номер в chat_ids и перезапустите ещё раз. Команды принимаются только из этих чатов.
-robot:                      # робот над грядкой (phytonom/robot.py, прошивка головы firmware/esp32-robot-head)
+robot:                      # робот над грядкой (helen/robot.py, прошивка головы firmware/esp32-robot-head)
   enabled: false
   field_mm: [850, 850]      # рабочее поле портала
   speed_mm_s: 60
@@ -127,7 +127,7 @@ robot:                      # робот над грядкой (phytonom/robot.p
 
 telegram:
   enabled: false
-  token_env: PHYTONOM_TG_TOKEN
+  token_env: HELEN_TG_TOKEN
   chat_ids: []
   lang: ru
   morning_hour: 8             # утренняя сводка

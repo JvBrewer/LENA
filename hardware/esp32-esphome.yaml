@@ -1,5 +1,5 @@
 # ESP32 с прошивкой ESPHome (или Tasmota) и любой MQTT-брокер (например, Mosquitto
-# на том же компьютере, где работает Phytonom). Самый дешёвый вариант железа.
+# на том же компьютере, где работает HELEN). Самый дешёвый вариант железа.
 # Топики ESPHome: <имя_узла>/<тип>/<id>/state и .../command
 name: ESP32 + ESPHome (MQTT)
 
@@ -19,10 +19,10 @@ sensors:
   battery_soc:   {driver: broker, topic: greenhouse/sensor/battery_soc/state}
   pv_w:          {driver: broker, topic: greenhouse/sensor/pv_power/state}
   # трекер панелей (firmware/esp32-tracker): состояние из его JSON-сообщения
-  tracker_reason: {driver: broker, topic: phytonom/tracker/state, json: reason_code, max_age_s: 120}
-  tracker_a0:     {driver: broker, topic: phytonom/tracker/state, json: pos.0, max_age_s: 120}
-  tracker_a1:     {driver: broker, topic: phytonom/tracker/state, json: pos.1, max_age_s: 120}
-  tracker_online: {driver: broker, topic: phytonom/tracker/online}
+  tracker_reason: {driver: broker, topic: helen/tracker/state, json: reason_code, max_age_s: 120}
+  tracker_a0:     {driver: broker, topic: helen/tracker/state, json: pos.0, max_age_s: 120}
+  tracker_a1:     {driver: broker, topic: helen/tracker/state, json: pos.1, max_age_s: 120}
+  tracker_online: {driver: broker, topic: helen/tracker/online}
 
 actuators:
   window:  {driver: broker, command_topic: greenhouse/number/window_position/command}   # серво 0–100 %
@@ -32,7 +32,7 @@ actuators:
   led:     {driver: broker, command_topic: greenhouse/number/grow_light/command}       # ШИМ 0–100 %
   humidifier: {driver: broker, command_topic: greenhouse/switch/humidifier/command}
   shade:   {driver: broker, command_topic: greenhouse/cover/sun_shade/position/command}   # рулонная шторка 0–100 %
-  tracker: {driver: broker, command_topic: phytonom/tracker/cmd}   # трекер панелей (firmware/esp32-tracker)
+  tracker: {driver: broker, command_topic: helen/tracker/cmd}   # трекер панелей (firmware/esp32-tracker)
 
 window: {type: position}
 camera: {device: /dev/video0, every_s: 1800}

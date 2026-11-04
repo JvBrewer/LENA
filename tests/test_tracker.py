@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from datetime import datetime, timezone, timedelta
 
-from phytonom.pvgeom import poa, panel_orientation, tracking_gain
-from phytonom.sun import sun_position
+from helen.pvgeom import poa, panel_orientation, tracking_gain
+from helen.sun import sun_position
 
 MSK = timezone(timedelta(hours=3))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -1,4 +1,4 @@
-# AI-сервер Phytonom (Xeon + Tesla V100 16 ГБ)
+# AI-сервер HELEN (Xeon + Tesla V100 16 ГБ)
 
 Сервер даёт теплице «большой мозг»: локальную языковую модель Qwen3.5‑9B, которая
 отвечает в чате, разбирает фото растений и пишет ежедневный отчёт. Интернет не нужен.
@@ -12,8 +12,8 @@
 ```
 Контроллер теплицы (24/7)               AI-сервер (просыпается по команде)
 ┌──────────────────────────┐   LAN    ┌─────────────────────────────────┐
-│ Phytonom                │ ───────► │ llama-server :8080  (Qwen3.5-9B) │
-│  - будит сервер (WoL)    │          │ phytonom-agent :8099            │
+│ HELEN                │ ───────► │ llama-server :8080  (Qwen3.5-9B) │
+│  - будит сервер (WoL)    │          │ helen-agent :8099            │
 │  - очередь фото/вопросов │ ◄─────── │  - /status, /shutdown            │
 │  - выключает сервер      │          │  - ограничение мощности GPU      │
 └──────────────────────────┘          └─────────────────────────────────┘
@@ -78,22 +78,22 @@ curl http://localhost:8080/health                      # {"status":"ok"}
 ## 4. Автозапуск и агент
 
 ```bash
-sudo mkdir -p /opt/phytonom-ai
-sudo cp agent.py /opt/phytonom-ai/
-sudo cp llama-server.service phytonom-agent.service /etc/systemd/system/
+sudo mkdir -p /opt/helen-ai
+sudo cp agent.py /opt/helen-ai/
+sudo cp llama-server.service helen-agent.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now llama-server phytonom-agent
+sudo systemctl enable --now llama-server helen-agent
 ```
 
-`phytonom-agent` — маленький сервис на стандартном Python. Он:
+`helen-agent` — маленький сервис на стандартном Python. Он:
 - при старте ограничивает мощность V100 (по умолчанию 150 Вт вместо 250–300 — скорость падает
   незначительно, а энергия для теплицы на ВИЭ важнее);
 - отдаёт контроллеру статус (`GET /status`): готова ли модель, загрузка и температура GPU;
 - по команде контроллера выключает сервер (`POST /shutdown`), защищено общим ключом.
 
 Ключ задайте одинаковым на сервере и на контроллере:
-- на сервере: `Environment=PHYTONOM_AGENT_TOKEN=...` в `phytonom-agent.service`;
-- на контроллере теплицы: переменная окружения `PHYTONOM_AGENT_TOKEN` в `deploy/phytonom.service`.
+- на сервере: `Environment=HELEN_AGENT_TOKEN=...` в `helen-agent.service`;
+- на контроллере теплицы: переменная окружения `HELEN_AGENT_TOKEN` в `deploy/helen.service`.
 
 ## 5. Wake-on-LAN (пробуждение по сети)
 
@@ -108,7 +108,7 @@ sudo systemctl enable --now llama-server phytonom-agent
 3. Узнайте MAC-адрес карты (`ip link`) и впишите его в `config.yaml` контроллера:
    `ai_server.mac`. Там же укажите IP сервера.
 
-Проверка с контроллера: выключите сервер, затем в интерфейсе Phytonom нажмите «Разбудить AI».
+Проверка с контроллера: выключите сервер, затем в интерфейсе HELEN нажмите «Разбудить AI».
 
 ## 6. Где поставить сервер
 

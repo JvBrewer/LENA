@@ -3,10 +3,10 @@ import unittest
 
 from tests.helpers import config, profiles, ts
 
-from phytonom.controller import ClimateController
-from phytonom.energy import EnergyPolicy
-from phytonom.engine import GrowEngine
-from phytonom.hardware import Readings
+from helen.controller import ClimateController
+from helen.energy import EnergyPolicy
+from helen.engine import GrowEngine
+from helen.hardware import Readings
 
 
 def setpoints(crop="lettuce"):
@@ -67,7 +67,7 @@ class ShadeControlTest(unittest.TestCase):
 
 class ShadeSimulationTest(unittest.TestCase):
     def run_sim(self, shade):
-        from phytonom.app import Greenhouse
+        from helen.app import Greenhouse
         cfg = config()
         cfg["mode"] = "sim"
         cfg["sim"]["scenario"] = "outdoor_summer"

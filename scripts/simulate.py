@@ -10,8 +10,8 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import yaml  # noqa: E402
 
-from phytonom.app import Greenhouse, ROOT  # noqa: E402
-from phytonom.engine import local  # noqa: E402
+from helen.app import Greenhouse, ROOT  # noqa: E402
+from helen.engine import local  # noqa: E402
 
 
 def run(crop, scenario, days=None, verbose=True, robot=None):

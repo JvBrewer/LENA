@@ -1,11 +1,11 @@
-// Phytonom — ДОПОЛНИТЕЛЬНЫЙ защитный слой только для контроллеров Wiren Board (движок WB-Rules).
-// Основной защитный слой — phytonom-safety (phytonom/safety.py): работает на любом Linux.
+// HELEN — ДОПОЛНИТЕЛЬНЫЙ защитный слой только для контроллеров Wiren Board (движок WB-Rules).
+// Основной защитный слой — helen-safety (helen/safety.py): работает на любом Linux.
 // Эти правила дают ещё один уровень внутри прошивки контроллера. Без Wiren Board они не нужны.
 // Положите файл в /etc/wb-rules/ — правила подхватятся автоматически.
 //
-// Работает независимо от Python-сервиса Phytonom:
+// Работает независимо от Python-сервиса HELEN:
 //  1. Аварийные пороги: перегрев, заморозок, «залипший» насос.
-//  2. Сторожевой таймер: если Phytonom не присылает пульс 5 минут,
+//  2. Сторожевой таймер: если HELEN не присылает пульс 5 минут,
 //     включается простой резервный режим (термостат + полив по порогу),
 //     чтобы растения пережили сбой сервера, сети или ИИ.
 //
@@ -24,15 +24,15 @@ var LIMITS = {
   overheat: 38,        // °C — открыть всё, выключить обогрев
   frost: 5,            // °C — греть, закрыть форточку
   pumpMaxSec: 120,     // насос не может работать дольше без перерыва
-  heartbeatSec: 300,   // нет пульса от Phytonom дольше → резервный режим
+  heartbeatSec: 300,   // нет пульса от HELEN дольше → резервный режим
   fbHeatBelow: 12, fbVentAbove: 28, fbSoilBelow: 50, fbPumpSec: 20, fbPumpEveryMin: 30,
   windowTravelSec: 22
 };
 
-defineVirtualDevice("phytonom", {
-  title: "Phytonom",
+defineVirtualDevice("helen", {
+  title: "HELEN",
   cells: {
-    heartbeat: { title: "Пульс Phytonom", type: "value", value: 0 },
+    heartbeat: { title: "Пульс HELEN", type: "value", value: 0 },
     fallback:  { title: "Резервный режим", type: "switch", value: false, readonly: true },
     alarm:     { title: "Авария", type: "text", value: "", readonly: true }
   }
@@ -49,40 +49,40 @@ function windowMove(open) {
   setTimeout(function () { dev[S.winOpen] = false; dev[S.winClose] = false; }, LIMITS.windowTravelSec * 1000);
 }
 
-defineRule("phytonom_heartbeat", {
-  whenChanged: "phytonom/heartbeat",
+defineRule("helen_heartbeat", {
+  whenChanged: "helen/heartbeat",
   then: function () {
     lastBeat = Date.now();
-    if (dev["phytonom/fallback"]) {
-      dev["phytonom/fallback"] = false;
-      log.info("Phytonom снова на связи — резервный режим выключен");
+    if (dev["helen/fallback"]) {
+      dev["helen/fallback"] = false;
+      log.info("HELEN снова на связи — резервный режим выключен");
     }
   }
 });
 
 // --- аварийные пороги (действуют всегда) ---
-defineRule("phytonom_overheat", {
+defineRule("helen_overheat", {
   when: function () { return dev[S.air] > LIMITS.overheat; },
   then: function () {
     dev[S.heater] = false;
     dev[S.fan] = true;
     windowMove(true);
-    dev["phytonom/alarm"] = "Перегрев " + dev[S.air] + "°C";
-    log.warning("Phytonom: перегрев, всё открыто");
+    dev["helen/alarm"] = "Перегрев " + dev[S.air] + "°C";
+    log.warning("HELEN: перегрев, всё открыто");
   }
 });
 
-defineRule("phytonom_frost", {
+defineRule("helen_frost", {
   when: function () { return dev[S.air] < LIMITS.frost; },
   then: function () {
     dev[S.heater] = true;
     windowMove(false);
-    dev["phytonom/alarm"] = "Заморозок " + dev[S.air] + "°C";
-    log.warning("Phytonom: угроза заморозка, обогрев включён");
+    dev["helen/alarm"] = "Заморозок " + dev[S.air] + "°C";
+    log.warning("HELEN: угроза заморозка, обогрев включён");
   }
 });
 
-defineRule("phytonom_pump_guard", {
+defineRule("helen_pump_guard", {
   whenChanged: S.pump,
   then: function (on) { pumpOnSince = on ? Date.now() : null; }
 });
@@ -92,14 +92,14 @@ setInterval(function () {
   var now = Date.now();
   if (pumpOnSince && now - pumpOnSince > LIMITS.pumpMaxSec * 1000) {
     dev[S.pump] = false;
-    dev["phytonom/alarm"] = "Насос выключен: работал дольше " + LIMITS.pumpMaxSec + " с";
-    log.warning("Phytonom: насос принудительно выключен");
+    dev["helen/alarm"] = "Насос выключен: работал дольше " + LIMITS.pumpMaxSec + " с";
+    log.warning("HELEN: насос принудительно выключен");
   }
 
   var fallback = now - lastBeat > LIMITS.heartbeatSec * 1000;
-  if (fallback && !dev["phytonom/fallback"]) {
-    dev["phytonom/fallback"] = true;
-    log.warning("Phytonom не отвечает — включаю резервный режим");
+  if (fallback && !dev["helen/fallback"]) {
+    dev["helen/fallback"] = true;
+    log.warning("HELEN не отвечает — включаю резервный режим");
   }
   if (!fallback) return;
 

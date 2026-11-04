@@ -1,18 +1,18 @@
-// Phytonom Tracker — настройки. Меняйте здесь под свою конструкцию и проводку.
+// HELEN Tracker — настройки. Меняйте здесь под свою конструкцию и проводку.
 // Всё, кроме выводов и тонких настроек, можно задать потом с телефона на странице /setup трекера.
 #pragma once
 
 // ---------- сеть ----------
 #define WIFI_SSID        ""                  // пусто — трекер сам поднимет точку Wi-Fi для настройки
 #define WIFI_PASS        ""
-#define MQTT_HOST        "192.168.1.10"     // компьютер с Phytonom и MQTT-брокером (Mosquitto)
+#define MQTT_HOST        "192.168.1.10"     // компьютер с HELEN и MQTT-брокером (Mosquitto)
 #define MQTT_PORT        1883
 #define MQTT_USER        ""
 #define MQTT_PASS        ""
-#define MQTT_BASE        "phytonom/tracker" // топики: <base>/state, <base>/cmd, <base>/online
+#define MQTT_BASE        "helen/tracker" // топики: <base>/state, <base>/cmd, <base>/online
 #define HTTP_TOKEN       "change-me"         // для команд через веб-страницу: /cmd?c=stow&t=<токен>
 // пароль обновления по Wi-Fi (OTA) — тот же токен
-#define NTP_SERVER       "pool.ntp.org"      // без интернета время пришлёт Phytonom по MQTT
+#define NTP_SERVER       "pool.ntp.org"      // без интернета время пришлёт HELEN по MQTT
 
 // ---------- место установки ----------
 #define SITE_LAT   55.75
@@ -36,7 +36,7 @@
 #define WIND_RELEASE_MS  9.0
 #define WIND_HOLD_S      600
 #define ANEMO_MS_PER_HZ  0.667    // чашечный анемометр с герконом: 1 Гц = 2,4 км/ч = 0,667 м/с
-#define EXT_WIND_TTL_S   300      // сколько секунд верим ветру, присланному Phytonom
+#define EXT_WIND_TTL_S   300      // сколько секунд верим ветру, присланному HELEN
 
 // ---------- выводы ESP32 (ESP32-DevKitC с модулем WROOM-32E) ----------
 // Моторы через драйверы BTS7960 (IBT-2): RPWM — движение «угол растёт», LPWM — «угол уменьшается».

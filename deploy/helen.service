@@ -1,19 +1,19 @@
 [Unit]
-Description=Phytonom — автономная AI-теплица
+Description=HELEN — автономная AI-теплица
 After=network-online.target mosquitto.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/phytonom
-ExecStart=/usr/bin/python3 -m phytonom.app --mode field
+WorkingDirectory=/opt/helen
+ExecStart=/usr/bin/python3 -m helen.app --mode field
 Environment=PYTHONUNBUFFERED=1
 # Секрет агента AI-сервера (такой же, как на сервере с V100):
-# Environment=PHYTONOM_AGENT_TOKEN=...
+# Environment=HELEN_AGENT_TOKEN=...
 # Ключ облачного Claude (только если разрешили llm.cloud.enabled):
 # Environment=ANTHROPIC_API_KEY=...
 # Telegram-бот: токен от @BotFather
-# Environment=PHYTONOM_TG_TOKEN=...
+# Environment=HELEN_TG_TOKEN=...
 Restart=always
 RestartSec=5
 

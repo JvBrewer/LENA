@@ -1,7 +1,7 @@
-"""Telegram-бот Phytonom: теплица сама пишет хозяину и отвечает на вопросы.
+"""Telegram-бот HELEN: теплица сама пишет хозяину и отвечает на вопросы.
 
 Что присылает:
-  • новые задачи — с кнопкой «✅ Готово» (нажали — задача закрыта в Phytonom);
+  • новые задачи — с кнопкой «✅ Готово» (нажали — задача закрыта в HELEN);
   • тревоги AI-агронома и защитного слоя, а потом — что всё вернулось в норму;
   • смену стадии, начало сбора урожая, окончание цикла;
   • утреннюю сводку и ежедневный отчёт AI;
@@ -31,10 +31,10 @@ from typing import Dict, List, Optional
 from ..engine import local
 
 HELP = {
-    "ru": ("Я — Phytonom, ваша теплица.\n"
+    "ru": ("Я — HELEN, ваша теплица.\n"
            "/status — как дела сейчас\n/tasks — что нужно сделать\n/photo — снимок с камеры\n"
            "Или просто напишите вопрос — отвечу как агроном."),
-    "en": ("I am Phytonom, your greenhouse.\n"
+    "en": ("I am HELEN, your greenhouse.\n"
            "/status — current state\n/tasks — to-do list\n/photo — camera snapshot\n"
            "Or just type a question — I'll answer as an agronomist."),
 }
@@ -49,7 +49,7 @@ class TelegramBot:
     def __init__(self, cfg: dict, gh):
         tg = cfg.get("telegram") or {}
         self.gh = gh
-        self.token = os.environ.get(tg.get("token_env", "PHYTONOM_TG_TOKEN"), "") or tg.get("token", "")
+        self.token = os.environ.get(tg.get("token_env", "HELEN_TG_TOKEN"), "") or tg.get("token", "")
         self.enabled = bool(tg.get("enabled")) and bool(self.token)
         self.chat_ids = {int(c) for c in tg.get("chat_ids") or []}
         self.api = tg.get("api_base", "https://api.telegram.org").rstrip("/")
@@ -385,7 +385,7 @@ def wizard(gh, step: str, body: dict) -> dict:
             if not probe.chat_ids:
                 return {"ok": False, "error": "Добавьте хотя бы один номер чата"}
             for cid in sorted(probe.chat_ids):
-                probe.call("sendMessage", {"chat_id": cid, "text": "✅ Phytonom на связи. Сюда будут приходить задачи и тревоги теплицы."})
+                probe.call("sendMessage", {"chat_id": cid, "text": "✅ HELEN на связи. Сюда будут приходить задачи и тревоги теплицы."})
             return {"ok": True, "sent": len(probe.chat_ids)}
     except (urllib.error.URLError, OSError) as e:
         return {"ok": False, "error": "Нет связи с Telegram: %s" % getattr(e, "reason", e)}

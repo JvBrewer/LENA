@@ -23,5 +23,5 @@ def ts(month=5, day=10, hour=12, minute=0) -> float:
 
 
 def profiles():
-    from phytonom.profile import load_all
+    from helen.profile import load_all
     return load_all(os.path.join(ROOT, "profiles"))

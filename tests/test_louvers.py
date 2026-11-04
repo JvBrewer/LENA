@@ -3,12 +3,12 @@ import unittest
 
 from tests.helpers import config, profiles, ts
 
-from phytonom import louvers as lv
-from phytonom.sun import sun_position, profile_angle
-from phytonom.controller import ClimateController
-from phytonom.energy import EnergyPolicy
-from phytonom.engine import GrowEngine
-from phytonom.hardware import Readings
+from helen import louvers as lv
+from helen.sun import sun_position, profile_angle
+from helen.controller import ClimateController
+from helen.energy import EnergyPolicy
+from helen.engine import GrowEngine
+from helen.hardware import Readings
 
 
 class GeometryTest(unittest.TestCase):
@@ -112,7 +112,7 @@ class ControllerTest(unittest.TestCase):
 
 class SimulationTest(unittest.TestCase):
     def test_louvers_generate_and_shade(self):
-        from phytonom.app import Greenhouse
+        from helen.app import Greenhouse
         cfg = config()
         cfg["mode"] = "sim"
         cfg["sim"]["scenario"] = "outdoor_summer"

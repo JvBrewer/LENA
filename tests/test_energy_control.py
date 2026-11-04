@@ -3,10 +3,10 @@ import unittest
 
 from tests.helpers import config, profiles, ts
 
-from phytonom.energy import EnergyManager, EnergyPolicy
-from phytonom.controller import ClimateController
-from phytonom.engine import GrowEngine
-from phytonom.hardware import Readings
+from helen.energy import EnergyManager, EnergyPolicy
+from helen.controller import ClimateController
+from helen.engine import GrowEngine
+from helen.hardware import Readings
 
 SUNNY = [{"hour_offset": i, "ghi": 600 if 6 <= i <= 18 else 0, "wind_ms": 5, "temp": 15} for i in range(24)]
 DARK = [{"hour_offset": i, "ghi": 0, "wind_ms": 1, "temp": 5} for i in range(24)]
@@ -127,7 +127,7 @@ class HumidityCo2Test(unittest.TestCase):
     """Увлажнитель и проветривание по CO2 (нужны грибам, микрозелени, проращиванию)."""
 
     def setUp(self):
-        from phytonom.engine import GrowEngine
+        from helen.engine import GrowEngine
         self.c = ClimateController(config())
         eng = GrowEngine(profiles(), state_path=None)
         eng.start("oyster_mushroom", ts(hour=6))

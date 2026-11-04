@@ -1,5 +1,5 @@
 [Unit]
-Description=llama.cpp server — Qwen3.5-9B для Phytonom
+Description=llama.cpp server — Qwen3.5-9B для HELEN
 After=network-online.target
 Wants=network-online.target
 

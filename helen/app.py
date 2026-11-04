@@ -1,4 +1,4 @@
-"""Phytonom: главный цикл управления и веб-сервер (только стандартная библиотека Python)."""
+"""HELEN: главный цикл управления и веб-сервер (только стандартная библиотека Python)."""
 from __future__ import annotations
 
 import argparse
@@ -142,7 +142,7 @@ class Greenhouse:
         self.sp, self.cmd = sp, cmd
         acc = self.__dict__.setdefault("_pacc", dict.fromkeys(self.ACC_KEYS, 0.0))
         acc["pv"] += r.pv_w; acc["wind"] += r.wind_w; acc["load"] += r.load_w; acc["grid"] += r.grid_w; acc["n"] += 1
-        # доли времени работы — для калибровки тепловой модели по ночам (phytonom/calibrate.py)
+        # доли времени работы — для калибровки тепловой модели по ночам (helen/calibrate.py)
         acc["heat"] += 1.0 if cmd.heater else 0.0
         acc["fan"] += 1.0 if cmd.fan else 0.0
         acc["win"] += 1.0 if cmd.window > 0 else 0.0
@@ -569,7 +569,7 @@ class Greenhouse:
                              "last_error": getattr(tg, "last_error", None)}}
 
     def safety_status(self):
-        """Состояние независимого защитного слоя (phytonom-safety), если он запущен."""
+        """Состояние независимого защитного слоя (helen-safety), если он запущен."""
         if self.mode != "field":
             return None
         try:
@@ -685,7 +685,7 @@ def make_handler(gh: Greenhouse):
                 with gh.lock:
                     self._json(gh.robot.state(gh.hw.read().time))
             elif u.path in ("/api/robot/stream/head", "/api/robot/stream/overview"):
-                # видео камер робота идёт через Phytonom: один адрес для телефона и планшета,
+                # видео камер робота идёт через HELEN: один адрес для телефона и планшета,
                 # работает и там, где сама камера в другой подсети или недоступна напрямую
                 key = "camera_url" if u.path.endswith("head") else "overview_url"
                 self._proxy_stream(gh.robot.cfg.get(key) or "", gh.robot.video_seen, key)
@@ -771,7 +771,7 @@ def make_handler(gh: Greenhouse):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Phytonom — автономная AI-теплица")
+    ap = argparse.ArgumentParser(description="HELEN — автономная AI-теплица")
     ap.add_argument("--config", default=os.path.join(ROOT, "config.yaml"))
     ap.add_argument("--mode", choices=["sim", "field", "wirenboard"])
     ap.add_argument("--hardware", help="файл описания железа, например hardware/raspberrypi-modbus.yaml")
@@ -791,7 +791,7 @@ def main():
     host = cfg["http"].get("host", "0.0.0.0")
     port = a.port or cfg["http"].get("port", 8090)
     srv = ThreadingHTTPServer((host, port), make_handler(gh))
-    print("Phytonom (%s) — http://%s:%d" % (gh.mode, "localhost" if host == "0.0.0.0" else host, port))
+    print("HELEN (%s) — http://%s:%d" % (gh.mode, "localhost" if host == "0.0.0.0" else host, port))
     srv.serve_forever()
 
 

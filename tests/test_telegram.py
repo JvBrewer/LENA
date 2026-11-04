@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from tests.helpers import config
 
-from phytonom.notify.telegram import TelegramBot
+from helen.notify.telegram import TelegramBot
 
 OWNER, STRANGER = 111, 999
 
@@ -47,7 +47,7 @@ class FakeTelegram:
 
 class TelegramBotTest(unittest.TestCase):
     def setUp(self):
-        from phytonom.app import Greenhouse
+        from helen.app import Greenhouse
         self.tg = FakeTelegram()
         cfg = config()
         cfg["mode"] = "sim"
@@ -140,7 +140,7 @@ class TelegramBotTest(unittest.TestCase):
         self.assertEqual(len(self.bot.outbox), 1)
 
     def test_setup_wizard(self):
-        from phytonom.notify.telegram import wizard
+        from helen.notify.telegram import wizard
         self.gh.cfg["telegram"] = {"api_base": self.tg.url, "chat_ids": [], "token_env": "NO_SUCH_VAR"}
         self.assertFalse(wizard(self.gh, "check", {})["ok"])                     # токена ещё нет
         self.assertTrue(wizard(self.gh, "check", {"token": "NEW"})["ok"])
