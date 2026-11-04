@@ -21,6 +21,7 @@
 | Настройки | ![](screens/settings.png) |
 | Карточка «Робот» | ![](screens/robot-card.png) |
 | Пульт подруливания | ![](screens/teleop.png) |
+| Опыт A/B, кадр таймлапса | ![](screens/ab-trial.png) |
 
 Ранняя версия интерфейса — [screens/early-version.png](screens/early-version.png).
 

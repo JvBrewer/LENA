@@ -35,6 +35,7 @@ Wiren Board 8 (Debian 11, Python 3.9) без компиляции и интер�
 | `ai/vision.py` | Анализ кадров камеры: покрытие листвой, пожелтение, пятна |
 | `aiserver.py`, `jobs.py` | AI-сервер как отложенная нагрузка, очередь работы для него, архив фото |
 | `robot.py` | Робот: правила, планировщик, симулированный портал, ручное управление и пульт |
+| `experiment.py` | Опыт A/B с таймлапсом: кадры двух лотков, фото с телефона, итог; контрольный лоток-модель в симуляторе |
 | `voice.py` | Голосовой помощник: понимает фразы, команды с подтверждением, вопросы агроному, объявления для спутника |
 | `calibrate.py` | Калибровка тепловой модели по ночам |
 | `parcheck.py` | Проверка датчика ФАР без эталона |
@@ -66,6 +67,7 @@ Wiren Board 8 (Debian 11, Python 3.9) без компиляции и интер�
 | `GET /api/robot`, `GET /api/robot/live` | Состояние робота; быстрое состояние для пульта |
 | `POST /api/robot` | `task`, `approve`, `cancel`, `stop`, `manual` (`drive`, `head`, `brush`, `water`, `plant`, `release`) |
 | `GET /api/robot/stream/head`, `.../overview` | Видео камер робота через HELEN |
+| `GET/POST /api/experiments`, `.../<id>`, `.../upload?side=B` | Опыт A/B: старт, кадры, фото лотка, итог ([опыт](../experiment/README.md)) |
 | `POST /api/voice {text, state}`, `GET /api/voice`, `GET /api/voice/announce?after=N` | Голос: ответ на фразу, слова-откликания, объявления для спутника ([голос](../voice/README.md)) |
 | `POST /api/sim` | Симулятор: скорость, сценарий, пауза |
 

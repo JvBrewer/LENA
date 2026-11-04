@@ -229,7 +229,7 @@ label.sw input:focus-visible+span{outline:2px solid var(--s1);outline-offset:2px
 /* режим панели: планшет на стене или у теплицы — только главное, крупно */
 body.panel .wrap{max-width:none;padding:18px 24px}
 body.panel footer,body.panel #simCtl,body.panel #setBtn,body.panel #lang,body.panel #modePill,body.panel .brand small,
-body.panel .row-charts,body.panel .row-chat,body.panel .row-energy>.grid,body.panel #stopBtn,body.panel #upcoming{display:none!important}
+body.panel .row-charts,body.panel .row-chat,body.panel .row-energy>.grid,body.panel #stopBtn,body.panel #abBtn,body.panel #upcoming{display:none!important}
 body.panel #clock{font-size:18px;padding:10px 16px}
 body.panel{font-size:17px}
 @media (min-width:900px){
@@ -320,7 +320,7 @@ body.panel .cb{width:40px;height:40px}
         <div class="nm" id="cName"></div>
         <div class="ink2" id="cStage" style="font-weight:700"></div>
       </div>
-      <div class="act"><button class="btn ghost" id="stopBtn" data-i18n="stop"></button></div>
+      <div class="act"><button class="btn ghost" id="abBtn">🎬 A/B</button> <button class="btn ghost" id="stopBtn" data-i18n="stop"></button></div>
     </div>
     <div class="timeline" id="timeline"></div>
     <div class="fc" id="forecast"></div>
@@ -379,6 +379,15 @@ body.panel .cb{width:40px;height:40px}
 <footer>H.E.L.E.N. · <span data-i18n="footer"></span></footer>
 </div>
 <div class="tip" id="tip"></div>
+<div class="teleop hidden" id="ab" role="dialog" aria-modal="true" aria-labelledby="abTitle">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h3 id="abTitle" style="margin:0"></h3>
+      <button class="btn ghost sm" id="abClose"></button>
+    </div>
+    <div id="abBody" style="display:grid;gap:14px"></div>
+  </div>
+</div>
 
 <div class="teleop hidden" id="teleop" role="dialog" aria-modal="true" aria-labelledby="tpTitle">
   <div class="sheet">
@@ -1158,6 +1167,142 @@ async function loadHist(){ try{ hist = await api("/api/history?hours="+rangeH); 
   applyI18n(); await poll(); loadHist();
   setInterval(poll, 1000); setInterval(loadHist, 4000);
 })();
+// ---------- опыт A/B с таймлапсом ----------
+const AB={exp:null, frames:[], i:0, timer:null, fps:8, daily:true, rec:null};
+const abT=(ru,en)=>lang==="ru"?ru:en;
+function abSeed(n){ let x=Math.sin(n*9301+49297)*233280; return x-Math.floor(x); }
+function abDrawTray(c, x, y, w, h, m, label, day, img){
+  c.save(); c.beginPath(); c.roundRect? c.roundRect(x,y,w,h,18) : c.rect(x,y,w,h); c.clip();
+  if(img){ const r=Math.max(w/img.width,h/img.height), iw=img.width*r, ih=img.height*r; c.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih); }
+  else {
+    const g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,"#f3eee2"); g.addColorStop(1,"#e8dfcc"); c.fillStyle=g; c.fillRect(x,y,w,h);
+    const soilY=y+h*0.78; c.fillStyle="#7a5a3c"; c.fillRect(x+w*0.06,soilY,w*0.88,h*0.12); c.fillStyle="#5e4430"; c.fillRect(x+w*0.06,soilY+h*0.1,w*0.88,h*0.02);
+    if(m && m.emerged){
+      const cover=m.cover||0, hl=m.health??1, et=m.etiolation||0, n=24;
+      const gr=[46+(1-hl)*150+et*60, 125+(1-hl)*50+et*60, 50+et*50].map(v=>Math.min(235,Math.round(v)));
+      for(let k=0;k<n;k++){
+        const px=x+w*0.1+w*0.8*(k+0.5)/n+(abSeed(k)-0.5)*w*0.02, grow=Math.min(1,cover*1.15)*(0.8+abSeed(k+7)*0.4);
+        const sh=h*(0.06+0.34*grow)*(1+et*1.1), lean=(abSeed(k+3)-0.5)*w*0.02*(1+et*2);
+        c.strokeStyle=`rgb(${gr.map(v=>Math.max(0,v-25)).join(",")})`; c.lineWidth=Math.max(1.2,w*0.007*(0.6+grow*0.7)*(1-et*0.6)); c.lineCap="round";
+        c.beginPath(); c.moveTo(px,soilY); c.quadraticCurveTo(px+lean*0.3,soilY-sh*0.6,px+lean,soilY-sh); c.stroke();
+        const lw=w*0.012+w*0.042*grow*(1-et*0.55); c.fillStyle=`rgb(${gr.join(",")})`;
+        for(const s of [-1,1]){ c.beginPath(); c.ellipse(px+lean+s*lw*0.8,soilY-sh,lw,lw*0.45,s*0.5,0,Math.PI*2); c.fill(); }
+      }
+    } else if(m){ c.fillStyle="rgba(94,68,48,.5)"; c.font=`700 ${Math.round(h*0.045)}px Nunito,sans-serif`; c.textAlign="center"; c.fillText(abT("ещё не взошло","not up yet"),x+w/2,y+h*0.7); }
+  }
+  c.restore();
+  c.fillStyle="rgba(255,255,255,.86)"; const bh=h*0.11; c.fillRect(x,y,w,bh);
+  c.fillStyle="#1d3a2a"; c.textAlign="left"; c.font=`800 ${Math.round(bh*0.5)}px Nunito,sans-serif`; c.fillText(label,x+w*0.04,y+bh*0.68);
+  c.textAlign="right"; c.fillText(abT("день ","day ")+(day!=null?Math.floor(day)+1:"—"),x+w*0.96,y+bh*0.68);
+  if(m && !img){ c.textAlign="left"; c.font=`700 ${Math.round(h*0.04)}px Nunito,sans-serif`; c.fillStyle="#3d5a48";
+    c.fillText(`${abT("покрытие","cover")} ${Math.round((m.cover||0)*100)}%`+(m.etiolation>0.15?" · "+abT("вытянулось","leggy"):"")+(m.health<0.8?" · "+abT("болеет","stressed"):""),x+w*0.04,y+h*0.96); }
+}
+const abImgs={};
+function abImg(src){ if(!src) return null; if(abImgs[src]) return abImgs[src].complete?abImgs[src]:null; const im=new Image(); im.src=src; im.onload=()=>abDraw(); abImgs[src]=im; return null; }
+function abPhoto(e,side,f){ return f && f.photo ? `/api/experiments/${e.id}/photo/${side}/${f.photo}` : null; }
+function abTimeline(e){
+  const A=e.frames.A||[], B=e.frames.B||[];
+  const near=(arr,t)=>{ let best=null,d=1e18; for(const f of arr){ const dd=Math.abs(f.t-t); if(dd<d){d=dd;best=f;} } return d<6*3600?best:null; };
+  let base=A.length>=B.length?A:B;
+  if(AB.daily){ const by={}; for(const f of base){ const k=Math.floor(f.day); const off=Math.abs((f.t%86400)/3600-9); /* ближе к полудню по Москве (9 ч UTC) */ if(!by[k]||off<by[k].off) by[k]={f,off}; } base=Object.keys(by).sort((a,b)=>a-b).map(k=>by[k].f); }
+  return base.map(f=>({t:f.t, day:f.day, A:near(A,f.t), B:near(B,f.t)}));
+}
+function abDraw(){
+  const cv=$("abCanvas"); if(!cv||!AB.exp) return; const c=cv.getContext("2d"), W=cv.width, H=cv.height, e=AB.exp;
+  c.fillStyle="#f6f1e8"; c.fillRect(0,0,W,H);
+  const fr=AB.frames[AB.i]||{}, pad=W*0.02, tw=(W-pad*3)/2, th=H-pad*2-H*(e.result?0.14:0.08);
+  for(const [k,side] of [[0,"A"],[1,"B"]]){ const f=fr[side]; abDrawTray(c,pad+k*(tw+pad),pad,tw,th,f,e.labels[side],fr.day,abImg(abPhoto(e,side,f))); }
+  c.fillStyle="#1d3a2a"; c.textAlign="center"; c.font=`800 ${Math.round(H*0.045)}px Playfair Display,serif`;
+  const last=AB.i>=AB.frames.length-1;
+  if(e.result && last){
+    c.fillText(`H.E.L.E.N. · ${e.name}`,W/2,H-pad-H*0.065,W-pad*2);
+    c.font=`800 ${Math.round(H*0.04)}px Nunito,sans-serif`; c.fillStyle="#2f6b45"; c.fillText(e.result.text,W/2,H-pad*0.8,W-pad*2);
+  } else c.fillText(`H.E.L.E.N. · ${e.name}`,W/2,H-pad*(e.result?2.2:0.9),W-pad*2);
+  if($("abPos")){ $("abPos").max=Math.max(0,AB.frames.length-1); $("abPos").value=AB.i; }
+}
+function abPlay(on){
+  clearInterval(AB.timer); AB.timer=null;
+  if(on){ if(AB.i>=AB.frames.length-1) AB.i=0; AB.timer=setInterval(()=>{ if(AB.i>=AB.frames.length-1){ abPlay(false); if(AB.rec) AB.rec.stop(); return; } AB.i++; abDraw(); },1000/AB.fps); }
+  if($("abPlay")) $("abPlay").textContent=on?"❚❚":"▶";
+}
+function abRecord(){
+  const cv=$("abCanvas"); if(!cv.captureStream||!window.MediaRecorder){ alert(abT("Браузер не умеет записывать видео — попробуйте Chrome","This browser cannot record video — try Chrome")); return; }
+  const type=["video/mp4","video/webm;codecs=vp9","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+  const rec=new MediaRecorder(cv.captureStream(AB.fps), type?{mimeType:type}:{}), parts=[];
+  rec.ondataavailable=ev=>ev.data.size&&parts.push(ev.data);
+  rec.onstop=()=>{ AB.rec=null; const blob=new Blob(parts,{type:rec.mimeType}), a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=`helen-ab-${AB.exp.id}.${rec.mimeType.includes("mp4")?"mp4":"webm"}`; a.click(); $("abRec").textContent="💾 "+abT("Видео","Video"); };
+  AB.rec=rec; $("abRec").textContent="⏺ "+abT("Записываю…","Recording…"); AB.i=0; abDraw(); rec.start(); abPlay(true);
+}
+async function abLoad(id){
+  const e=await api(`/api/experiments/${id}`); if(e.error) return;
+  AB.exp=e; AB.frames=abTimeline(e); AB.i=Math.max(0,AB.frames.length-1); abRender();
+}
+function abPlayer(){
+  return `<canvas id="abCanvas" width="1280" height="720" style="width:100%;border-radius:18px;box-shadow:var(--sunk);background:var(--surface)"></canvas>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn sm" id="abPlay">▶</button>
+      <input type="range" id="abPos" min="0" value="0" style="flex:1;min-width:140px" aria-label="${abT("кадр","frame")}">
+      <select id="abFps" aria-label="${abT("скорость","speed")}">${[4,8,15,25].map(v=>`<option value="${v}" ${v===AB.fps?"selected":""}>${v} ${abT("кадр/с","fps")}</option>`).join("")}</select>
+      <label class="ink2" style="font-size:13px;font-weight:700"><input type="checkbox" id="abDaily" ${AB.daily?"checked":""}> ${abT("кадр в день","one frame a day")}</label>
+      <button class="btn ghost sm" id="abRec">💾 ${abT("Видео","Video")}</button>
+    </div>`;
+}
+function abBindPlayer(){
+  $("abPlay").onclick=()=>abPlay(!AB.timer);
+  $("abPos").oninput=ev=>{ abPlay(false); AB.i=+ev.target.value; abDraw(); };
+  $("abFps").onchange=ev=>{ AB.fps=+ev.target.value; if(AB.timer) abPlay(true); };
+  $("abDaily").onchange=ev=>{ AB.daily=ev.target.checked; AB.frames=abTimeline(AB.exp); AB.i=Math.max(0,AB.frames.length-1); abDraw(); };
+  $("abRec").onclick=abRecord; abDraw();
+}
+async function abRender(){
+  const s=await api("/api/experiments"), b=$("abBody"), a=s.active;
+  $("abTitle").textContent="🎬 "+abT("Опыт A/B с таймлапсом","A/B trial with time-lapse");
+  if(a && (!AB.exp || AB.exp.id!==a.id)){ return abLoad(a.id); }
+  if(!a && AB.exp && !AB.exp.finished){ AB.exp=null; }
+  let html="";
+  if(a){
+    html+=`<div class="ink2" style="font-size:14px"><b>${esc(a.name)}</b> · ${abT("день","day")} ${Math.floor(a.day)+1} · ${abT("кадров","frames")}: A ${a.frames.A}, B ${a.frames.B}
+      ${S&&S.mode==="sim"?" · "+abT("в симуляторе лоток B — модель подоконника","in the simulator tray B is a windowsill model"):""}</div>`+abPlayer()+`
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <label class="btn ghost sm">📷 ${abT("Снять лоток A","Photo tray A")}<input type="file" accept="image/jpeg" capture="environment" data-side="A" class="abUp" hidden></label>
+        <label class="btn ghost sm">📷 ${abT("Снять лоток B","Photo tray B")}<input type="file" accept="image/jpeg" capture="environment" data-side="B" class="abUp" hidden></label>
+        <span class="ink2" id="abUpRes" style="font-size:13px"></span>
+      </div>
+      <div class="card" style="padding:12px"><b>${abT("Завершить и взвесить","Finish and weigh")}</b>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+          A ${esc(a.labels.A)} <input type="number" id="abGA" min="0" step="0.1" style="width:90px"> ${abT("г","g")}
+          B ${esc(a.labels.B)} <input type="number" id="abGB" min="0" step="0.1" style="width:90px"> ${abT("г","g")}
+          <button class="btn sm" id="abFinish">${abT("Завершить","Finish")}</button></div>
+        <div class="ink2" style="font-size:12px;margin-top:6px">${abT("Срежьте оба лотка в один день и взвесьте на кухонных весах.","Cut both trays the same day and weigh them on a kitchen scale.")}${S&&S.mode==="sim"?" "+abT("В симуляторе можно оставить пустыми — возьмём из модели.","In the simulator leave empty to use the model."):""}</div></div>`;
+  } else {
+    if(AB.exp && AB.exp.finished){ html+=`<div class="card" style="padding:12px;font-size:15px"><b>${esc(AB.exp.name)}</b> — ${esc(AB.exp.result?AB.exp.result.text:"")}</div>`+abPlayer(); }
+    html+=`<div class="card" style="padding:12px"><b>${abT("Новый опыт","New trial")}</b>
+      <p class="ink2" style="font-size:13px;margin:6px 0 10px">${abT("Два одинаковых лотка, одни семена, посев в один день. A — в теплице, ведёт HELEN. B — контроль, например подоконник и полив по инструкции. HELEN сама снимает кадры днём; лоток B — второй камерой по адресу или фото с телефона.","Two identical trays, same seeds, sown the same day. A is in the greenhouse, run by HELEN. B is the control, e.g. a windowsill with watering by the packet. HELEN takes frames during the day; tray B via a second camera URL or phone photos.")}</p>
+      <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <input type="text" id="abName" placeholder="${abT("Название: микрозелень, HELEN против подоконника","Name")}">
+        <input type="text" id="abB" placeholder="${abT("Лоток B: Подоконник","Tray B: Windowsill")}">
+        <input type="text" id="abBurl" placeholder="${abT("Камера B (необязательно): http://…/capture","Camera B (optional): http://…/capture")}">
+        <select id="abEvery">${[[30,"30 мин","30 min"],[60,"1 ч","1 h"],[120,"2 ч","2 h"]].map(o=>`<option value="${o[0]}" ${o[0]===60?"selected":""}>${abT("кадр раз в ","frame every ")}${lang==="ru"?o[1]:o[2]}</option>`).join("")}</select>
+      </div>
+      <p style="margin:10px 0 0"><button class="btn sm" id="abStart">${abT("Начать опыт","Start trial")}</button> <span class="ink2" id="abErr" style="font-size:13px"></span></p></div>`;
+    if(s.past.length) html+=`<div><b>${abT("Прошлые опыты","Past trials")}</b>${s.past.slice().reverse().map(p=>`<div class="dev"><span>${esc(p.name)} · ${esc(p.result?p.result.text:"")}</span><button class="btn ghost sm abView" data-id="${p.id}">${abT("Смотреть","View")}</button></div>`).join("")}</div>`;
+  }
+  b.innerHTML=html;
+  if($("abCanvas")) abBindPlayer();
+  b.querySelectorAll(".abView").forEach(x=>x.onclick=()=>abLoad(x.dataset.id));
+  b.querySelectorAll(".abUp").forEach(inp=>inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; $("abUpRes").textContent="…";
+    const r=await fetch(`/api/experiments/upload?side=${inp.dataset.side}`,{method:"POST",headers:{"Content-Type":"image/jpeg"},body:f}).then(r=>r.json());
+    $("abUpRes").textContent=r.ok?abT("Фото добавлено","Photo added"):r.error; if(r.ok) abLoad(AB.exp.id); });
+  if($("abStart")) $("abStart").onclick=async()=>{ const r=await api("/api/experiments",{action:"start",name:$("abName").value,b_label:$("abB").value||abT("Подоконник","Windowsill"),b_url:$("abBurl").value,every_min:+$("abEvery").value});
+    if(r.error){ $("abErr").textContent=r.error; return; } AB.exp=null; abRender(); };
+  if($("abFinish")) $("abFinish").onclick=async()=>{ const r=await api("/api/experiments",{action:"finish",grams_a:$("abGA").value,grams_b:$("abGB").value});
+    if(r.error){ alert(r.error); return; } const id=AB.exp.id; AB.exp=null; await abLoad(id); if(!AB.exp) abRender(); };
+}
+function abOpen(on){ $("ab").classList.toggle("hidden",!on); $("abClose").textContent=abT("Закрыть","Close"); if(on) abRender(); else abPlay(false); }
+$("abBtn").onclick=()=>abOpen(true); $("abClose").onclick=()=>abOpen(false);
+$("ab").addEventListener("click",ev=>{ if(ev.target.id==="ab") abOpen(false); });
+document.addEventListener("keydown",ev=>{ if(ev.key==="Escape" && !$("ab").classList.contains("hidden")) abOpen(false); });
 </script>
 </body>
 </html>

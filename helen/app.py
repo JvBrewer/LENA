@@ -67,6 +67,9 @@ class Greenhouse:
         from .robot import Robot
         self.robot = Robot(cfg, self.hw if self.mode == "sim" else None,
                            floor_m2=float(cfg["greenhouse"].get("floor_m2", 1.0)))
+        from .experiment import Experiments
+        self.experiments = Experiments(self, cfg.setdefault("experiment", {}), os.path.join(data, "experiments"),
+                                       persist=real)   # опыт A/B с таймлапсом
         from .voice import Voice
         self.voice = Voice(self, cfg.setdefault("voice", {}))   # свой голосовой помощник (спутник на Raspberry Pi)
         self.speed = float(cfg.get("sim", {}).get("speed", 120))
@@ -124,6 +127,9 @@ class Greenhouse:
             cmd.pump = False
         # робот: обходы, опыление, точечный полив — каждое задание через правила
         self.robot.tick(now, dt, lt.hour + lt.minute / 60, self.robot_ctx(r, sp, pol), eng)
+        if self.mode == "sim":
+            self.experiments.sim_step(dt, now, r)
+        self.experiments.tick(now)
         if not self.robot.pump_allowed():
             cmd.pump = False                 # поливает робот под каждый куст, а не насос на всю грядку
         # ручное управление поверх автоматики
@@ -694,6 +700,28 @@ def make_handler(gh: Greenhouse):
             elif u.path == "/api/robot/live":
                 with gh.lock:
                     self._json(gh.robot.live_state())
+            elif u.path == "/api/experiments":
+                with gh.lock:
+                    self._json(gh.experiments.summary())
+            elif u.path.startswith("/api/experiments/"):
+                parts = u.path.split("/")[3:]
+                if len(parts) == 4 and parts[1] == "photo":
+                    p = gh.experiments.photo_path(parts[0], parts[2], parts[3])
+                    if not p:
+                        self._json({"error": "not found"}, 404)
+                        return
+                    with open(p, "rb") as f:
+                        body = f.read()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Cache-Control", "max-age=86400")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                with gh.lock:
+                    e = gh.experiments.get(parts[0])
+                    self._json(json.loads(json.dumps(e)) if e else {"error": "not found"}, 200 if e else 404)
             elif u.path == "/api/voice":
                 self._json(gh.voice.status())
             elif u.path == "/api/voice/announce":
@@ -733,6 +761,18 @@ def make_handler(gh: Greenhouse):
 
         def do_POST(self):
             u = urlparse(self.path)
+            if u.path == "/api/experiments/upload":       # фото лотка с телефона: тело — сам JPEG
+                n = int(self.headers.get("Content-Length") or 0)
+                if n <= 0 or n > 8 * 1024 * 1024:
+                    self._json({"error": "нужно фото JPEG до 8 МБ"}, 400)
+                    return
+                data = self.rfile.read(n)
+                try:
+                    side = parse_qs(u.query).get("side", ["B"])[0]
+                    self._json({"ok": True, "frame": gh.experiments.upload(side, data)})
+                except ValueError as e:
+                    self._json({"error": str(e)}, 400)
+                return
             try:
                 b = self._body()
                 if u.path == "/api/start":
@@ -765,6 +805,23 @@ def make_handler(gh: Greenhouse):
                     self._json(tgm.wizard(gh, u.path.rsplit("/", 1)[-1], b))
                 elif u.path == "/api/robot":
                     self._json(gh.robot_cmd(b))
+                elif u.path == "/api/experiments":
+                    act, ex = b.get("action"), gh.experiments
+                    if act == "start":
+                        crop = b.get("crop") or (gh.engine.profile.id if gh.engine.active else "")
+                        self._json({"ok": True, "experiment": ex.start(b.get("name", ""), crop, b.get("b_label", "Подоконник"),
+                                                                      b.get("b_url", ""), float(b.get("every_min", 60)),
+                                                                      b.get("a_url", ""))})
+                    elif act == "finish":
+                        g = lambda k: None if b.get(k) in (None, "") else float(str(b[k]).replace(",", "."))
+                        self._json({"ok": True, "result": ex.finish(g("grams_a"), g("grams_b"))})
+                    elif act == "note":
+                        ex.note(str(b.get("text", "")))
+                        self._json({"ok": True})
+                    elif act == "delete":
+                        self._json({"ok": ex.delete(str(b.get("id", "")))})
+                    else:
+                        raise ValueError("unknown experiment action")
                 elif u.path == "/api/voice":
                     if not gh.voice.enabled:
                         self._json({"error": "voice disabled"}, 403)
