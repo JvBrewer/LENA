@@ -1,0 +1,15 @@
+[Unit]
+Description=HELEN — спутник голосового помощника
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/helen-voice/venv/bin/python /opt/helen-voice/satellite.py --config /opt/helen-voice/satellite.json
+Restart=always
+RestartSec=5
+# звук от имени обычного пользователя с доступом к аудио
+User=pi
+SupplementaryGroups=audio
+
+[Install]
+WantedBy=multi-user.target
