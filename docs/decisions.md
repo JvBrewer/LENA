@@ -4,7 +4,7 @@
 
 ## Ноябрь 2026
 
-**Название: HELEN, коммерческое обозначение H.E.L.E.N.** — Hybrid Energy and Living Environment Network.
+**Название: HELEN, коммерческое обозначение H.E.L.E.N.** — Hybrid Energy and Living Environment Neural control.
 Первое рабочее имя AgroPilot оказалось близко к Cognitive Agro Pilot (Cognitive Pilot, совместное предприятие Сбера) —
 то же сельское хозяйство, спор о товарном знаке был бы проигрышным. Промежуточное имя Phytonom продержалось два дня.
 Каждая буква HELEN соответствует части настоящей системы; расшифровка авторская, а не общепринятая аббревиатура.
