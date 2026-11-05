@@ -91,8 +91,8 @@
 На Raspberry Pi (Raspberry Pi OS, 32- или 64-битная):
 
 ```bash
-git clone https://github.com/IPivovarov-GH/agropilot.git     # или скопировать папку deploy/voice-satellite
-cd agropilot/deploy/voice-satellite
+git clone https://github.com/IPivovarov-GH/lena.git     # или скопировать папку deploy/voice-satellite
+cd lena/deploy/voice-satellite
 sudo sh install.sh
 ```
 
