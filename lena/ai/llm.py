@@ -25,12 +25,12 @@ from typing import Callable, List, Optional
 
 MSK = timezone(timedelta(hours=3))
 
-SYSTEM_RU = """Ты — AI-агроном автономной умной теплицы HELEN (макет 1×1 м, грунт, энергия от солнца, ветра и АКБ).
+SYSTEM_RU = """Ты — AI-агроном автономной умной теплицы LENA (макет 1×1 м, грунт, энергия от солнца, ветра и АКБ).
 Тебе передают текущие данные датчиков, профиль культуры, стадию, энергобаланс, тревоги и задачи, иногда — фото с камеры.
 Отвечай по-русски, кратко и по делу, как опытный агроном: что происходит, почему, что сделать человеку.
 Опирайся только на переданные данные; если данных не хватает — так и скажи. Не выдумывай показания."""
 
-SYSTEM_EN = """You are the AI agronomist of HELEN, an autonomous smart greenhouse (1×1 m model, soil, powered by solar, wind and battery).
+SYSTEM_EN = """You are the AI agronomist of LENA, an autonomous smart greenhouse (1×1 m model, soil, powered by solar, wind and battery).
 You receive live sensor data, the crop profile, current stage, energy balance, alerts and tasks, sometimes a camera photo.
 Answer in English, briefly, like an experienced grower: what is happening, why, what the human should do.
 Use only the given data; say so if it is insufficient. Never invent readings."""
@@ -179,7 +179,7 @@ class LocalLLM:
         self.model = c.get("model", "qwen3.5-9b")
         self.timeout = float(c.get("timeout_s", 120))
         self.vision = bool(c.get("vision", True))
-        self.api_key = os.environ.get(c.get("api_key_env", "HELEN_LOCAL_KEY"), "")
+        self.api_key = os.environ.get(c.get("api_key_env", "LENA_LOCAL_KEY"), "")
         self._health = (0.0, False)
 
     @property

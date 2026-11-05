@@ -1,6 +1,6 @@
-# Спутник голосового помощника HELEN
+# Спутник голосового помощника LENA
 
-Raspberry Pi с микрофоном и динамиком: слушает «Хелен», распознаёт речь дома (Vosk), говорит сам (Piper).
+Raspberry Pi с микрофоном и динамиком: слушает «Лена», распознаёт речь дома (Vosk), говорит сам (Piper).
 
 ```bash
 sudo sh install.sh
@@ -11,6 +11,6 @@ sudo sh install.sh
 | Файл | Что это |
 |---|---|
 | `satellite.py` | Спутник. `--say "текст"` — проверить динамик, `--hear` — что слышит микрофон, `--ask "вопрос"` — спросить текстом |
-| `satellite.example.json` | Настройки: адрес HELEN, микрофон, модели, Whisper на AI-сервере |
-| `helen-voice.service` | Служба systemd |
+| `satellite.example.json` | Настройки: адрес LENA, микрофон, модели, Whisper на AI-сервере |
+| `lena-voice.service` | Служба systemd |
 | `install.sh` | Установка на Raspberry Pi OS |

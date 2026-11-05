@@ -1,14 +1,14 @@
-"""Свой голосовой помощник HELEN — без Яндекса и без облака, всё дома.
+"""Свой голосовой помощник LENA — без Яндекса и без облака, всё дома.
 
 Как устроено:
-  спутник (Raspberry Pi с микрофоном и динамиком, deploy/voice-satellite/) слушает слово «Хелен»,
+  спутник (Raspberry Pi с микрофоном и динамиком, deploy/voice-satellite/) слушает слово «Лена»,
   распознаёт речь сам (Vosk) или на AI-сервере (Whisper, если сервер не спит) и присылает сюда текст;
-  здесь HELEN понимает, что от неё хотят, и отвечает текстом — спутник произносит его своим голосом (Piper).
+  здесь LENA понимает, что от неё хотят, и отвечает текстом — спутник произносит его своим голосом (Piper).
 
 Отсюда же спутник забирает объявления: тревоги и ответы агронома, которые думались долго.
 Свой помощник может заговорить первым — Алиса так не умеет.
 
-Вся связь — в домашней сети, как и весь интерфейс HELEN. В интернет ничего не выставляется.
+Вся связь — в домашней сети, как и весь интерфейс LENA. В интернет ничего не выставляется.
 """
 from __future__ import annotations
 
@@ -144,14 +144,14 @@ class Voice:
         return {"items": items, "last": max(last, after)}
 
     def status(self) -> dict:
-        ww = self.cfg.get("wake_words") or ["хелен"]
+        ww = self.cfg.get("wake_words") or ["лена"]
         if isinstance(ww, str):                          # со страницы «Настройки» — строкой через запятую
-            ww = [w.strip().lower() for w in ww.replace(";", ",").split(",") if w.strip()] or ["хелен"]
+            ww = [w.strip().lower() for w in ww.replace(";", ",").split(",") if w.strip()] or ["лена"]
         return {"enabled": self.enabled, "wake_words": ww, "last": self.last,
                 "pending": len(self.pending), "announcements": len(self.ann)}
 
     def _say(self, text: str, end: bool = False, state=None, listen: bool = False, pending=None) -> dict:
-        """Ответ спутнику: что показать, что произнести, ждать ли ответа без слова «Хелен»."""
+        """Ответ спутнику: что показать, что произнести, ждать ли ответа без слова «Лена»."""
         r = {"text": text, "tts": tts(text), "state": state if state is not None else {}, "end": end,
              "listen": listen or bool(state)}
         if pending is not None:
@@ -248,7 +248,7 @@ class Voice:
         dev = {"light_on": "light", "light_off": "light", "fan_on": "fan", "fan_off": "fan", "open": "window",
                "close": "window", "water": "pump"}.get(act)
         if dev and dev not in allow:
-            return "Это голосом делать нельзя — можно разрешить в настройках HELEN."
+            return "Это голосом делать нельзя — можно разрешить в настройках LENA."
         if act == "light_on":
             self.gh.override("led", 100.0, m)
             return "Включила свет на %d минут, потом снова решаю сама." % m
@@ -343,7 +343,7 @@ class Voice:
         return None
 
     def respond(self, text: str, state=None, user: str = "voice") -> dict:
-        """Одна реплика человека (уже без слова «Хелен») → ответ HELEN."""
+        """Одна реплика человека (уже без слова «Лена») → ответ LENA."""
         self.last["dialog"] = time.time()
         cmd = (text or "").strip()
         s = _norm(cmd)
@@ -386,7 +386,7 @@ class Voice:
         if it == "harvest":
             g = self.gh.state().get("grow") or {}
             if not g.get("active"):
-                return self._say("Сейчас ничего не растёт. Выберите культуру в приложении HELEN.")
+                return self._say("Сейчас ничего не растёт. Выберите культуру в приложении LENA.")
             if g["stage"].get("harvest"):
                 return self._say("Идёт сбор урожая — можно собирать.")
             hs = (g.get("forecast") or {}).get("harvest_start")
@@ -400,7 +400,7 @@ class Voice:
         if it in self.CONFIRM and self.cfg.get("confirm", True):
             allow = set(self.cfg.get("voice_devices") or [])
             if {"water": "pump", "open": "window"}[it] not in allow:
-                return self._say("Это голосом делать нельзя — можно разрешить в настройках HELEN.")
+                return self._say("Это голосом делать нельзя — можно разрешить в настройках LENA.")
             return self._say(self.CONFIRM[it], state={"confirm": it})
         if it:
             return self._say(self._do(it))

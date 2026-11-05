@@ -4,7 +4,7 @@
 
     C · dT/dt = P · (доля времени работы обогрева) + K_ул·(T_улица − T) + K_гр·(T_грунт − T) + K_вода·(T_вода − T) + …
 
-По истории HELEN (точка раз в 10 минут) коэффициенты подбираются методом наименьших квадратов.
+По истории LENA (точка раз в 10 минут) коэффициенты подбираются методом наименьших квадратов.
 Одних температур мало, чтобы найти ватты: масштаб общий. Поэтому опора — мощность обогревателя из настроек
 (heater_watts; узнайте её по наклейке или мультиметром: ватты = 24 В × ток). Если она другая, все найденные
 ватты и джоули изменятся в ту же пропорцию.
@@ -13,8 +13,8 @@
 приписывается обогревателю, и защита от заморозков выглядит сильнее, чем на самом деле. Проверка на симуляторе:
 теплопотери, обмен с грунтом и с водой находятся с ошибкой 2–18 % (tests/test_calibrate.py).
 
-    python3 -m helen.calibrate --url http://<wirenboard>:8090
-    python3 -m helen.calibrate --file data/history.jsonl
+    python3 -m lena.calibrate --url http://<wirenboard>:8090
+    python3 -m lena.calibrate --file data/history.jsonl
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ LEAK_W_K = 1.0          # щели: ~0,0008 м³/с × 1200 Дж/(м³·К)
 
 
 def _solve(a: List[List[float]], b: List[float]) -> Optional[List[float]]:
-    """Решение небольшой системы уравнений методом Гаусса (без numpy — как и весь HELEN)."""
+    """Решение небольшой системы уравнений методом Гаусса (без numpy — как и весь LENA)."""
     n = len(b)
     m = [row[:] + [b[i]] for i, row in enumerate(a)]
     for c in range(n):
@@ -90,7 +90,7 @@ def fit(points: List[dict], cfg: dict) -> dict:
     P = float(g.get("heater_watts") or 0)
     if len(rows) < 36 or nights < 2:
         res["message"] = ("Мало ночных данных: нужно хотя бы две ночи без проветривания (сейчас %d точек за %d ноч.). "
-                          "Оставьте HELEN работать — посчитаю сам." % (len(rows), nights))
+                          "Оставьте LENA работать — посчитаю сам." % (len(rows), nights))
         return res
     if P <= 0:
         res["message"] = "Укажите мощность обогревателя в настройках (по наклейке или 24 В × ток) — от неё считаются ватты."
@@ -145,7 +145,7 @@ def main(argv=None):
     import argparse
     import urllib.request
     ap = argparse.ArgumentParser(description="Калибровка тепловой модели теплицы по ночам")
-    ap.add_argument("--url", help="адрес HELEN, например http://192.168.1.10:8090")
+    ap.add_argument("--url", help="адрес LENA, например http://192.168.1.10:8090")
     ap.add_argument("--file", help="data/history.jsonl")
     ap.add_argument("--config", default=None)
     a = ap.parse_args(argv)

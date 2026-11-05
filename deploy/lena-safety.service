@@ -1,12 +1,12 @@
 [Unit]
-Description=HELEN safety — независимый защитный слой теплицы
+Description=LENA safety — независимый защитный слой теплицы
 After=network-online.target mosquitto.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/helen
-ExecStart=/usr/bin/python3 -m helen.safety
+WorkingDirectory=/opt/lena
+ExecStart=/usr/bin/python3 -m lena.safety
 Environment=PYTHONUNBUFFERED=1
 Restart=always
 RestartSec=3

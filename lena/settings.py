@@ -4,7 +4,7 @@ config.yaml — заводские настройки с пояснениями;
 Всё, что человек меняет на странице «Настройки», хранится отдельно:
   data/settings.json — обычные значения («greenhouse.led_watts»: 80, …);
   data/secrets.json  — секреты (токен Telegram), только для владельца файла (права 600).
-При запуске HELEN кладёт эти значения поверх config.yaml. Удалить data/settings.json —
+При запуске LENA кладёт эти значения поверх config.yaml. Удалить data/settings.json —
 значит вернуться к заводским настройкам.
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any, Dict, List
 
 from .config import ROOT
 
-# Поля страницы «Настройки». live=False — изменение вступит в силу после перезапуска HELEN.
+# Поля страницы «Настройки». live=False — изменение вступит в силу после перезапуска LENA.
 SCHEMA: List[dict] = [
     {"id": "site", "ru": "Место", "en": "Location", "icon": "📍", "fields": [
         {"key": "site.latitude", "type": "number", "min": -66, "max": 66, "step": 0.01, "unit": "°",
@@ -74,11 +74,11 @@ SCHEMA: List[dict] = [
          "placeholder": "http://192.168.1.61:81/stream"},
     ]},
     {"id": "voice", "ru": "Голосовой помощник", "en": "Voice assistant", "icon": "🔊", "fields": [
-        {"key": "voice.enabled", "type": "bool", "ru": "Говорить с HELEN голосом", "en": "Talk to HELEN by voice",
+        {"key": "voice.enabled", "type": "bool", "ru": "Говорить с LENA голосом", "en": "Talk to LENA by voice",
          "hint_ru": "Нужен спутник: Raspberry Pi с микрофоном и динамиком (docs/voice/README.md)",
          "hint_en": "Needs a satellite: Raspberry Pi with mic and speaker (docs/voice/README.md)"},
         {"key": "voice.wake_words", "type": "text", "ru": "На что откликаться", "en": "Wake words",
-         "placeholder": "хелен, элен", "hint_ru": "Через запятую; что слышит микрофон — satellite.py --hear",
+         "placeholder": "лена, елена", "hint_ru": "Через запятую; что слышит микрофон — satellite.py --hear",
          "hint_en": "Comma-separated; check what the mic hears with satellite.py --hear"},
         {"key": "voice.speak_alerts", "type": "bool", "ru": "Сама говорить о тревогах", "en": "Speak alerts"},
         {"key": "voice.quiet_hours", "type": "hours", "ru": "Тихие часы (вслух только срочное)", "en": "Quiet hours (urgent only)"},

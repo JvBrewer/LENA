@@ -3,8 +3,8 @@ import unittest
 
 from tests.helpers import config
 
-from helen.app import Greenhouse
-from helen.engine import local
+from lena.app import Greenhouse
+from lena.engine import local
 
 
 class SimulationSmokeTest(unittest.TestCase):

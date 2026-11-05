@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HELEN agent — маленький сервис на AI-сервере (только стандартная библиотека Python).
+"""LENA agent — маленький сервис на AI-сервере (только стандартная библиотека Python).
 
 Что делает:
   * при старте ограничивает мощность GPU (по умолчанию 150 Вт) — для теплицы на ВИЭ это важно;
@@ -7,7 +7,7 @@
   * POST /shutdown — выключает компьютер (нужен заголовок X-Agent-Token).
 
 Переменные окружения:
-  HELEN_AGENT_TOKEN  общий секрет с контроллером (обязательно для /shutdown)
+  LENA_AGENT_TOKEN  общий секрет с контроллером (обязательно для /shutdown)
   AGENT_PORT             порт (8099)
   LLAMA_URL              адрес llama-server (http://127.0.0.1:8080)
   GPU_POWER_LIMIT_W      ограничение мощности V100 (150)
@@ -21,7 +21,7 @@ import time
 import urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-TOKEN = os.environ.get("HELEN_AGENT_TOKEN", "")
+TOKEN = os.environ.get("LENA_AGENT_TOKEN", "")
 PORT = int(os.environ.get("AGENT_PORT", "8099"))
 LLAMA_URL = os.environ.get("LLAMA_URL", "http://127.0.0.1:8080").rstrip("/")
 POWER_LIMIT = os.environ.get("GPU_POWER_LIMIT_W", "150")
@@ -85,7 +85,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     if not TOKEN:
-        print("ВНИМАНИЕ: HELEN_AGENT_TOKEN не задан — выключение по сети отключено")
+        print("ВНИМАНИЕ: LENA_AGENT_TOKEN не задан — выключение по сети отключено")
     set_power_limit()
-    print("HELEN agent on :%d" % PORT)
+    print("LENA agent on :%d" % PORT)
     ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()

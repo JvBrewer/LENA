@@ -1,4 +1,4 @@
-// HELEN Tracker — ядро логики солнечного трекера.
+// LENA Tracker — ядро логики солнечного трекера.
 //
 // Здесь нет ничего от Arduino: только математика и решения. Поэтому этот файл
 // компилируется и проверяется тестами на обычном компьютере (test/test_core.cpp),
@@ -194,7 +194,7 @@ struct WindGuard {
   double release_ms = 9.0;     // ниже этого ветра…
   double hold_s = 600;         // …столько секунд подряд — и снова следим
   double stow_until = 0;
-  // gust < 0 — ветер неизвестен (нет датчика и нет данных от HELEN)
+  // gust < 0 — ветер неизвестен (нет датчика и нет данных от LENA)
   bool update(double now, double gust) {
     if (gust >= stow_ms) stow_until = now + hold_s;
     else if (gust >= release_ms && now < stow_until) stow_until = now + hold_s;
@@ -212,7 +212,7 @@ struct Planner {
   double manual_until = 0;     // ручной режим сам возвращается в «авто»
   Target manual;
   double ldr[2] = {0, 0};      // поправка по датчикам света, градусы
-  double ghi = -1, ghi_t = -1e9;   // солнечная радиация от HELEN (датчик или прогноз), Вт/м²
+  double ghi = -1, ghi_t = -1e9;   // солнечная радиация от LENA (датчик или прогноз), Вт/м²
   bool ldr_diffuse = false;        // фоторезисторы видят одинаковый свет со всех сторон — сплошная облачность
   double overcast_since = -1;
   double overcast_hold_s = 600;    // облачность должна продержаться 10 минут — не мечемся в рваных облаках

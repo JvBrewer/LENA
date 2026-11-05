@@ -1,19 +1,19 @@
 [Unit]
-Description=HELEN — автономная AI-теплица
+Description=LENA — автономная AI-теплица
 After=network-online.target mosquitto.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/helen
-ExecStart=/usr/bin/python3 -m helen.app --mode field
+WorkingDirectory=/opt/lena
+ExecStart=/usr/bin/python3 -m lena.app --mode field
 Environment=PYTHONUNBUFFERED=1
 # Секрет агента AI-сервера (такой же, как на сервере с V100):
-# Environment=HELEN_AGENT_TOKEN=...
+# Environment=LENA_AGENT_TOKEN=...
 # Ключ облачного Claude (только если разрешили llm.cloud.enabled):
 # Environment=ANTHROPIC_API_KEY=...
 # Telegram-бот: токен от @BotFather
-# Environment=HELEN_TG_TOKEN=...
+# Environment=LENA_TG_TOKEN=...
 Restart=always
 RestartSec=5
 

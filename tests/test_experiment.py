@@ -15,7 +15,7 @@ JPEG = b"\xff\xd8\xff\xe0" + b"\0" * 200 + b"\xff\xd9"
 
 
 def make_gh(crop="microgreens", start="2026-05-10 07:00"):
-    from helen.app import Greenhouse
+    from lena.app import Greenhouse
     cfg = copy.deepcopy(config())
     cfg["mode"] = "sim"
     cfg["sim"]["start"] = start
@@ -45,7 +45,7 @@ class SimTrialTest(unittest.TestCase):
         a, b = e["frames"]["A"], e["frames"]["B"]
         self.assertEqual(len(a), len(b))
         self.assertTrue(100 < len(a) < 150, len(a))         # 11 дней × 12 дневных часов
-        from helen.engine import local
+        from lena.engine import local
         self.assertTrue(all(8 <= local(f["t"]).hour < 20 for f in a))
         self.assertTrue(a[-1]["emerged"] and b[-1]["emerged"])
 
@@ -57,7 +57,7 @@ class SimTrialTest(unittest.TestCase):
 
     def test_summary(self):
         s = self.gh.experiments.summary()["active"]
-        self.assertEqual("HELEN", s["labels"]["A"])
+        self.assertEqual("LENA", s["labels"]["A"])
         self.assertAlmostEqual(11, s["day"], delta=0.2)
 
 
@@ -100,7 +100,7 @@ class FieldPhotosTest(unittest.TestCase):
 
     def setUp(self):
         self.gh = make_gh()
-        from helen.experiment import Experiments
+        from lena.experiment import Experiments
         self.dir = tempfile.mkdtemp()
         self.gh.mode = "field"                           # опыт ведём как на железе, но на модели
         self.ex = Experiments(self.gh, {}, self.dir, persist=True)
@@ -118,8 +118,8 @@ class FieldPhotosTest(unittest.TestCase):
             self.assertEqual(JPEG, f.read())
         self.assertIsNone(self.ex.photo_path(e["id"], "B", "../../secrets.json"))
         self.assertIsNone(self.ex.photo_path("../x", "B", fr["photo"]))
-        from helen.experiment import Experiments
-        again = Experiments(self.gh, {}, self.dir, persist=True)   # перезапуск HELEN — опыт продолжается
+        from lena.experiment import Experiments
+        again = Experiments(self.gh, {}, self.dir, persist=True)   # перезапуск LENA — опыт продолжается
         self.assertEqual(e["id"], again.cur["id"])
         self.assertEqual(1, len(again.cur["frames"]["B"]))
 
@@ -157,7 +157,7 @@ class FieldPhotosTest(unittest.TestCase):
 
 class ApiTest(unittest.TestCase):
     def test_api(self):
-        from helen.app import make_handler
+        from lena.app import make_handler
         gh = make_gh()
         srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(gh))
         threading.Thread(target=srv.serve_forever, daemon=True).start()

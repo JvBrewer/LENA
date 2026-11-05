@@ -4,9 +4,9 @@ import pty
 import time
 import unittest
 
-from helen.io import make_driver
-from helen.io.base import Point
-from helen.io.vedirect import FrameReader, soc_from_voltage
+from lena.io import make_driver
+from lena.io.base import Point
+from lena.io.vedirect import FrameReader, soc_from_voltage
 
 
 def frame(fields):

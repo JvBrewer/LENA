@@ -1,11 +1,11 @@
-// HELEN — ДОПОЛНИТЕЛЬНЫЙ защитный слой только для контроллеров Wiren Board (движок WB-Rules).
-// Основной защитный слой — helen-safety (helen/safety.py): работает на любом Linux.
+// LENA — ДОПОЛНИТЕЛЬНЫЙ защитный слой только для контроллеров Wiren Board (движок WB-Rules).
+// Основной защитный слой — lena-safety (lena/safety.py): работает на любом Linux.
 // Эти правила дают ещё один уровень внутри прошивки контроллера. Без Wiren Board они не нужны.
 // Положите файл в /etc/wb-rules/ — правила подхватятся автоматически.
 //
-// Работает независимо от Python-сервиса HELEN:
+// Работает независимо от Python-сервиса LENA:
 //  1. Аварийные пороги: перегрев, заморозок, «залипший» насос.
-//  2. Сторожевой таймер: если HELEN не присылает пульс 5 минут,
+//  2. Сторожевой таймер: если LENA не присылает пульс 5 минут,
 //     включается простой резервный режим (термостат + полив по порогу),
 //     чтобы растения пережили сбой сервера, сети или ИИ.
 //
@@ -24,15 +24,15 @@ var LIMITS = {
   overheat: 38,        // °C — открыть всё, выключить обогрев
   frost: 5,            // °C — греть, закрыть форточку
   pumpMaxSec: 120,     // насос не может работать дольше без перерыва
-  heartbeatSec: 300,   // нет пульса от HELEN дольше → резервный режим
+  heartbeatSec: 300,   // нет пульса от LENA дольше → резервный режим
   fbHeatBelow: 12, fbVentAbove: 28, fbSoilBelow: 50, fbPumpSec: 20, fbPumpEveryMin: 30,
   windowTravelSec: 22
 };
 
-defineVirtualDevice("helen", {
-  title: "HELEN",
+defineVirtualDevice("lena", {
+  title: "LENA",
   cells: {
-    heartbeat: { title: "Пульс HELEN", type: "value", value: 0 },
+    heartbeat: { title: "Пульс LENA", type: "value", value: 0 },
     fallback:  { title: "Резервный режим", type: "switch", value: false, readonly: true },
     alarm:     { title: "Авария", type: "text", value: "", readonly: true }
   }
@@ -49,40 +49,40 @@ function windowMove(open) {
   setTimeout(function () { dev[S.winOpen] = false; dev[S.winClose] = false; }, LIMITS.windowTravelSec * 1000);
 }
 
-defineRule("helen_heartbeat", {
-  whenChanged: "helen/heartbeat",
+defineRule("lena_heartbeat", {
+  whenChanged: "lena/heartbeat",
   then: function () {
     lastBeat = Date.now();
-    if (dev["helen/fallback"]) {
-      dev["helen/fallback"] = false;
-      log.info("HELEN снова на связи — резервный режим выключен");
+    if (dev["lena/fallback"]) {
+      dev["lena/fallback"] = false;
+      log.info("LENA снова на связи — резервный режим выключен");
     }
   }
 });
 
 // --- аварийные пороги (действуют всегда) ---
-defineRule("helen_overheat", {
+defineRule("lena_overheat", {
   when: function () { return dev[S.air] > LIMITS.overheat; },
   then: function () {
     dev[S.heater] = false;
     dev[S.fan] = true;
     windowMove(true);
-    dev["helen/alarm"] = "Перегрев " + dev[S.air] + "°C";
-    log.warning("HELEN: перегрев, всё открыто");
+    dev["lena/alarm"] = "Перегрев " + dev[S.air] + "°C";
+    log.warning("LENA: перегрев, всё открыто");
   }
 });
 
-defineRule("helen_frost", {
+defineRule("lena_frost", {
   when: function () { return dev[S.air] < LIMITS.frost; },
   then: function () {
     dev[S.heater] = true;
     windowMove(false);
-    dev["helen/alarm"] = "Заморозок " + dev[S.air] + "°C";
-    log.warning("HELEN: угроза заморозка, обогрев включён");
+    dev["lena/alarm"] = "Заморозок " + dev[S.air] + "°C";
+    log.warning("LENA: угроза заморозка, обогрев включён");
   }
 });
 
-defineRule("helen_pump_guard", {
+defineRule("lena_pump_guard", {
   whenChanged: S.pump,
   then: function (on) { pumpOnSince = on ? Date.now() : null; }
 });
@@ -92,14 +92,14 @@ setInterval(function () {
   var now = Date.now();
   if (pumpOnSince && now - pumpOnSince > LIMITS.pumpMaxSec * 1000) {
     dev[S.pump] = false;
-    dev["helen/alarm"] = "Насос выключен: работал дольше " + LIMITS.pumpMaxSec + " с";
-    log.warning("HELEN: насос принудительно выключен");
+    dev["lena/alarm"] = "Насос выключен: работал дольше " + LIMITS.pumpMaxSec + " с";
+    log.warning("LENA: насос принудительно выключен");
   }
 
   var fallback = now - lastBeat > LIMITS.heartbeatSec * 1000;
-  if (fallback && !dev["helen/fallback"]) {
-    dev["helen/fallback"] = true;
-    log.warning("HELEN не отвечает — включаю резервный режим");
+  if (fallback && !dev["lena/fallback"]) {
+    dev["lena/fallback"] = true;
+    log.warning("LENA не отвечает — включаю резервный режим");
   }
   if (!fallback) return;
 

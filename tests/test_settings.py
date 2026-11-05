@@ -7,7 +7,7 @@ import unittest
 
 from tests.helpers import config
 
-from helen.settings import Settings, validate, FIELDS
+from lena.settings import Settings, validate, FIELDS
 
 
 class ValidateTest(unittest.TestCase):
@@ -86,7 +86,7 @@ class SettingsStoreTest(unittest.TestCase):
 
 class GreenhouseSettingsTest(unittest.TestCase):
     def test_live_update_reaches_controller_and_bot(self):
-        from helen.app import Greenhouse
+        from lena.app import Greenhouse
         cfg = config()
         cfg["mode"] = "sim"
         gh = Greenhouse(cfg)

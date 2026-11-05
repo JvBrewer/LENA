@@ -3,7 +3,7 @@
 #   реле WB-MRPS6/S (6 независимых каналов, контакты NO, до 16 А при 24 В DC),
 #   датчик воздуха WB-MSW с CO₂ на линии RS-485 1 (на схеме нарисован значком WB-MS v.2). Все нагрузки — 24 В через реле.
 #
-# Адреса Modbus модулей знать не нужно: «*» в имени устройства — HELEN сама найдёт модуль в MQTT.
+# Адреса Modbus модулей знать не нужно: «*» в имени устройства — LENA сама найдёт модуль в MQTT.
 # «wb-ms*» подходит и для WB-MS v.2, и для WB-MSW v4. Если модулей одного типа два — впишите адрес.
 name: Wiren Board 8 — стартовый набор
 
@@ -14,7 +14,7 @@ drivers:
     port: 1883
     preset: wirenboard
   # Датчики с Али (почва «7 в 1» и ФАР) опрашивает сам Wiren Board по шаблонам из deploy/wirenboard/,
-  # а HELEN берёт значения из MQTT. Поэтому отдельный драйвер Modbus здесь не нужен:
+  # а LENA берёт значения из MQTT. Поэтому отдельный драйвер Modbus здесь не нужен:
   # одну линию RS-485 не должны опрашивать две программы сразу.
   # Второй этап — Victron SmartSolar MPPT 150/45 по кабелю «VE.Direct to USB interface»:
   # victron:
@@ -27,9 +27,9 @@ sensors:
   air_rh:        {driver: wb, topic: /devices/wb-ms*/controls/Humidity}
   lux:           {driver: wb, topic: /devices/wb-ms*/controls/Illuminance}
   # Датчик ФАР RS-GH-N01-AL: сразу мкмоль/м²·с (шаблон deploy/wirenboard/config-par-sensor.json).
-  # Проверить, правдоподобны ли цифры: python3 -m helen.parcheck <показание> [--lux <WB-MSW>] [--inside]
+  # Проверить, правдоподобны ли цифры: python3 -m lena.parcheck <показание> [--lux <WB-MSW>] [--inside]
   ppfd:          {driver: wb, topic: /devices/par_sensor_*/controls/PAR, max_age_s: 120}
-  # CO₂ — с датчика WB-MSW (v3/v4). Выше предела для культуры HELEN проветривает вентилятором или крышкой.
+  # CO₂ — с датчика WB-MSW (v3/v4). Выше предела для культуры LENA проветривает вентилятором или крышкой.
   co2:           {driver: wb, topic: /devices/wb-msw*/controls/CO2}
   # Датчик почвы «7 в 1» (шаблон deploy/wirenboard/config-soil-sensor.json). Влажность почвы — основа автополива.
   soil_moisture: {driver: wb, topic: /devices/soil_sensor_*/controls/Humidity, max_age_s: 300}
@@ -44,7 +44,7 @@ actuators:
   fan:           {driver: wb, topic: /devices/wb-mrps6_*/controls/K2}
   pump:          {driver: wb, topic: /devices/wb-mrps6_*/controls/K3}
   heater:        {driver: wb, topic: /devices/wb-mrps6_*/controls/K4}                 # «Обогрев» с панели WB
-  # Дверца/форточка на линейном актуаторе: K5 — открыть, K6 — закрыть. HELEN никогда не включает оба.
+  # Дверца/форточка на линейном актуаторе: K5 — открыть, K6 — закрыть. LENA никогда не включает оба.
   # Реле WB-MRPS6 только замыкают (NO), полярность сами не меняют — нужна «перекидная» пара реле 24 В
   # (см. README → «Линейный актуатор»). Актуатор — со встроенными концевиками.
   window_open:   {driver: wb, topic: /devices/wb-mrps6_*/controls/K5}
@@ -57,4 +57,4 @@ camera: {device: /dev/video0, every_s: 1800}
 weather: {enabled: true, latitude: 55.75, longitude: 37.62}
 heartbeat:
   file: data/heartbeat
-  mqtt_topic: /devices/helen/controls/heartbeat/on
+  mqtt_topic: /devices/lena/controls/heartbeat/on

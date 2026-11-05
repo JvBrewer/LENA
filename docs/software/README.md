@@ -1,11 +1,11 @@
 # Программа
 
-HELEN написана на Python только со стандартной библиотекой (плюс PyYAML для настроек): так она ставится на
+LENA написана на Python только со стандартной библиотекой (плюс PyYAML для настроек): так она ставится на
 Wiren Board 8 (Debian 11, Python 3.9) без компиляции и интернета. Веб-интерфейс — одна страница без сборки.
 
 ## Главный цикл
 
-Каждые 30 секунд модельного или настоящего времени `helen/app.py` (класс `Greenhouse`):
+Каждые 30 секунд модельного или настоящего времени `lena/app.py` (класс `Greenhouse`):
 
 1. читает датчики (`field.py` на железе, `sim.py` в симуляторе);
 2. берёт уставки текущей стадии культуры (`engine.py`);
@@ -66,7 +66,7 @@ Wiren Board 8 (Debian 11, Python 3.9) без компиляции и интер�
 | `GET /api/calibration` | Калибровка по ночам |
 | `GET /api/robot`, `GET /api/robot/live` | Состояние робота; быстрое состояние для пульта |
 | `POST /api/robot` | `task`, `approve`, `cancel`, `stop`, `manual` (`drive`, `head`, `brush`, `water`, `plant`, `release`) |
-| `GET /api/robot/stream/head`, `.../overview` | Видео камер робота через HELEN |
+| `GET /api/robot/stream/head`, `.../overview` | Видео камер робота через LENA |
 | `GET/POST /api/experiments`, `.../<id>`, `.../upload?side=B` | Опыт A/B: старт, кадры, фото лотка, итог ([опыт](../experiment/README.md)) |
 | `POST /api/voice {text, state}`, `GET /api/voice`, `GET /api/voice/announce?after=N` | Голос: ответ на фразу, слова-откликания, объявления для спутника ([голос](../voice/README.md)) |
 | `POST /api/sim` | Симулятор: скорость, сценарий, пауза |
@@ -85,7 +85,7 @@ Wiren Board 8 (Debian 11, Python 3.9) без компиляции и интер�
 - Нужно хотя бы две ночи без проветривания, когда термостат включал и выключал обогрев.
 
 Где смотреть: «Настройки» → «Теплица и оборудование», `GET /api/calibration`,
-`python3 -m helen.calibrate --url http://<wirenboard>:8090`.
+`python3 -m lena.calibrate --url http://<wirenboard>:8090`.
 
 ## Telegram
 

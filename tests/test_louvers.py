@@ -3,12 +3,12 @@ import unittest
 
 from tests.helpers import config, profiles, ts
 
-from helen import louvers as lv
-from helen.sun import sun_position, profile_angle
-from helen.controller import ClimateController
-from helen.energy import EnergyPolicy
-from helen.engine import GrowEngine
-from helen.hardware import Readings
+from lena import louvers as lv
+from lena.sun import sun_position, profile_angle
+from lena.controller import ClimateController
+from lena.energy import EnergyPolicy
+from lena.engine import GrowEngine
+from lena.hardware import Readings
 
 
 class GeometryTest(unittest.TestCase):
@@ -112,7 +112,7 @@ class ControllerTest(unittest.TestCase):
 
 class SimulationTest(unittest.TestCase):
     def test_louvers_generate_and_shade(self):
-        from helen.app import Greenhouse
+        from lena.app import Greenhouse
         cfg = config()
         cfg["mode"] = "sim"
         cfg["sim"]["scenario"] = "outdoor_summer"

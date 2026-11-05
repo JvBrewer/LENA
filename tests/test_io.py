@@ -9,12 +9,12 @@ import unittest
 from tests.helpers import config
 from tests.fake_devices import FakeModbus, FakeMqttBroker
 
-from helen.io import Point, make_driver
-from helen.io.modbus import crc16, decode, encode, read_pdu
-from helen.io.mqtt import parse_payload
-from helen.io.onewire import parse_w1_slave
-from helen.hardware import Commands
-from helen.config import load_config
+from lena.io import Point, make_driver
+from lena.io.modbus import crc16, decode, encode, read_pdu
+from lena.io.mqtt import parse_payload
+from lena.io.onewire import parse_w1_slave
+from lena.hardware import Commands
+from lena.config import load_config
 
 
 class ModbusCodecTest(unittest.TestCase):
@@ -88,9 +88,9 @@ class MqttTest(unittest.TestCase):
             broker.send("gh/sensor/t/state", "24.25")
             self.assertEqual(24.25, ha.read(s)[0])
             # текстовые команды — трекеру панелей
-            tr = Point.from_cfg("tracker", "actuator", {"driver": "ha", "command_topic": "helen/tracker/cmd"})
+            tr = Point.from_cfg("tracker", "actuator", {"driver": "ha", "command_topic": "lena/tracker/cmd"})
             ha.write(tr, "wind 12.5")
-            self.assertEqual(("helen/tracker/cmd", "wind 12.5"), broker.published[-1])
+            self.assertEqual(("lena/tracker/cmd", "wind 12.5"), broker.published[-1])
         finally:
             broker.uninstall()
 
@@ -137,7 +137,7 @@ class FieldHardwareTest(unittest.TestCase):
         self.dev.input[(4, 0x3102)] = 12000   # младшее слово: 120.00 Вт
         self.dev.input[(4, 0x3103)] = 0
         self.dev.input[(4, 0x311A)] = 87
-        from helen.field import FieldHardware
+        from lena.field import FieldHardware
         self.hw = FieldHardware(cfg)
         self.drv = self.hw.drivers["rs485"]
 
@@ -177,7 +177,7 @@ class FieldHardwareTest(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "hb")))   # пульс для защитного слоя
 
     def test_all_example_hardware_files_are_valid(self):
-        from helen.field import SENSORS
+        from lena.field import SENSORS
         for f in os.listdir("hardware"):
             cfg = load_config(hardware_file="hardware/" + f)
             hw = cfg["hardware"]

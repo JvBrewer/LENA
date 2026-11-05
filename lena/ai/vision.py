@@ -17,7 +17,7 @@ from typing import Optional
 
 from ..hardware import VisionResult
 
-DISEASE_MODEL = os.environ.get("HELEN_DISEASE_MODEL")   # путь к .onnx (необязательно)
+DISEASE_MODEL = os.environ.get("LENA_DISEASE_MODEL")   # путь к .onnx (необязательно)
 
 
 def analyze_frame(img) -> VisionResult:

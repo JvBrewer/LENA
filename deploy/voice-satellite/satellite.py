@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Спутник голосового помощника HELEN: Raspberry Pi с микрофоном и динамиком.
+"""Спутник голосового помощника LENA: Raspberry Pi с микрофоном и динамиком.
 
-Слушает слово «Хелен» и распознаёт речь сам, без интернета (Vosk, маленькая русская модель). Текст отправляет
-в HELEN (POST /api/voice), ответ произносит сам (Piper, русский голос). Если в настройках указан Whisper на
-AI-сервере и сервер не спит — вопрос распознаётся им, точнее. Между разговорами спутник забирает у HELEN
+Слушает слово «Лена» и распознаёт речь сам, без интернета (Vosk, маленькая русская модель). Текст отправляет
+в LENA (POST /api/voice), ответ произносит сам (Piper, русский голос). Если в настройках указан Whisper на
+AI-сервере и сервер не спит — вопрос распознаётся им, точнее. Между разговорами спутник забирает у LENA
 объявления (GET /api/voice/announce) и сам говорит о тревогах и о готовых ответах агронома.
 
 Запуск: python3 satellite.py --config satellite.json   (установка — README.md рядом)
@@ -24,17 +24,17 @@ import wave
 from io import BytesIO
 
 DEFAULTS = {
-    "helen_url": "http://192.168.1.10:8090",    # адрес HELEN в домашней сети (Wiren Board)
-    "name": "pi",                                # имя спутника — видно в HELEN
+    "lena_url": "http://192.168.1.10:8090",    # адрес LENA в домашней сети (Wiren Board)
+    "name": "pi",                                # имя спутника — видно в LENA
     "mic": "default",                            # устройство ALSA для arecord (arecord -L)
-    "vosk_model": "/opt/helen-voice/vosk-model-small-ru",
-    "piper": "/opt/helen-voice/piper/piper",
-    "piper_model": "/opt/helen-voice/voices/ru_RU-irina-medium.onnx",
+    "vosk_model": "/opt/lena-voice/vosk-model-small-ru",
+    "piper": "/opt/lena-voice/piper/piper",
+    "piper_model": "/opt/lena-voice/voices/ru_RU-irina-medium.onnx",
     "player": ["aplay", "-q"],                   # куда звук: aplay в динамик или Bluetooth-колонку (через ALSA)
     "stt_url": "",                               # Whisper на AI-сервере, OpenAI-совместимый: http://192.168.1.50:8000/v1/audio/transcriptions
     "stt_model": "Systran/faster-whisper-large-v3",
-    "wake_words": ["хелен", "элен", "хеллен", "хелин"],   # HELEN пришлёт свои при запуске
-    "follow_up_s": 7,                            # сколько ждать ответа без слова «Хелен» (после «да или нет?»)
+    "wake_words": ["лена", "елена"],   # LENA пришлёт свои при запуске
+    "follow_up_s": 7,                            # сколько ждать ответа без слова «Лена» (после «да или нет?»)
     "announce_every_s": 5,
     "announce_max_age_s": 600,                   # несрочное объявление старше 10 минут уже не произносим
 }
@@ -45,7 +45,7 @@ def norm(s: str) -> str:
 
 
 def split_wake(text: str, words) -> tuple:
-    """«хелен какая температура» → (True, «какая температура»). Слово может стоять не первым: «ну хелен, как дела»."""
+    """«лена какая температура» → (True, «какая температура»). Слово может стоять не первым: «ну лена, как дела»."""
     t = norm(text)
     best = None
     for w in words:
@@ -76,29 +76,29 @@ class Satellite:
         self.speak = speak or self._speak
         self.transcribe = transcribe or (self._whisper if self.cfg["stt_url"] else None)
         self.clock = clock
-        self.state = {}                  # «да или нет?» и т. п. — HELEN помнит, о чём спросила
-        self.listen_until = 0.0          # до какого времени слушаем без слова «Хелен»
+        self.state = {}                  # «да или нет?» и т. п. — LENA помнит, о чём спросила
+        self.listen_until = 0.0          # до какого времени слушаем без слова «Лена»
         self.after = 0                   # последнее объявление, которое уже знаем
         self.speaking = False
         self.lock = threading.Lock()
 
-    # ---------- связь с HELEN ----------
+    # ---------- связь с LENA ----------
     def _http(self, method: str, path: str, body=None, timeout: float = 30):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(self.cfg["helen_url"].rstrip("/") + path, data=data, method=method,
+        req = urllib.request.Request(self.cfg["lena_url"].rstrip("/") + path, data=data, method=method,
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read())
 
     def hello(self) -> None:
-        """При запуске: взять у HELEN слова-откликания и не повторять старые объявления."""
+        """При запуске: взять у LENA слова-откликания и не повторять старые объявления."""
         try:
             st = self.http("GET", "/api/voice")
             if st.get("wake_words"):
                 self.cfg["wake_words"] = st["wake_words"]
             self.after = self.http("GET", "/api/voice/announce?after=0").get("last", 0)
         except Exception as e:
-            print("HELEN недоступна:", e, file=sys.stderr)
+            print("LENA недоступна:", e, file=sys.stderr)
 
     # ---------- что услышали ----------
     def heard(self, text: str, audio: bytes = b"") -> None:
@@ -111,7 +111,7 @@ class Satellite:
         if not woke and not listening:
             return                                    # говорят не с нами
         if not woke:
-            rest = norm(text)                         # ждали ответа — «Хелен» говорить не нужно
+            rest = norm(text)                         # ждали ответа — «Лена» говорить не нужно
         if self.transcribe and audio:                 # Whisper точнее — если AI-сервер не спит
             try:
                 better = self.transcribe(audio)
@@ -134,7 +134,7 @@ class Satellite:
             self.listen_until = 0.0
             return {}
         if r.get("error"):
-            self.say("Голос в настройках HELEN выключен." if "disabled" in r["error"] else "Ошибка: " + r["error"])
+            self.say("Голос в настройках LENA выключен." if "disabled" in r["error"] else "Ошибка: " + r["error"])
             return r
         self.state = r.get("state") or {}
         self.say(r.get("tts") or r.get("text") or "")
@@ -189,7 +189,7 @@ class Satellite:
 
     def _whisper(self, pcm: bytes) -> str:
         """Распознать на AI-сервере (OpenAI-совместимый /v1/audio/transcriptions). Спит сервер — исключение."""
-        b = "----helen" + uuid.uuid4().hex
+        b = "----lena" + uuid.uuid4().hex
         parts = []
         for k, v in (("model", self.cfg["stt_model"]), ("language", "ru"), ("response_format", "json")):
             parts.append(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (b, k, v)).encode())
@@ -222,7 +222,7 @@ class Satellite:
         mic = subprocess.Popen(["arecord", "-q", "-D", self.cfg["mic"], "-f", "S16_LE", "-r", "16000", "-c", "1",
                                 "-t", "raw"], stdout=subprocess.PIPE)
         buf, quiet_until = bytearray(), 0.0
-        print("HELEN слушает: скажите «%s»" % self.cfg["wake_words"][0].capitalize())
+        print("LENA слушает: скажите «%s»" % self.cfg["wake_words"][0].capitalize())
         while True:
             data = mic.stdout.read(4000)                 # 0,125 с звука
             if not data:
@@ -247,11 +247,11 @@ class Satellite:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Спутник голосового помощника HELEN")
+    ap = argparse.ArgumentParser(description="Спутник голосового помощника LENA")
     ap.add_argument("--config", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "satellite.json"))
     ap.add_argument("--say", help="только произнести фразу (проверка динамика) и выйти")
     ap.add_argument("--ask", help="задать вопрос текстом, без микрофона, и выйти")
-    ap.add_argument("--hear", action="store_true", help="только показывать, что слышит микрофон (подбор слова «Хелен»)")
+    ap.add_argument("--hear", action="store_true", help="только показывать, что слышит микрофон (подбор слова «Лена»)")
     a = ap.parse_args()
     cfg = {}
     if os.path.exists(a.config):

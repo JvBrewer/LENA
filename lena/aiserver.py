@@ -36,7 +36,7 @@ DEFAULTS = {
     "mac": "",                     # MAC сетевой карты для Wake-on-LAN
     "broadcast": "255.255.255.255",
     "agent_port": 8099,
-    "token_env": "HELEN_AGENT_TOKEN",
+    "token_env": "LENA_AGENT_TOKEN",
     "power_w": {"off": 2, "waking": 140, "online": 95, "busy": 230, "shutting_down": 70, "unreachable": 2},
     "boot_timeout_s": 300,         # не ответил за 5 минут — считаем, что не проснулся
     "boot_s": 90,                  # (симулятор) время загрузки и подъёма модели

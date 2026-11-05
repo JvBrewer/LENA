@@ -3,10 +3,10 @@ import unittest
 
 from tests.helpers import config, profiles, ts
 
-from helen.controller import ClimateController
-from helen.energy import EnergyPolicy
-from helen.engine import GrowEngine
-from helen.hardware import Readings
+from lena.controller import ClimateController
+from lena.energy import EnergyPolicy
+from lena.engine import GrowEngine
+from lena.hardware import Readings
 
 
 def stage_sp(stage_id, hour=12):
@@ -73,7 +73,7 @@ class DiseaseGuardTest(unittest.TestCase):
 
 class StrawberrySimulationTest(unittest.TestCase):
     def test_spring_cycle_start(self):
-        from helen.app import Greenhouse
+        from lena.app import Greenhouse
         cfg = config()
         cfg["mode"] = "sim"
         cfg["sim"]["scenario"] = "outdoor_spring"

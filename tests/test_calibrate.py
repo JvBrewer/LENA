@@ -6,11 +6,11 @@ import unittest
 
 from tests.helpers import config
 
-from helen.calibrate import fit
+from lena.calibrate import fit
 
 
 def run_sim(days=8, scenario="outdoor_now", **gh_over):
-    from helen.app import Greenhouse
+    from lena.app import Greenhouse
     cfg = copy.deepcopy(config())
     cfg["mode"] = "sim"
     cfg["sim"]["scenario"] = scenario
@@ -76,7 +76,7 @@ class CalibrateSimTest(unittest.TestCase):
 
 class HistoryPersistTest(unittest.TestCase):
     def test_history_survives_restart(self):
-        from helen.app import Greenhouse
+        from lena.app import Greenhouse
         cfg = copy.deepcopy(config())
         cfg["mode"] = "sim"
         gh = Greenhouse(cfg)

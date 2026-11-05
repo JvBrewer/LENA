@@ -8,12 +8,12 @@ import unittest
 from tests.helpers import config, profiles, ts
 from tests.fake_devices import FakeMqttBroker, FakeModbus
 
-from helen.config import load_config
-from helen.energy import EnergyManager
-from helen.engine import GrowEngine
-from helen.hardware import Commands, Readings
-from helen.io import make_driver
-from helen.io.base import Point
+from lena.config import load_config
+from lena.energy import EnergyManager
+from lena.engine import GrowEngine
+from lena.hardware import Commands, Readings
+from lena.io import make_driver
+from lena.io.base import Point
 
 
 class WildcardTest(unittest.TestCase):
@@ -49,7 +49,7 @@ class StarterFieldTest(unittest.TestCase):
         hw["weather"] = {"enabled": False}
         hw["heartbeat"] = {"file": os.path.join(self.tmp, "hb")}
         hw["window"]["travel_s"] = 0.2
-        from helen.field import FieldHardware
+        from lena.field import FieldHardware
         self.hw = FieldHardware(cfg)
 
     def tearDown(self):

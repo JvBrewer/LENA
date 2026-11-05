@@ -1,6 +1,6 @@
-// HELEN: сервис-воркер. Оболочка интерфейса и шрифты — из кэша (мгновенный запуск),
+// LENA: сервис-воркер. Оболочка интерфейса и шрифты — из кэша (мгновенный запуск),
 // данные теплицы (/api/…) — всегда только из сети: устаревшие показания хуже, чем никаких.
-const CACHE = "helen-v1";
+const CACHE = "lena-v1";
 const SHELL = ["/", "/manifest.webmanifest", "/fonts/Nunito.ttf", "/fonts/PlayfairDisplay.ttf",
                "/icons/icon-192.png", "/icons/icon-512.png", "/icons/favicon-32.png"];
 

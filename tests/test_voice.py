@@ -1,4 +1,4 @@
-"""Свой голосовой помощник: ядро диалога в HELEN, объявления, API и спутник на Raspberry Pi (без звука)."""
+"""Свой голосовой помощник: ядро диалога в LENA, объявления, API и спутник на Raspberry Pi (без звука)."""
 import copy
 import importlib.util
 import json
@@ -12,7 +12,7 @@ from http.server import ThreadingHTTPServer
 
 from tests.helpers import ROOT, config
 
-from helen.voice import deg, for_speech, pct, plural, tts
+from lena.voice import deg, for_speech, pct, plural, tts
 
 spec = importlib.util.spec_from_file_location("satellite", os.path.join(ROOT, "deploy", "voice-satellite", "satellite.py"))
 sat = importlib.util.module_from_spec(spec)
@@ -20,7 +20,7 @@ spec.loader.exec_module(sat)
 
 
 def make_gh(**voice):
-    from helen.app import Greenhouse
+    from lena.app import Greenhouse
     cfg = copy.deepcopy(config())
     cfg["mode"] = "sim"
     cfg["voice"].update({"enabled": True}, **voice)
@@ -141,7 +141,7 @@ class DialogTest(unittest.TestCase):
 
 class ApiTest(unittest.TestCase):
     def serve(self, gh):
-        from helen.app import make_handler
+        from lena.app import make_handler
         srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(gh))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         self.addCleanup(srv.shutdown)
@@ -160,9 +160,9 @@ class ApiTest(unittest.TestCase):
         r = json.loads(post({"text": "какая температура", "satellite": "pi"}).read())
         self.assertIn("градус", r["tts"])
         st = json.loads(urllib.request.urlopen(base + "/api/voice", timeout=5).read())
-        self.assertIn("хелен", st["wake_words"])
-        gh.voice.cfg["wake_words"] = "Хелен, элен;хелин"
-        self.assertEqual(["хелен", "элен", "хелин"], gh.voice.status()["wake_words"])
+        self.assertIn("лена", st["wake_words"])
+        gh.voice.cfg["wake_words"] = "Лена, елена;лина"
+        self.assertEqual(["лена", "елена", "лина"], gh.voice.status()["wake_words"])
         a = json.loads(urllib.request.urlopen(base + "/api/voice/announce?after=0", timeout=5).read())
         self.assertIn("last", a)
 
@@ -173,7 +173,7 @@ class SatelliteTest(unittest.TestCase):
         self.spoken = []
         self.t = [0.0]
 
-        def http(method, path, body=None, timeout=30):     # вместо сети — прямо в HELEN
+        def http(method, path, body=None, timeout=30):     # вместо сети — прямо в LENA
             if method == "POST":
                 return self.gh.voice.respond(body["text"], body.get("state"), body.get("satellite"))
             if path.startswith("/api/voice/announce"):
@@ -183,20 +183,20 @@ class SatelliteTest(unittest.TestCase):
         self.s.hello()
 
     def test_split_wake(self):
-        w = ["хелен", "элен"]
-        self.assertEqual((True, "какая температура"), sat.split_wake("Хелен, какая температура?", w))
-        self.assertEqual((True, "как дела"), sat.split_wake("ну хелена как дела", w))
+        w = ["лена", "елена"]
+        self.assertEqual((True, "какая температура"), sat.split_wake("Лена, какая температура?", w))
+        self.assertEqual((True, "как дела"), sat.split_wake("ну лена как дела", w))
         self.assertEqual((False, ""), sat.split_wake("какая температура", w))
         self.assertEqual((False, ""), sat.split_wake("шелест листьев", w))
 
     def test_wake_word_needed(self):
         self.s.heard("какая температура")
         self.assertEqual([], self.spoken)
-        self.s.heard("хелен какая температура")
+        self.s.heard("лена какая температура")
         self.assertIn("В теплице", self.spoken[-1])
 
     def test_wake_then_command_then_yes(self):
-        self.s.heard("хелен")
+        self.s.heard("лена")
         self.assertEqual("Слушаю.", self.spoken[-1])
         self.t[0] += 3
         self.s.heard("полей грядку")
@@ -206,40 +206,40 @@ class SatelliteTest(unittest.TestCase):
         self.assertIn("Поливаю", self.spoken[-1])
         self.assertTrue(self.gh.overrides["pump"][0])
         self.t[0] += 3
-        self.s.heard("какая температура")             # разговор окончен — снова нужно «Хелен»
+        self.s.heard("какая температура")             # разговор окончен — снова нужно «Лена»
         self.assertIn("Поливаю", self.spoken[-1])
 
     def test_follow_up_expires(self):
-        self.s.heard("хелен")
+        self.s.heard("лена")
         self.t[0] += 30
         self.s.heard("полей грядку")
         self.assertEqual(["Слушаю."], self.spoken)
 
     def test_whisper_text_preferred(self):
-        self.s.transcribe = lambda audio: "Хелен, какая влажность?"
-        self.s.heard("хелен какая в лажность", audio=b"\0\0" * 1600)
+        self.s.transcribe = lambda audio: "Лена, какая влажность?"
+        self.s.heard("лена какая в лажность", audio=b"\0\0" * 1600)
         self.assertIn("Влажность воздуха", self.spoken[-1])
 
         def asleep(audio):
             raise OSError("сервер спит")
         self.s.transcribe = asleep
-        self.s.heard("хелен какая температура", audio=b"\0\0" * 1600)
+        self.s.heard("лена какая температура", audio=b"\0\0" * 1600)
         self.assertIn("В теплице", self.spoken[-1])
 
     def test_announcements_spoken_between_dialogs(self):
         self.gh.voice.announce_text("Внимание! Мороз в теплице", kind="alert", urgent=True)
-        self.s.heard("хелен полей грядку")             # разговор идёт — не перебиваем
+        self.s.heard("лена полей грядку")             # разговор идёт — не перебиваем
         self.assertEqual(0, self.s.poll_announcements())
         self.t[0] += 30
         self.assertEqual(1, self.s.poll_announcements())
         self.assertIn("Мороз", self.spoken[-1])
         self.assertEqual(0, self.s.poll_announcements())
 
-    def test_helen_unreachable(self):
+    def test_lena_unreachable(self):
         def down(*a, **k):
             raise OSError("нет сети")
         self.s.http = down
-        self.s.heard("хелен как дела")
+        self.s.heard("лена как дела")
         self.assertEqual("Не могу связаться с теплицей.", self.spoken[-1])
 
     def test_wav_header(self):

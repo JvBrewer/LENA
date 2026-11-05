@@ -5,9 +5,9 @@ import unittest
 
 from tests.helpers import profiles, ts
 
-from helen.profile import load_profile, ProfileError
-from helen.engine import GrowEngine
-from helen.hardware import Readings, VisionResult
+from lena.profile import load_profile, ProfileError
+from lena.engine import GrowEngine
+from lena.hardware import Readings, VisionResult
 
 
 class ProfilesTest(unittest.TestCase):

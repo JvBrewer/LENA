@@ -8,8 +8,8 @@ import unittest
 from tests.helpers import config
 from tests.fake_devices import FakeModbus
 
-from helen.safety import decide, SafetyState, LIMITS, SafetyService
-from helen.config import load_config
+from lena.safety import decide, SafetyState, LIMITS, SafetyService
+from lena.config import load_config
 
 
 class SafetyRulesTest(unittest.TestCase):

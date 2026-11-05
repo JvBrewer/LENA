@@ -1,4 +1,4 @@
-# AI-сервер HELEN (Xeon + Tesla V100 16 ГБ)
+# AI-сервер LENA (Xeon + Tesla V100 16 ГБ)
 
 Сервер даёт теплице «большой мозг»: локальную языковую модель Qwen3.5‑9B, которая
 отвечает в чате, разбирает фото растений и пишет ежедневный отчёт. Интернет не нужен.
@@ -12,8 +12,8 @@
 ```
 Контроллер теплицы (24/7)               AI-сервер (просыпается по команде)
 ┌──────────────────────────┐   LAN    ┌─────────────────────────────────┐
-│ HELEN                │ ───────► │ llama-server :8080  (Qwen3.5-9B) │
-│  - будит сервер (WoL)    │          │ helen-agent :8099            │
+│ LENA                │ ───────► │ llama-server :8080  (Qwen3.5-9B) │
+│  - будит сервер (WoL)    │          │ lena-agent :8099            │
 │  - очередь фото/вопросов │ ◄─────── │  - /status, /shutdown            │
 │  - выключает сервер      │          │  - ограничение мощности GPU      │
 └──────────────────────────┘          └─────────────────────────────────┘
@@ -78,22 +78,22 @@ curl http://localhost:8080/health                      # {"status":"ok"}
 ## 4. Автозапуск и агент
 
 ```bash
-sudo mkdir -p /opt/helen-ai
-sudo cp agent.py /opt/helen-ai/
-sudo cp llama-server.service helen-agent.service /etc/systemd/system/
+sudo mkdir -p /opt/lena-ai
+sudo cp agent.py /opt/lena-ai/
+sudo cp llama-server.service lena-agent.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now llama-server helen-agent
+sudo systemctl enable --now llama-server lena-agent
 ```
 
-`helen-agent` — маленький сервис на стандартном Python. Он:
+`lena-agent` — маленький сервис на стандартном Python. Он:
 - при старте ограничивает мощность V100 (по умолчанию 150 Вт вместо 250–300 — скорость падает
   незначительно, а энергия для теплицы на ВИЭ важнее);
 - отдаёт контроллеру статус (`GET /status`): готова ли модель, загрузка и температура GPU;
 - по команде контроллера выключает сервер (`POST /shutdown`), защищено общим ключом.
 
 Ключ задайте одинаковым на сервере и на контроллере:
-- на сервере: `Environment=HELEN_AGENT_TOKEN=...` в `helen-agent.service`;
-- на контроллере теплицы: переменная окружения `HELEN_AGENT_TOKEN` в `deploy/helen.service`.
+- на сервере: `Environment=LENA_AGENT_TOKEN=...` в `lena-agent.service`;
+- на контроллере теплицы: переменная окружения `LENA_AGENT_TOKEN` в `deploy/lena.service`.
 
 ## 5. Wake-on-LAN (пробуждение по сети)
 
@@ -108,7 +108,7 @@ sudo systemctl enable --now llama-server helen-agent
 3. Узнайте MAC-адрес карты (`ip link`) и впишите его в `config.yaml` контроллера:
    `ai_server.mac`. Там же укажите IP сервера.
 
-Проверка с контроллера: выключите сервер, затем в интерфейсе HELEN нажмите «Разбудить AI».
+Проверка с контроллера: выключите сервер, затем в интерфейсе LENA нажмите «Разбудить AI».
 
 ## 6. Где поставить сервер
 

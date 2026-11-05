@@ -4,8 +4,8 @@ import unittest
 
 from tests.helpers import config, profiles, ts
 
-from helen.engine import GrowEngine
-from helen.robot import Robot, Rules, DEFAULTS, layout
+from lena.engine import GrowEngine
+from lena.robot import Robot, Rules, DEFAULTS, layout
 
 
 def setpoints(crop="strawberry", stage=0, **over):
@@ -226,7 +226,7 @@ class TeleopTest(unittest.TestCase):
 
 class GreenhouseRobotTest(unittest.TestCase):
     def make(self, **robot_over):
-        from helen.app import Greenhouse
+        from lena.app import Greenhouse
         cfg = copy.deepcopy(config())
         cfg["mode"] = "sim"
         cfg["robot"] = dict(cfg.get("robot") or {}, enabled=True, approved=["survey", "park", "water", "pollinate"],
@@ -277,13 +277,13 @@ if __name__ == "__main__":
 
 
 class CameraProxyTest(unittest.TestCase):
-    """Видео камеры робота идёт через HELEN, а пульт знает, когда кадры перестали приходить."""
+    """Видео камеры робота идёт через LENA, а пульт знает, когда кадры перестали приходить."""
     def test_stream_proxied_and_age_tracked(self):
         import threading
         import time as _t
         import urllib.request
         from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-        from helen.app import Greenhouse, make_handler
+        from lena.app import Greenhouse, make_handler
 
         class Cam(BaseHTTPRequestHandler):
             def log_message(self, *a):
@@ -313,7 +313,7 @@ class CameraProxyTest(unittest.TestCase):
             r = urllib.request.urlopen(base + "/api/robot/stream/head", timeout=5)
             self.assertIn("multipart/x-mixed-replace", r.headers["Content-Type"])
             data = r.read()
-            self.assertIn(b"fake-jpeg-4", data)                           # все кадры дошли через HELEN
+            self.assertIn(b"fake-jpeg-4", data)                           # все кадры дошли через LENA
             age = gh.robot.live_state()["video_age"]["camera_url"]
             self.assertLess(age, 2.0)
             _t.sleep(0.3)

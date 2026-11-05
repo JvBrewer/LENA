@@ -1,13 +1,13 @@
 [Unit]
-Description=HELEN agent — статус и выключение AI-сервера по команде теплицы
+Description=LENA agent — статус и выключение AI-сервера по команде теплицы
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 /opt/helen-ai/agent.py
+ExecStart=/usr/bin/python3 /opt/lena-ai/agent.py
 # Общий секрет с контроллером. Придумайте длинную случайную строку и впишите такую же на Wiren Board.
-Environment=HELEN_AGENT_TOKEN=замените-на-свой-секрет
+Environment=LENA_AGENT_TOKEN=замените-на-свой-секрет
 Environment=GPU_POWER_LIMIT_W=150
 Restart=always
 RestartSec=5

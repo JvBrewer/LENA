@@ -1,8 +1,8 @@
 #!/bin/sh
-# Установка спутника HELEN на Raspberry Pi (Raspberry Pi OS). Запуск: sudo sh install.sh
+# Установка спутника LENA на Raspberry Pi (Raspberry Pi OS). Запуск: sudo sh install.sh
 # Нужен интернет один раз — скачать распознаватель речи (45 МБ) и голос (60 МБ). Дальше всё работает без него.
 set -e
-D=/opt/helen-voice
+D=/opt/lena-voice
 HERE=$(cd "$(dirname "$0")" && pwd)
 apt-get update -q && apt-get install -y -q python3-venv alsa-utils unzip curl
 mkdir -p $D/voices
@@ -25,9 +25,9 @@ V=https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU/irina/medi
 [ -f $D/voices/ru_RU-irina-medium.onnx ] || { curl -L -o $D/voices/ru_RU-irina-medium.onnx $V; curl -L -o $D/voices/ru_RU-irina-medium.onnx.json $V.json; }
 
 chown -R pi:pi $D 2>/dev/null || true
-cp "$HERE/helen-voice.service" /etc/systemd/system/
+cp "$HERE/lena-voice.service" /etc/systemd/system/
 systemctl daemon-reload
 echo
-echo "Готово. Впишите адрес HELEN в $D/satellite.json, проверьте динамик:"
-echo "  $D/venv/bin/python $D/satellite.py --config $D/satellite.json --say 'Привет, я Хелен'"
-echo "и включите: sudo systemctl enable --now helen-voice"
+echo "Готово. Впишите адрес LENA в $D/satellite.json, проверьте динамик:"
+echo "  $D/venv/bin/python $D/satellite.py --config $D/satellite.json --say 'Привет, я Лена'"
+echo "и включите: sudo systemctl enable --now lena-voice"

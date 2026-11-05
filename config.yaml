@@ -1,4 +1,4 @@
-# HELEN: настройки
+# LENA: настройки
 # mode: sim   — встроенный симулятор теплицы (работает без железа)
 #       field — реальная теплица; какое железо — описано в hardware_file
 mode: sim
@@ -85,7 +85,7 @@ ai_server:
   host: ""                      # IP сервера, например 192.168.1.50
   mac: ""                       # MAC сетевой карты, например 00:1a:2b:3c:4d:5e
   agent_port: 8099
-  token_env: HELEN_AGENT_TOKEN
+  token_env: LENA_AGENT_TOKEN
   power_w: {"off": 2, "waking": 140, "online": 95, "busy": 230, "shutting_down": 70}   # Вт по состояниям
   max_session_min: 45
   cooldown_min: 60
@@ -111,23 +111,23 @@ llm:
 
 # Telegram: теплица пишет хозяину (задачи с кнопкой «Готово», тревоги, утренняя сводка) и отвечает на вопросы.
 # 1. В Telegram откройте @BotFather → /newbot → получите токен.
-# 2. Положите токен в переменную окружения HELEN_TG_TOKEN (в файле сервиса) — не в этот файл.
-# 3. Включите enabled, перезапустите HELEN и напишите боту что угодно: он ответит номером чата.
+# 2. Положите токен в переменную окружения LENA_TG_TOKEN (в файле сервиса) — не в этот файл.
+# 3. Включите enabled, перезапустите LENA и напишите боту что угодно: он ответит номером чата.
 # 4. Впишите номер в chat_ids и перезапустите ещё раз. Команды принимаются только из этих чатов.
-# Свой голосовой помощник (helen/voice.py, спутник deploy/voice-satellite/, инструкция docs/voice/README.md).
-# Спутник — Raspberry Pi с микрофоном и динамиком: слушает «Хелен», распознаёт речь дома и говорит сам.
+# Свой голосовой помощник (lena/voice.py, спутник deploy/voice-satellite/, инструкция docs/voice/README.md).
+# Спутник — Raspberry Pi с микрофоном и динамиком: слушает «Лена», распознаёт речь дома и говорит сам.
 voice:
   enabled: false
-  wake_words: [хелен, элен, хеллен, хелин]   # на что откликается спутник; подобрать под свой голос: satellite.py --hear
+  wake_words: [лена, елена]   # на что откликается спутник; подобрать под свой голос: satellite.py --hear
   voice_devices: [light, fan, window, pump]    # чем можно управлять голосом; обогрев — только автоматика
   confirm: true               # полив и открытие крышки — только после «да»
   pump_seconds: 20            # «полей» — насос на столько секунд
-  override_min: 60            # голосовая команда действует столько минут, потом HELEN снова решает сама
+  override_min: 60            # голосовая команда действует столько минут, потом LENA снова решает сама
   answer_wait_s: 2.5          # сколько ждать агронома, прежде чем сказать «сейчас подумаю»
   speak_alerts: true          # спутник сам говорит о тревогах
   quiet_hours: [23, 7]        # ночью вслух — только срочное
 
-robot:                      # робот над грядкой (helen/robot.py, прошивка головы firmware/esp32-robot-head)
+robot:                      # робот над грядкой (lena/robot.py, прошивка головы firmware/esp32-robot-head)
   enabled: false
   field_mm: [850, 850]      # рабочее поле портала
   speed_mm_s: 60
@@ -140,7 +140,7 @@ robot:                      # робот над грядкой (helen/robot.py, 
 
 telegram:
   enabled: false
-  token_env: HELEN_TG_TOKEN
+  token_env: LENA_TG_TOKEN
   chat_ids: []
   lang: ru
   morning_hour: 8             # утренняя сводка

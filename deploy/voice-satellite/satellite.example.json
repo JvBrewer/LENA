@@ -1,10 +1,10 @@
 {
-  "helen_url": "http://192.168.1.10:8090",
+  "lena_url": "http://192.168.1.10:8090",
   "name": "pi-teplica",
   "mic": "default",
-  "vosk_model": "/opt/helen-voice/vosk-model-small-ru",
-  "piper": "/opt/helen-voice/piper/piper",
-  "piper_model": "/opt/helen-voice/voices/ru_RU-irina-medium.onnx",
+  "vosk_model": "/opt/lena-voice/vosk-model-small-ru",
+  "piper": "/opt/lena-voice/piper/piper",
+  "piper_model": "/opt/lena-voice/voices/ru_RU-irina-medium.onnx",
   "player": ["aplay", "-q"],
   "stt_url": "",
   "follow_up_s": 7
