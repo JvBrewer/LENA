@@ -9,14 +9,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Python из официального образа Docker: на новых образах GitHub готового Python 3.9 больше нет.
+    # В образе есть и g++ — для тестов ядер прошивок.
+    container: python:${{ matrix.python-version }}
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
       - name: Зависимости
         run: pip install pyyaml
       - name: Компиляция всех модулей
