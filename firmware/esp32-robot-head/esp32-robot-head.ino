@@ -1,14 +1,14 @@
-// LENA Robot Head — прошивка ESP32 для головы малого робота на шинных сервоприводах LX-16A.
-//
-// Четыре привода на одной шине: поворот и наклон камеры, кисточка для опыления, носик полива.
+// LENA Robot Head — прошивка ESP32 для головы малого робота: поворот и наклон камеры, кисточка для опыления,
+// носик полива. Приводы — обычные PWM-серво (LD-2015 и подобные, кисточка — вибромотор) или шинные LX-16A:
+// выбор в config.h (SERVO_PWM).
 // Команды приходят от LENA по MQTT (<base>/cmd) или со своей веб-страницы, состояние уходит в <base>/state.
 //
 //   look <pan> <tilt>   — навести камеру (градусы, режутся до пределов хода)
 //   pan|tilt|nozzle <°> — один привод
 //   brush <с> [скорость]— покрутить кисточкой (не дольше 20 с), brush 0 — стоп
 //   park | relax | hold | reset | ping
-//   scan                — найти приводы на шине (номера 0–30)
-//   setid <старый> <новый> — сменить номер привода (подключите один!)
+//   scan                — найти приводы на шине (номера 0–30), только LX-16A
+//   setid <старый> <новый> — сменить номер привода (подключите один!), только LX-16A
 //
 // Настройка с телефона: точка Wi-Fi «LENA-Head-XXXX», пароль lena.
 // Логика и защиты — в head_core.h и lx16a.h (проверены тестами на компьютере).
@@ -23,7 +23,7 @@
 #include "config.h"
 #include "head_core.h"
 
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.1.0"
 #define AP_PASSWORD "lena-setup"
 
 // ---------------- настройки ----------------
@@ -39,8 +39,13 @@ static Preferences prefs;
 
 static void load_settings() {
   const int did[4] = {PAN_ID, TILT_ID, BRUSH_ID, NOZZLE_ID};
+#if SERVO_PWM
+  const float dmn[4] = {PWM_PAN_MIN, PWM_TILT_MIN, 0, PWM_NOZZLE_MIN}, dmx[4] = {PWM_PAN_MAX, PWM_TILT_MAX, 180, PWM_NOZZLE_MAX};
+  const float dpk[4] = {PWM_PAN_PARK, PWM_TILT_PARK, 0, PWM_NOZZLE_PARK};
+#else
   const float dmn[4] = {PAN_MIN, TILT_MIN, 0, NOZZLE_MIN}, dmx[4] = {PAN_MAX, TILT_MAX, 240, NOZZLE_MAX};
   const float dpk[4] = {PAN_PARK, TILT_PARK, 0, NOZZLE_PARK};
+#endif
   prefs.begin("head", true);
   S.ssid = prefs.getString("ssid", WIFI_SSID);
   S.pass = prefs.getString("pass", WIFI_PASS);
@@ -98,7 +103,7 @@ static void apply_settings() {
   hc::JointCfg cfg[hc::N_JOINTS];
   for (int i = 0; i < hc::N_JOINTS; i++)
     cfg[i] = {(uint8_t)S.id[i], S.mn[i], S.mx[i], S.park[i], i == hc::BRUSH ? 300.0 : (double)S.speed};
-  head.configure(cfg);
+  head.configure(cfg, SERVO_PWM);
   head.lim.temp_c = TEMP_LIMIT_C;
 }
 
@@ -148,6 +153,39 @@ static void bus_loop() {
   if (PIN_SERVO_PWR >= 0) digitalWrite(PIN_SERVO_PWR, head.vin_ok || head.vin < 1 ? HIGH : LOW);
 }
 
+// ---------------- PWM-серво ----------------
+// 50 Гц, 16 бит: импульс 0,5–2,5 мс из 20 мс. Вибромотор кисточки — 20 кГц, 10 бит (не пищит).
+static const int PWM_PINS[hc::N_JOINTS] = {PIN_PWM_PAN, PIN_PWM_TILT, PIN_BRUSH_MOTOR, PIN_PWM_NOZZLE};
+
+static void pwm_attach(int i, int pin) {
+  if (pin < 0) return;
+  bool motor = i == hc::BRUSH;
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  ledcAttach(pin, motor ? 20000 : 50, motor ? 10 : 16);
+#else
+  ledcSetup(i, motor ? 20000 : 50, motor ? 10 : 16);
+  ledcAttachPin(pin, i);
+#endif
+}
+static void pwm_write(int i, uint32_t duty) {
+  if (PWM_PINS[i] < 0) return;
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  ledcWrite(PWM_PINS[i], duty);
+#else
+  ledcWrite(i, duty);
+#endif
+}
+static void pwm_off() { for (int i = 0; i < hc::N_JOINTS; i++) pwm_write(i, 0); }
+
+static void pwm_loop() {
+  head.tick(mono());
+  for (int i = 0; i < hc::N_JOINTS; i++) {
+    if (i == hc::BRUSH) pwm_write(i, (uint32_t)head.brush_power() * 1023 / 1000);
+    else pwm_write(i, (uint32_t)head.pulse_us(i) * 65535UL / 20000UL);    // 0 — сигнала нет, привод отпущен
+  }
+  if (PIN_SERVO_PWR >= 0) digitalWrite(PIN_SERVO_PWR, HIGH);
+}
+
 static String scan() {
   String found;
   for (int id = 0; id <= 30; id++) {
@@ -162,6 +200,7 @@ static String scan() {
 static String handle_cmd(String c) {
   c.trim();
   c.toLowerCase();
+  if (SERVO_PWM && (c == "scan" || c.startsWith("setid"))) return "only for LX-16A bus servos";
   if (c == "scan") return scan();
   if (c.startsWith("setid")) {
     int a = -1, b = -1;
@@ -179,7 +218,7 @@ static String handle_cmd(String c) {
 }
 
 static String state_json() {
-  String js = "{\"fw\":\"" FW_VERSION "\",\"vin\":" + String(head.vin, 2) + ",\"vin_ok\":" + (head.vin_ok ? "true" : "false") +
+  String js = "{\"fw\":\"" FW_VERSION "\",\"mode\":\"" + String(SERVO_PWM ? "pwm" : "lx16a") + "\",\"vin\":" + String(head.vin, 2) + ",\"vin_ok\":" + (head.vin_ok ? "true" : "false") +
               ",\"busy\":" + (head.busy(mono()) ? "true" : "false") + ",\"bad_frames\":" + String(rx.bad) +
               ",\"frames\":" + String(head.frames) + ",\"replies\":" + String(head.replies) + ",\"joints\":{";
   for (int i = 0; i < hc::N_JOINTS; i++) {
@@ -204,7 +243,7 @@ input{padding:7px;border-radius:8px;border:1px solid #cfc6af}a{color:#1f5c3a}</s
 <p>Токен: <input id="t" size="10"></p>
 <p>Камера: <input id="p" size="4" value="120">° <input id="l" size="4" value="150">° <button onclick="c('look '+p.value+' '+l.value)">Навести</button></p>
 <p><button onclick="c('brush 3')">Кисточка 3 с</button><button onclick="c('nozzle 60')">Носик ←</button><button onclick="c('nozzle 120')">Носик →</button>
-<button onclick="c('park')">Парковка</button><button onclick="c('relax')">Отпустить</button><button onclick="c('reset')">Сброс аварий</button><button onclick="c('scan')">Найти приводы</button></p>
+<button onclick="c('park')">Парковка</button><button onclick="c('relax')">Отпустить</button><button onclick="c('reset')">Сброс аварий</button><button onclick="c('scan')">Найти приводы (LX-16A)</button></p>
 <p id="r"></p><p><a href="/setup">⚙️ Настройки</a></p><pre id="s">…</pre>
 <script>async function u(){try{s.textContent=JSON.stringify(await(await fetch('/state')).json(),null,1)}catch(e){}}
 async function c(x){const q=await fetch('/cmd?t='+encodeURIComponent(t.value)+'&c='+encodeURIComponent(x));r.textContent=await q.text();u()}
@@ -236,7 +275,8 @@ static void page_setup() {
        field("mpass", "Пароль", S.mqtt_pass, "password") + "</fieldset>";
   for (int i = 0; i < hc::N_JOINTS; i++) {
     String k = String(i);
-    h += "<fieldset><legend>" + String(nm[i]) + "</legend>" + field("id" + k, "Номер на шине", String(S.id[i]), "number");
+    h += "<fieldset><legend>" + String(nm[i]) + "</legend>";
+    if (!SERVO_PWM) h += field("id" + k, "Номер на шине", String(S.id[i]), "number");
     if (i != hc::BRUSH)
       h += field("mn" + k, "Предел, минимум °", String(S.mn[i], 1)) + field("mx" + k, "Предел, максимум °", String(S.mx[i], 1)) +
            field("pk" + k, "Парковка °", String(S.park[i], 1));
@@ -259,10 +299,10 @@ static void page_save() {
   for (int i = 0; i < hc::N_JOINTS; i++) {
     String k = String(i);
     int id = http.arg("id" + k).toInt();
-    if (id >= 0 && id <= 253) S.id[i] = id;
+    if (!SERVO_PWM && id >= 0 && id <= 253) S.id[i] = id;
     if (i != hc::BRUSH) {
       float a = http.arg("mn" + k).toFloat(), b = http.arg("mx" + k).toFloat(), p = http.arg("pk" + k).toFloat();
-      if (a >= 0 && b <= 240 && a < b) { S.mn[i] = a; S.mx[i] = b; }
+      if (a >= 0 && b <= (SERVO_PWM ? 180 : 240) && a < b) { S.mn[i] = a; S.mx[i] = b; }
       if (p >= S.mn[i] && p <= S.mx[i]) S.park[i] = p;
     }
   }
@@ -332,7 +372,8 @@ void setup() {
   if (PIN_BUS_DIR >= 0) { pinMode(PIN_BUS_DIR, OUTPUT); digitalWrite(PIN_BUS_DIR, LOW); }
   pinMode(PIN_LED, OUTPUT);
   Serial.begin(115200);
-  bus.begin(BUS_BAUD, SERIAL_8N1, PIN_BUS_RX, PIN_BUS_TX);
+  if (SERVO_PWM) { for (int i = 0; i < hc::N_JOINTS; i++) pwm_attach(i, PWM_PINS[i]); pwm_off(); }
+  else bus.begin(BUS_BAUD, SERIAL_8N1, PIN_BUS_RX, PIN_BUS_TX);
 
   load_settings();
   apply_settings();
@@ -362,7 +403,11 @@ void setup() {
 
   ArduinoOTA.setHostname("lena-head");
   ArduinoOTA.setPassword(S.token.c_str());
-  ArduinoOTA.onStart([]() { uint8_t f[8]; bus_send(f, lx::load(f, lx::BROADCAST, false)); });
+  ArduinoOTA.onStart([]() {
+    if (SERVO_PWM) { pwm_off(); return; }
+    uint8_t f[8];
+    bus_send(f, lx::load(f, lx::BROADCAST, false));
+  });
   ArduinoOTA.begin();
 
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
@@ -381,7 +426,7 @@ void loop() {
   ArduinoOTA.handle();
   http.handleClient();
   mqtt_loop();
-  bus_loop();
+  if (SERVO_PWM) pwm_loop(); else bus_loop();
   bool fault = false;
   for (int i = 0; i < hc::N_JOINTS; i++) fault |= head.j[i].fault != hc::F_NONE;
   uint32_t ms = millis();

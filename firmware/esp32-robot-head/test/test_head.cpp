@@ -232,7 +232,61 @@ void test_park() {
   CHECK(!b.s[0].loaded && !b.s[1].loaded, "relax не отпустил приводы");
 }
 
+// ---------- PWM-серво (LD-2015 и подобные): без шины и без обратной связи ----------
+struct PwmBench {
+  hc::Head head;
+  double now = 0;
+  PwmBench() {
+    hc::JointCfg cfg[4] = {{0, 10, 170, 90, 90}, {0, 40, 170, 150, 90}, {0, 0, 0, 0, 0}, {0, 40, 140, 90, 90}};
+    head.configure(cfg, true);
+  }
+  void run(double secs) { for (double t = 0; t < secs; t += 0.01) { now += 0.01; head.tick(now); } }
+  const char* cmd(const char* c) { static char buf[64]; return head.command(c, now, buf, sizeof buf); }
+};
+
+void test_pwm() {
+  PwmBench b;
+  uint8_t f[16], reply;
+  CHECK(b.head.pulse_us(hc::PAN) == 0, "до первой команды сигнала быть не должно");
+  CHECK(!strcmp(b.cmd("look 90 150"), "ok"), "look");
+  b.run(0.05);
+  CHECK(b.head.pulse_us(hc::PAN) == 1500, "90° = 1500 мкс, а %d", b.head.pulse_us(hc::PAN));
+  CHECK(b.head.next(f, b.now, &reply) == 0, "в режиме PWM кадров шины быть не должно");
+  // плавный ход: 90°/с, от 90 до 170 — около 0,9 с, а не рывком
+  b.cmd("pan 200");                                     // режется до 170
+  b.run(0.5);
+  double mid = b.head.j[hc::PAN].pwm_deg;
+  CHECK(mid > 125 && mid < 145, "через 0,5 с pan %.1f (ожидали ~135)", mid);
+  CHECK(b.head.busy(b.now), "в пути, а busy=false");
+  b.run(0.6);
+  CHECK(fabs(b.head.j[hc::PAN].pwm_deg - 170) < 1e-6, "предел хода 170, а %.1f", b.head.j[hc::PAN].pwm_deg);
+  CHECK(b.head.pulse_us(hc::PAN) == 2389, "170° = 2389 мкс, а %d", b.head.pulse_us(hc::PAN));
+  CHECK(!b.head.busy(b.now), "доехал, а busy");
+  // кисточка — вибромотор: таймаут и «нет команд от LENA»
+  b.cmd("brush 30 700");
+  CHECK(b.head.brush_power() == 700, "мощность кисточки %d", b.head.brush_power());
+  for (int k = 0; k < 3; k++) { b.run(6.5); b.cmd("ping"); }   // LENA на связи: ping каждые 6,5 с
+  CHECK(b.head.brush_power() == 700, "кисточка остановилась раньше 20 с");
+  b.run(1.0);
+  CHECK(b.head.brush_power() == 0, "кисточка дольше 20 с");
+  b.cmd("brush 10");
+  b.now += 16; b.head.tick(b.now);                      // LENA молчит 16 с
+  CHECK(b.head.brush_power() == 0, "без связи с LENA кисточка не остановилась");
+  // отпустить: сигнала нет, потом команда — сразу в цель, без поездки «из ниоткуда»
+  b.cmd("relax");
+  b.run(0.05);
+  CHECK(b.head.pulse_us(hc::PAN) == 0 && b.head.pulse_us(hc::TILT) == 0, "relax не снял сигнал");
+  b.cmd("park");
+  b.run(0.02);
+  CHECK(b.head.pulse_us(hc::PAN) == 1500, "после relax park должен сразу встать в 90°, а %d", b.head.pulse_us(hc::PAN));
+  CHECK(b.head.pulse_us(hc::BRUSH) == 0, "у кисточки нет серво-сигнала");
+  // ложных аварий без обратной связи нет
+  b.run(5);
+  for (int i = 0; i < 4; i++) CHECK(b.head.j[i].fault == 0, "ложная авария %s в режиме PWM", hc::joint_name(i));
+}
+
 int main() {
+  test_pwm();
   test_protocol();
   test_look_and_limits();
   test_stall();

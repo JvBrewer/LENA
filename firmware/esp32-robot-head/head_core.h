@@ -1,5 +1,10 @@
 // Голова малого робота LENA: камера на повороте и наклоне, кисточка для опыления, носик полива.
-// Все четыре привода — LX-16A на одной шине. Здесь только логика, без Arduino (тесты: test/test_head.cpp).
+// Здесь только логика, без Arduino (тесты: test/test_head.cpp). Два вида приводов:
+//   • шинные LX-16A — все четыре на одной шине, сообщают положение, температуру и напряжение;
+//   • обычные PWM-серво (LD-2015, LD-20MG, MG996R…) — поворот, наклон и носик, по проводу на привод;
+//     кисточка — вибромоторчик через MOSFET. Обратной связи нет: голова сама плавно ведёт угол
+//     к цели (pwm_deg) и считает его положением, а защиты от заклинивания и упора заменяет
+//     ограничение хода, плавность и таймауты.
 //
 // Защиты:
 //   • команды за пределами хода режутся до пределов (камера не упрётся в раму);
@@ -48,6 +53,8 @@ struct Joint {
   int temp = 0;
   bool loaded = false;
   bool spinning = false;           // режим мотора (кисточка)
+  int spin_speed = 0;              // для PWM: скорость вибромотора 0..1000
+  double pwm_deg = NAN;            // для PWM: угол, который сейчас подаётся на привод (едет к target)
   double move_end = -1;            // когда должен доехать
   double spin_until = -1;
   double spin_started = -1, spin_last_pos = -1, spin_still_since = -1;
@@ -73,8 +80,10 @@ class Head {
   bool vin_ok = true;
   double last_cmd = 0;             // когда последний раз приходила команда (для кисточки)
   uint32_t frames = 0, replies = 0;
+  bool pwm = false;                // true — обычные PWM-серво, без шины и без обратной связи
 
-  void configure(const JointCfg cfg[N_JOINTS]) {
+  void configure(const JointCfg cfg[N_JOINTS], bool pwm_mode = false) {
+    pwm = pwm_mode;
     for (int i = 0; i < N_JOINTS; i++) {
       j[i] = Joint();
       j[i].c = cfg[i];
@@ -82,7 +91,20 @@ class Head {
     }
     nq = 0;
     poll_i = 0;
+    last_tick = -1;
+    vin_ok = true;
   }
+
+  // Для PWM: длина импульса привода в микросекундах, 0 — сигнала нет (привод отпущен).
+  // 0° = 500 мкс, 180° = 2500 мкс (LD-2015, LD-20MG и большинство цифровых серво).
+  int pulse_us(int i) const {
+    const Joint& x = j[i];
+    if (!pwm || i == BRUSH || !x.loaded || isnan(x.pwm_deg)) return 0;
+    double d = x.pwm_deg < 0 ? 0 : (x.pwm_deg > 180 ? 180 : x.pwm_deg);
+    return (int)lround(500 + d / 180.0 * 2000);
+  }
+  // Для PWM: мощность вибромотора кисточки 0..1000.
+  int brush_power() const { return pwm && j[BRUSH].spinning ? j[BRUSH].spin_speed : 0; }
 
   // ---------- команды ----------
   // look <pan> <tilt> | pan <°> | tilt <°> | nozzle <°> | brush <с> [скорость] | brush stop
@@ -142,6 +164,7 @@ class Head {
   // Следующий кадр для отправки. *reply — какой ответ ждать (0 — никакого). Возвращает длину, 0 — нечего слать.
   size_t next(uint8_t* out, double now, uint8_t* reply) {
     *reply = 0;
+    if (pwm) { nq = 0; return 0; }                 // у PWM-серво шины нет
     if (nq) {
       size_t len = q[0].len;
       memcpy(out, q[0].b, len);
@@ -197,6 +220,9 @@ class Head {
 
   // ---------- контроль, вызывать часто ----------
   void tick(double now) {
+    double dt = last_tick < 0 ? 0 : now - last_tick;
+    last_tick = now;
+    if (pwm) { tick_pwm(now, dt); return; }
     for (int i = 0; i < N_JOINTS; i++) {
       Joint& x = j[i];
       if (x.spinning) {
@@ -220,6 +246,7 @@ class Head {
   struct Frame { uint8_t b[12]; size_t len; };
   Frame q[12];
   int nq = 0;
+  double last_tick = -1;
   unsigned poll_i = 0;
   double last_poll = -1;
   int waiting = -1;
@@ -229,15 +256,44 @@ class Head {
     return -1;
   }
   bool usable(int i) const { return j[i].fault == F_NONE && vin_ok; }
+
+  // PWM: угол едет к цели со скоростью speed_dps — так серво не дёргается на полной скорости и не хлещет стебли.
+  void tick_pwm(double now, double dt) {
+    for (int i = 0; i < N_JOINTS; i++) {
+      Joint& x = j[i];
+      if (i == BRUSH) {
+        if (x.spinning && (now >= x.spin_until || now - last_cmd > lim.keepalive_s)) stop_brush();
+        continue;
+      }
+      if (!x.loaded) continue;
+      if (isnan(x.pwm_deg)) x.pwm_deg = x.target;   // первый импульс: положение до включения неизвестно
+      double step = x.c.speed_dps * dt, d = x.target - x.pwm_deg;
+      x.pwm_deg = fabs(d) <= step ? x.target : x.pwm_deg + (d > 0 ? step : -step);
+      x.pos = x.pwm_deg;
+      x.pos_ok = true;
+      if (x.move_end > 0 && x.pwm_deg == x.target) x.move_end = -1;
+    }
+  }
   void push(const uint8_t* b, size_t len) {
     if (nq >= 12) return;
     memcpy(q[nq].b, b, len);
     q[nq].len = len;
     nq++;
   }
-  void push_load(int i, bool on) { uint8_t b[12]; push(b, lx::load(b, j[i].c.id, on)); }
+  void push_load(int i, bool on) {
+    if (pwm) { if (!on) j[i].pwm_deg = NAN; return; }
+    uint8_t b[12];
+    push(b, lx::load(b, j[i].c.id, on));
+  }
   void release(int i) {
     Joint& x = j[i];
+    if (pwm) {                                    // сигнал пропадает — привод отпущен; потом снова с известной цели
+      x.loaded = x.spinning = false;
+      x.spin_speed = 0;
+      x.move_end = -1;
+      x.pwm_deg = NAN;
+      return;
+    }
     uint8_t b[12];
     if (x.spinning) push(b, lx::motor(b, x.c.id, 0));
     push(b, lx::load(b, x.c.id, false));
@@ -260,8 +316,12 @@ class Head {
     if (deg > x.c.max_deg) deg = x.c.max_deg;
     double from = x.pos_ok ? x.pos : x.target;
     int ms = (int)(fabs(deg - from) / x.c.speed_dps * 1000) + 100;
-    uint8_t b[12];
-    push(b, lx::move(b, x.c.id, lx::deg_to_pos(deg), ms));
+    if (pwm) {
+      if (!x.loaded) x.pwm_deg = NAN;               // после «отпустить» положение неизвестно — встанет сразу в цель
+    } else {
+      uint8_t b[12];
+      push(b, lx::move(b, x.c.id, lx::deg_to_pos(deg), ms));
+    }
     x.target = deg;
     x.loaded = true;
     x.move_end = now + ms / 1000.0;
@@ -270,8 +330,13 @@ class Head {
   bool spin(double secs, int speed, double now) {
     Joint& x = j[BRUSH];
     if (!usable(BRUSH)) return false;
-    uint8_t b[12];
-    push(b, lx::motor(b, x.c.id, speed));
+    if (pwm) {
+      x.spin_speed = speed < 0 ? -speed : speed;
+      if (x.spin_speed > 1000) x.spin_speed = 1000;
+    } else {
+      uint8_t b[12];
+      push(b, lx::motor(b, x.c.id, speed));
+    }
     x.spinning = true;
     x.loaded = true;
     x.spin_until = now + secs;
@@ -282,9 +347,10 @@ class Head {
   void stop_brush() {
     Joint& x = j[BRUSH];
     if (!x.spinning) return;
+    x.spinning = false;
+    if (pwm) { x.spin_speed = 0; return; }
     uint8_t b[12];
     push(b, lx::motor(b, x.c.id, 0));
-    x.spinning = false;
   }
 };
 

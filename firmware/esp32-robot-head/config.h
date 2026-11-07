@@ -11,6 +11,18 @@
 #define MQTT_BASE     "lena/robot/head"   // <base>/cmd, <base>/state, <base>/reply, <base>/online
 #define HTTP_TOKEN    "change-me"              // для команд через веб-страницу и пароль обновления по Wi-Fi
 
+// ---------- какие приводы ----------
+// 1 — обычные PWM-серво (LD-2015, LD-20MG, MG996R…): поворот, наклон и носик — по сигнальному проводу на
+//     привод, кисточка — вибромоторчик через MOSFET. Обратной связи нет (см. README).
+// 0 — шинные LX-16A: все четыре на одной шине, с положением, температурой и напряжением.
+#define SERVO_PWM     1
+
+// ---------- PWM-серво ----------
+#define PIN_PWM_PAN     25
+#define PIN_PWM_TILT    26
+#define PIN_PWM_NOZZLE  27
+#define PIN_BRUSH_MOTOR 32   // затвор MOSFET вибромотора кисточки; -1 — кисточки нет
+
 // ---------- шина LX-16A ----------
 // Одна сигнальная линия на все приводы. ESP32 подключается через полудуплексный переходник
 // (BusLinker / Debug Board Hiwonder или схема на 74HC126 — см. README).
@@ -42,5 +54,16 @@
 #define NOZZLE_MAX    140.0
 #define NOZZLE_PARK   90.0
 #define SPEED_DPS     90.0      // плавно: камера не дёргается, стебли не хлещет
+
+// Пределы для PWM-серво: у них ход 0–180° (импульс 0,5–2,5 мс). Подберите по сборке, чтобы ничего не упиралось.
+#define PWM_PAN_MIN     10.0
+#define PWM_PAN_MAX     170.0
+#define PWM_PAN_PARK    90.0
+#define PWM_TILT_MIN    40.0
+#define PWM_TILT_MAX    170.0
+#define PWM_TILT_PARK   150.0
+#define PWM_NOZZLE_MIN  40.0
+#define PWM_NOZZLE_MAX  140.0
+#define PWM_NOZZLE_PARK 90.0
 
 #define TEMP_LIMIT_C  65

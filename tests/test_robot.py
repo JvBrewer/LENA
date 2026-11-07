@@ -206,9 +206,9 @@ class TeleopTest(unittest.TestCase):
         rb = self.rb
         rb.manual({"op": "head", "pan": 500, "tilt": 100}, 0, self.ctx)
         self.run_for(0.5)
-        self.assertLess(rb.head["pan"], 220)                               # едет плавно, 90°/с
+        self.assertLess(rb.head["pan"], 170)                               # едет плавно, 90°/с
         self.run_for(3)
-        self.assertEqual(220, rb.head["pan"])                              # и не дальше предела
+        self.assertEqual(170, rb.head["pan"])                              # и не дальше предела
         self.assertEqual(100, rb.head["tilt"])
         self.assertTrue(rb.manual({"op": "water", "ml": 100}, 0, self.ctx)["ok"])
         self.assertFalse(rb.manual({"op": "water", "ml": 100}, 0, dict(self.ctx, soil=95))["ok"])
