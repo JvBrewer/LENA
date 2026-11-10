@@ -1,14 +1,14 @@
 """Схемы робота LENA в Visio: python3 scripts/robot_schemes.py <шаблон.vsdx> <выход.vsdx>
 
-Шаблон — любой файл Visio (из него берутся стили и тема). Пять листов A3:
-структурная схема, питание и оси портала, электрика головы, конструкция портала, компоновка головы.
+Шаблон — любой файл Visio (из него берутся стили и тема). Шесть листов A3:
+структурная схема, питание и оси портала, электрика головы, конструкция портала, компоновка головы, Фьюче — мобильный робот.
 """
 import sys
 
 import vsdx_lite as v
 
-DATE = "08.11.2026"
-N = 5
+DATE = "10.11.2026"
+N = 6
 RED, ORG, BLUE, TEAL, INK, GRAY = "#B3261E", "#C2691E", "#2C5D8A", "#1A7F7F", "#1D3A2A", "#8A8070"
 F_CTRL, F_PWR, F_ACT, F_SENS, F_NOTE, F_MECH = "#E3EDDC", "#FCE3D0", "#DCEBF7", "#FBEFC4", "#F6F2E9", "#ECE5D3"
 
@@ -418,8 +418,100 @@ def sheet_head_mech():
     return p
 
 
+# ---------------------------------------------------------------- лист 6
+def sheet_future():
+    p = v.Page("6 Фьюче мобильный")
+    p.frame("L.E.N.A. Фьюче — мобильный робот", "Прототип: тележка по ряду, подъёмник, рука 4 степени. Состав ориентировочный", 6, N, DATE)
+    p.text(12, 278, 360, 9, "Фьюче: мобильный робот для теплицы с рядами — структурная схема", size=14, bold=True)
+
+    # сервер и сеть
+    p.box(12, 150, 112, 118, "", fill="#FFFFFF", line=GRAY, dash=True, lw=0.3)
+    p.text(15, 260, 100, 6, "Сервер и сеть (есть)", size=9, bold=True, color=GRAY)
+    p.box(20, 218, 96, 36, "AI-сервер LENA\nQwen, зрение YOLO\nзадания: «обойди ряд 2»,\n«сними куст 5»", fill=F_CTRL, bold=True, size=8.5)
+    p.box(20, 184, 96, 26, "Mosquitto (MQTT)\nна Wiren Board 8", fill=F_CTRL, size=8.5)
+    p.box(20, 158, 96, 18, "Wi-Fi в теплице", fill="#FFFFFF", size=8.5)
+    p.wire([(68, 218), (68, 210)], color=BLUE, begin_arrow=4, end_arrow=4)
+    p.wire([(68, 184), (68, 176)], color=BLUE, begin_arrow=4, end_arrow=4)
+
+    # робот
+    p.box(140, 40, 268, 228, "", fill="#FFFFFF", line=GRAY, dash=True, lw=0.3)
+    p.text(143, 260, 260, 6, "Мобильный робот (едет вдоль ряда по трубам или дорожке)", size=9, bold=True, color=GRAY)
+    p.box(148, 226, 56, 24, "Аккумулятор 4S Li-ion\n14,8 В, 6–10 А·ч, BMS", fill=F_PWR, size=7.5)
+    p.box(212, 226, 52, 24, "Предохранитель 15 А\nE-stop «грибок», НЗ", fill="#F9D6D2", size=7.5, bold=True)
+    p.box(272, 229, 40, 18, "DC-DC → 5 В, 3 А", fill=F_PWR, size=7.5)
+    p.box(320, 229, 40, 18, "DC-DC → 7,4 В, 6 А", fill=F_PWR, size=7.5)
+    p.box(366, 226, 36, 24, "Зарядка:\nконтакты\nна станции", fill=F_PWR, size=7)
+
+    # колонка A — шасси
+    p.box(148, 176, 90, 30, "ESP32 шасси\nпрошивка esp32-rover (новая)\nскорость, метки, бамперы", fill=F_CTRL, size=8, bold=True)
+    p.box(148, 150, 90, 18, "Драйвер моторов (BTS7960 / TB6612)", fill=F_ACT, size=7.5)
+    p.box(148, 120, 90, 22, "Мотор-редукторы JGB37-520 × 2\nс энкодерами, колёса 100–130 мм", fill=F_ACT, size=7.5)
+    p.box(148, 94, 90, 18, "ИК-датчики линии, бамперы", fill=F_SENS, size=7.5)
+
+    # колонка B — подъёмник и зрение
+    p.box(250, 150, 70, 30, "Подъёмник Z\nNEMA 17 + винт T8\n600–800 мм, концевик", fill=F_ACT, size=7.5)
+    p.box(250, 120, 70, 22, "Драйвер TMC2209\nна плате шасси", fill=F_ACT, size=7.5)
+    p.box(250, 94, 70, 18, "Камера меток ArUco", fill=F_SENS, size=7.5)
+    p.box(250, 52, 70, 34, "Pi 5 / мини-ПК\nкамера глубины\nRealSense D435\n(этап 3)", fill="#FFFFFF", size=7.5, dash=True)
+
+    # колонка C — рука
+    p.box(330, 176, 72, 30, "Плата Waveshare\nESP32 servo driver\nпрошивка головы (шина)", fill=F_CTRL, size=8, bold=True)
+    p.box(330, 130, 72, 36, "Рука на каретке Z\nSTS3215 × 5: поворот,\nплечо, локоть, кисть,\nзахват / кисточка", fill=F_ACT, size=7.5)
+    p.box(330, 94, 72, 26, "Камера на руке\nOV5640 / ESP32-CAM", fill=F_SENS, size=7.5)
+    p.box(330, 52, 72, 34, "Носик + клапан\n(опция: свой бак\nили полив станции)", fill="#FFFFFF", size=7.5, dash=True)
+
+    # данные
+    p.wire([(116, 167), (132, 167), (132, 214), (366, 214), (366, 206)], color=BLUE, end_arrow=4,
+           label="MQTT lena/rover/*, lena/robot/arm/*", lpos=(250, 217))
+    p.wire([(193, 214), (193, 206)], color=BLUE, end_arrow=4)
+    p.dot(193, 214)
+    p.text(262, 188, 64, 10, "видео всех камер —\nпо Wi-Fi на сервер", size=6.5, color=BLUE)
+
+    # питание
+    p.wire([(204, 238), (212, 238)], color=RED, lw=0.7)
+    p.wire([(264, 238), (272, 238)], color=RED, lw=0.7)
+    p.wire([(312, 238), (320, 238)], color=RED, lw=0.7)
+    p.wire([(366, 238), (360, 238)], color=RED, lw=0.7)
+    p.wire([(242, 226), (242, 159), (238, 159)], color=RED, lw=0.7)
+    p.text(244, 204, 20, 5, "14,8 В", size=6.5, color=RED)
+    p.wire([(242, 128), (250, 128)], color=RED, lw=0.7)
+    p.wire([(242, 159), (242, 128)], color=RED, lw=0.7)
+    p.dot(242, 159)
+    p.wire([(292, 229), (292, 222), (225, 222), (225, 206)], color=ORG, lw=0.6, label="5 В", lpos=(258, 224))
+    p.wire([(340, 229), (340, 206)], color=ORG, lw=0.6, label="7,4 В", lpos=(347, 222))
+
+    # управление
+    p.wire([(193, 176), (193, 168)], color=INK, end_arrow=4)
+    p.wire([(193, 150), (193, 142)], color=INK, end_arrow=4)
+    p.wire([(148, 103), (144, 103), (144, 191), (148, 191)], color=INK, end_arrow=4)
+    p.wire([(238, 184), (247, 184), (247, 136), (250, 136)], color=INK, end_arrow=4, label="STEP/DIR", lpos=(302, 146))
+    p.wire([(285, 142), (285, 150)], color=INK, end_arrow=4)
+    p.wire([(366, 176), (366, 166)], color=INK, end_arrow=4, label="шина", lpos=(376, 171))
+    p.wire([(320, 165), (330, 165)], color=GRAY, lw=0.5, dash=True)
+    p.text(296, 182, 34, 5, "рука на каретке", size=6, color=GRAY)
+
+    legend(p, 14, 40, [(RED, "питание 14,8 В", False), (ORG, "питание 5 и 7,4 В", False),
+                       (BLUE, "данные (Wi-Fi, MQTT)", False), (INK, "сигналы управления", False)])
+    note(p, 12, 100, 112, 42,
+         "Этапы (каждый уже работает)\n"
+         "1. Тележка едет вдоль ряда, стоит у меток,\n"
+         "    снимает кусты камерой — обход и осмотр.\n"
+         "2. Подъёмник: снимки по высоте куста,\n"
+         "    полив на нужной высоте.\n"
+         "3. Рука: опыление, затем захват\n"
+         "    (сначала клубника — видно по цвету).", size=7)
+    note(p, 148, 50, 90, 36,
+         "Как работает\n"
+         "• Решает сервер LENA, робот исполняет.\n"
+         "• Без карты и лидара: ряд — рельсы,\n"
+         "   место — метка ArUco на стойке.\n"
+         "• Без связи 15 с — стоп, как у головы.\n"
+         "• E-stop размыкает питание напрямую.", size=6.8)
+    return p
+
+
 if __name__ == "__main__":
     tpl, out = sys.argv[1], sys.argv[2]
-    v.save(out, [sheet_structure(), sheet_power(), sheet_head_el(), sheet_frame(), sheet_head_mech()], tpl,
+    v.save(out, [sheet_structure(), sheet_power(), sheet_head_el(), sheet_frame(), sheet_head_mech(), sheet_future()], tpl,
            "Робот LENA — схемы")
     print(out)

@@ -14,9 +14,9 @@
 
 Колёсный ровер в макете мял бы грунт и упирался бы в крышу: над грядкой около 40 см.
 
-**Схемы робота** (Visio, 5 листов A3): [`schemes/robot-schemes.vsdx`](schemes/robot-schemes.vsdx), то же в PDF —
+**Схемы робота** (Visio, 6 листов A3): [`schemes/robot-schemes.vsdx`](schemes/robot-schemes.vsdx), то же в PDF —
 [`schemes/robot-schemes.pdf`](schemes/robot-schemes.pdf): структурная схема, питание и оси портала, электрика головы,
-конструкция портала (вид сверху и сбоку), компоновка головы. Собираются скриптом `scripts/robot_schemes.py`.
+конструкция портала (вид сверху и сбоку), компоновка головы, мобильный робот «Фьюче» ([бриф](../future/README.md)). Собираются скриптом `scripts/robot_schemes.py`.
 
 ## Как нейросеть командует роботом
 
